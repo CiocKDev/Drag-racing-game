@@ -46,28 +46,49 @@ end
 
 local PERFECT_DISTANCE_PER_SPEED = getPerfectDistancePerSpeed()
 
--- Giudica la partenza. offsetSeconds = istante del click - istante del verde (negativo = in anticipo).
-function RaceMath.judgeStart(offsetSeconds: number): Types.StartResult
-	if offsetSeconds >= RaceConfig.AUTO_START_SECONDS then
-		return RaceMath.getAutomaticStart()
+type Windows = { Perfect: number, Great: number, Good: number }
+
+local function getJudgment(errorSeconds: number, windows: Windows): Types.Judgment
+	if errorSeconds <= windows.Perfect then
+		return "Perfect"
+	elseif errorSeconds <= windows.Great then
+		return "Great"
+	elseif errorSeconds <= windows.Good then
+		return "Good"
+	end
+	return "Bad"
+end
+
+function RaceMath.isEngineBurned(holdSeconds: number): boolean
+	return holdSeconds >= RaceConfig.BURN_HOLD_SECONDS
+end
+
+-- Giudica la partenza quando il tasto viene lasciato (o il motore si brucia).
+-- releaseOffsetSeconds = istante del rilascio - istante del verde (negativo = in anticipo).
+-- Restituisce nil se il rilascio è troppo in anticipo: la carica si perde e si può riprovare.
+function RaceMath.judgeStart(holdSeconds: number, releaseOffsetSeconds: number): Types.StartResult?
+	local isBurned = RaceMath.isEngineBurned(holdSeconds)
+	if not isBurned and releaseOffsetSeconds < -RaceConfig.EARLY_RELEASE_SECONDS then
+		return nil
 	end
 
-	local windows = RaceConfig.START_WINDOWS
-	local distanceFromGreen = math.abs(offsetSeconds)
+	local departDelay = math.max(releaseOffsetSeconds, 0)
 	local judgment: Types.Judgment = "Bad"
-	if distanceFromGreen <= windows.Perfect then
-		judgment = "Perfect"
-	elseif distanceFromGreen <= windows.Great then
-		judgment = "Great"
-	elseif distanceFromGreen <= windows.Good then
-		judgment = "Good"
+	if not isBurned then
+		-- Contano sia la carica sia la prontezza: vale il giudizio peggiore dei due.
+		local holdError = math.abs(holdSeconds - RaceConfig.IDEAL_HOLD_SECONDS)
+		local holdJudgment = getJudgment(holdError, RaceConfig.HOLD_WINDOWS)
+		local releaseJudgment = getJudgment(departDelay, RaceConfig.RELEASE_WINDOWS)
+		local factors = RaceConfig.START_FACTORS
+		judgment = if factors[holdJudgment] < factors[releaseJudgment]
+			then holdJudgment
+			else releaseJudgment
 	end
 
 	return {
 		judgment = judgment,
-		-- Anche chi anticipa si muove solo al verde.
-		departDelay = math.max(offsetSeconds, 0),
-		isBurned = judgment == "Bad" and offsetSeconds < 0,
+		departDelay = departDelay,
+		isBurned = isBurned,
 		isAutomatic = false,
 	}
 end
@@ -83,8 +104,10 @@ end
 
 function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Types.Run
 	local topSpeed = car.potential / PERFECT_DISTANCE_PER_SPEED
-	local targetSpeed = topSpeed * RaceConfig.START_FACTORS[startResult.judgment]
-	return createRun(targetSpeed, startResult.departDelay)
+	local factor = if startResult.isBurned
+		then 0
+		else RaceConfig.START_FACTORS[startResult.judgment]
+	return createRun(topSpeed * factor, startResult.departDelay)
 end
 
 -- Porta la corsa a elapsedSeconds dal verde, a passi fissi: il risultato non dipende dagli FPS.

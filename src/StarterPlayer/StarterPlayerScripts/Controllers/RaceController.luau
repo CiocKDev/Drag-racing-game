@@ -18,7 +18,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
 
 local LIGHTS_SECONDS = RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
--- Per quanto restano sullo schermo il semaforo verde e il giudizio.
+-- Per quanto restano sullo schermo il semaforo e il giudizio dopo la partenza.
 local START_DISPLAY_SECONDS = 2
 
 local RaceController = {}
@@ -36,32 +36,61 @@ end
 local function runRace(carData: Types.CarData)
 	local car = CarRenderer.create(carData)
 	local greenAt = workspace:GetServerTimeNow() + RaceConfig.READY_SECONDS + LIGHTS_SECONDS
+	-- Una partenza bruciata chiude la corsa in anticipo.
+	local finishAt = greenAt + RaceConfig.DURATION_SECONDS
+	local pressedAt: number? = nil
 	local run: Types.Run? = nil
+	local isBurned = false
 	local isStartDisplayed = true
 	local isFinished = false
 	local frameConnection: RBXScriptConnection
 
 	local function startRun(startResult: Types.StartResult)
-		InputController.setClickHandler(nil)
+		InputController.setHandlers(nil, nil)
+		pressedAt = nil
 		run = RaceMath.newRun(carData, startResult)
 		UIController.showStartResult(startResult)
 		if startResult.isBurned then
+			isBurned = true
+			finishAt = workspace:GetServerTimeNow() + RaceConfig.BURNED_END_SECONDS
 			CarRenderer.playBurnedStart(car)
 		end
 	end
 
-	local function onClick(clickedAt: number)
-		local offsetSeconds = clickedAt - greenAt
-		-- Prima della prima luce non c'è ancora niente da anticipare.
-		if offsetSeconds >= -LIGHTS_SECONDS then
-			startRun(RaceMath.judgeStart(offsetSeconds))
+	local function onPressed(inputAt: number)
+		-- Prima della prima luce il motore non si carica.
+		if inputAt >= greenAt - LIGHTS_SECONDS then
+			pressedAt = inputAt
+			UIController.showMessage("")
+		end
+	end
+
+	local function onReleased(inputAt: number)
+		if not pressedAt then
+			return
+		end
+		local startResult = RaceMath.judgeStart(inputAt - pressedAt, inputAt - greenAt)
+		if startResult then
+			startRun(startResult)
+		else
+			pressedAt = nil
+			UIController.setCharge(0)
+			UIController.showMessage(Texts.EARLY_RELEASE)
 		end
 	end
 
 	local function onFrame()
-		local elapsedSeconds = workspace:GetServerTimeNow() - greenAt
+		local now = workspace:GetServerTimeNow()
+		local elapsedSeconds = now - greenAt
 
-		if not run and elapsedSeconds >= RaceConfig.AUTO_START_SECONDS then
+		if pressedAt then
+			local holdSeconds = now - pressedAt
+			UIController.setCharge(holdSeconds)
+			-- Il motore si brucia anche se il tasto è ancora premuto.
+			if RaceMath.isEngineBurned(holdSeconds) then
+				onReleased(now)
+			end
+		elseif not run and elapsedSeconds >= RaceConfig.AUTO_START_SECONDS then
 			startRun(RaceMath.getAutomaticStart())
 		end
 
@@ -70,9 +99,13 @@ local function runRace(carData: Types.CarData)
 				RaceMath.getLitYellowCount(-elapsedSeconds),
 				elapsedSeconds >= 0
 			)
-			if elapsedSeconds >= RaceConfig.AUTO_START_SECONDS + START_DISPLAY_SECONDS then
+			if
+				run
+				and not isBurned
+				and elapsedSeconds >= run.departDelay + START_DISPLAY_SECONDS
+			then
 				isStartDisplayed = false
-				UIController.setTrafficLightVisible(false)
+				UIController.setStartVisible(false)
 				UIController.showMessage("")
 			end
 		end
@@ -87,9 +120,16 @@ local function runRace(carData: Types.CarData)
 		)
 		CameraController.follow(car)
 
-		if not isFinished and elapsedSeconds >= RaceConfig.DURATION_SECONDS then
+		if not isFinished and now >= finishAt then
 			isFinished = true
-			UIController.showMessage(Texts.RACE_FINISHED)
+			if isBurned then
+				-- "MOTORE BRUCIATO!" resta sullo schermo come motivo degli 0 metri.
+				UIController.setStartVisible(false)
+				UIController.setTimeLeft(0)
+				frameConnection:Disconnect()
+			else
+				UIController.showMessage(Texts.RACE_FINISHED)
+			end
 		end
 		if elapsedSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS then
 			frameConnection:Disconnect()
@@ -98,7 +138,7 @@ local function runRace(carData: Types.CarData)
 
 	UIController.setDistance(0)
 	UIController.showMessage(Texts.RACE_READY)
-	InputController.setClickHandler(onClick)
+	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
 end
 

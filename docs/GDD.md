@@ -43,7 +43,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 5. **[R]** La distanza dipende da auto, tempismo e fortuna. **La fortuna ha un peso importante.**
 6. **[R]** Esistono eventi molto rari che portano molto lontano. Quanto lontano dipende dall'auto, **tranne per l'evento più raro**, che porta sempre alla fine o quasi della mappa.
 7. **[R]** La strada è un unico rettilineo lunghissimo, diviso in zone a tema.
-8. **[P]** Non si sterza, non si frena, non ci si schianta. Un click sbagliato rallenta, non elimina.
+8. **[P]** Non si sterza, non si frena, non ci si schianta. Un click sbagliato rallenta, non elimina. Unica eccezione **[R]**: il motore bruciato alla partenza (sezione 4.1).
 
 ## 3. Modalità
 
@@ -77,15 +77,20 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 
 **Input:** `Spazio` o click sinistro (PC), tocco in qualsiasi punto dello schermo (mobile), `A` o `R2` (controller). Dopo ogni click valido c'è un brevissimo blocco, per evitare i doppi tocchi.
 
-In una corsa si clicca **una volta per partire e poi una volta per ogni cambio marcia**. I cambi devono essere pochi: abbastanza da creare ritmo, non da stancare.
+In una corsa si **tiene premuto e si lascia per partire**, poi si clicca **una volta per ogni cambio marcia**. I cambi devono essere pochi: abbastanza da creare ritmo, non da stancare.
 
 ### 4.1 Partenza
-Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Il ritmo permette di anticipare il verde "a tempo".
+**[R]** Partenza in stile Mario Kart: durante il semaforo si **tiene premuto** il tasto per caricare il motore e si **lascia al verde**. L'auto parte al rilascio, mai prima del verde.
 
-- Più il click è vicino al verde, migliore è il giudizio.
-- Troppo presto = **Bad**: "BRUCIATA!", fumo dal cofano. L'auto si muove comunque solo al verde.
+Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mostra la carica e la zona buona **[P]**; il ritmo delle luci aiuta a capire quando premere.
+
+- **[R]** Carica giusta = partenza migliore. Carica troppo corta = auto più lenta.
+- **[R]** Carica troppo lunga = "MOTORE BRUCIATO!", fumo dal cofano: l'auto non parte e la corsa finisce subito dopo con 0 metri.
+- **[R]** Contano sia la carica sia la prontezza del rilascio. **[P]** Vale il giudizio peggiore dei due.
+- **[P]** Chi lascia prima del verde perde la carica e può premere di nuovo. Un rilascio appena in anticipo vale come al verde.
 - Il cronometro parte al verde per tutti: chi parte tardi perde anche tempo.
-- Senza click l'auto parte da sola dopo una breve attesa, con Bad.
+- Se nessuno preme, l'auto parte da sola dopo una breve attesa, con Bad.
+- **[P]** Chi brucia il motore non arriva al momento fortuna: nessun evento. In PvP gli altri continuano a correre.
 
 ### 4.2 Cambio marcia
 Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
@@ -355,7 +360,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | Attesa | L'auto vibra e saltella, gli scarichi sbuffano, i tifosi saltano |
 | Semaforo | Luci che si gonfiano, giri motore in salita |
 | Partenza Perfect | Impennata, fiammate, fumo colorato, onda d'urto |
-| Partenza bruciata | Colpo di tosse del motore, fumo nero |
+| Motore bruciato | Colpo di tosse del motore, fumo nero, auto ferma |
 | Cambio Perfect | Fiammata blu, auto che si allunga, lampo, "PERFECT!" che rimbalza |
 | Cambio Great / Good | Fiammata media / piccola, testo colorato |
 | Cambio Bad | Scintille, sobbalzo, ingranaggi che volano, "OPS!" |
@@ -481,7 +486,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceSetup` | Server → Client | id gara, giocatori, auto, corsie, record |
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
-| `Click` | Client → Server | id gara, numero del click, istante |
+| `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
 | `ClickResult` | Server → Client della gara | giocatore, numero, istante, giudizio |
 | `LuckReveal` | Server → Client della gara | giocatore, evento, punto di arrivo |
 | `RaceResult` | Server → Client | classifica, distanze, monete, record, souvenir **[N]** |
@@ -498,7 +503,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 `LuckReveal` viene inviato solo al momento fortuna, mai prima: altrimenti un client modificato potrebbe conoscere il risultato in anticipo. La slot che gira copre il ritardo di rete.
 
 ### 13.6 Sicurezza
-- Il client invia solo **quando** ha cliccato, mai distanza, monete, fortuna o giudizio.
+- Il client invia solo **quando** ha premuto, lasciato o cliccato, mai distanza, monete, fortuna o giudizio.
 - Il server controlla: gara esistente, giocatore iscritto, click in ordine e non troppo ravvicinati, istante non nel futuro e arrivato con un ritardo accettabile.
 - Se un click non è valido o non arriva, il server applica il cambio automatico.
 - Prezzi e possesso delle auto si verificano solo sul server.

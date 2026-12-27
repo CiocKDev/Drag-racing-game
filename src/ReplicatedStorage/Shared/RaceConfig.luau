@@ -18,14 +18,28 @@ local RaceConfig = {
 	YELLOW_LIGHT_COUNT = 3, -- provvisorio
 	-- Tempo tra una luce e la successiva, verde compreso.
 	LIGHT_INTERVAL_SECONDS = 0.8, -- provvisorio
-	-- Senza click l'auto parte da sola dopo questa attesa dal verde.
+	-- Se nessuno preme, l'auto parte da sola dopo questa attesa dal verde.
 	AUTO_START_SECONDS = 1.5, -- provvisorio
-	-- Distanza massima dal verde, prima o dopo, per ogni giudizio. Oltre l'ultimo è Bad.
-	START_WINDOWS = {
-		Perfect = 0.08, -- provvisorio
-		Great = 0.16, -- provvisorio
-		Good = 0.3, -- provvisorio
+	-- Partenza: quanto tenere premuto. L'ideale dura due luci: si preme al secondo giallo.
+	IDEAL_HOLD_SECONDS = 1.6, -- provvisorio
+	-- Oltre questo tempo il motore si brucia e l'auto non parte.
+	BURN_HOLD_SECONDS = 2, -- provvisorio
+	-- Errore massimo rispetto alla carica ideale per ogni giudizio. Oltre l'ultimo è Bad.
+	HOLD_WINDOWS = {
+		Perfect = 0.1, -- provvisorio
+		Great = 0.2, -- provvisorio
+		Good = 0.35, -- provvisorio
 	},
+	-- Ritardo massimo del rilascio dopo il verde per ogni giudizio. Oltre l'ultimo è Bad.
+	RELEASE_WINDOWS = {
+		Perfect = 0.12, -- provvisorio
+		Great = 0.22, -- provvisorio
+		Good = 0.4, -- provvisorio
+	},
+	-- Un rilascio appena prima del verde vale come al verde; prima ancora si perde la carica.
+	EARLY_RELEASE_SECONDS = 0.12, -- provvisorio
+	-- Attesa tra il motore bruciato e la fine della corsa.
+	BURNED_END_SECONDS = 2, -- provvisorio
 	-- Quota della velocità massima ottenuta con ogni giudizio.
 	START_FACTORS = START_FACTORS,
 	-- Più è alto, più l'auto impiega a raggiungere la velocità massima.

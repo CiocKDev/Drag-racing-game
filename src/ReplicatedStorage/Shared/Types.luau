@@ -15,9 +15,9 @@ export type StartResult = {
 	judgment: Judgment,
 	-- Secondi tra il verde e il momento in cui l'auto si muove.
 	departDelay: number,
-	-- true se il click è arrivato troppo prima del verde ("BRUCIATA!").
+	-- true se il motore è stato caricato troppo: l'auto non parte e la corsa vale 0 metri.
 	isBurned: boolean,
-	-- true se l'auto è partita da sola, senza click.
+	-- true se l'auto è partita da sola, senza che nessuno premesse.
 	isAutomatic: boolean,
 }
 

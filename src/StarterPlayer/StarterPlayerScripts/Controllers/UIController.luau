@@ -1,5 +1,5 @@
 --!strict
--- Interfaccia della corsa: semaforo, giudizio, distanza e tempo rimasto.
+-- Interfaccia della corsa: semaforo, carica del motore, giudizio, distanza e tempo rimasto.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,6 +26,8 @@ local messageLabel: TextLabel
 local trafficLight: Frame
 local yellowLights: { Frame } = {}
 local greenLight: Frame
+local chargeBar: Frame
+local chargeNeedle: Frame
 
 local UIController = {}
 
@@ -93,15 +95,71 @@ local function createTrafficLight(parent: Instance)
 	greenLight = createLight(trafficLight, lightCount)
 end
 
+-- Barra della carica: i colori sono quelli dei giudizi, la lancetta mostra quanto si è tenuto premuto.
+local function createChargeBar(parent: Instance)
+	chargeBar = Instance.new("Frame")
+	chargeBar.Name = "ChargeBar"
+	chargeBar.AnchorPoint = Vector2.new(0.5, 1)
+	chargeBar.Position = UDim2.fromScale(0.5, 0.94)
+	chargeBar.Size = UDim2.fromScale(0.4, 0.06)
+	chargeBar.BackgroundColor3 = JUDGMENT_COLORS.Bad
+	chargeBar.BorderSizePixel = 0
+	chargeBar.Parent = parent
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 4
+	stroke.Parent = chargeBar
+
+	local windows = RaceConfig.HOLD_WINDOWS
+	local zones: { { judgment: Types.Judgment, window: number } } = {
+		{ judgment = "Good", window = windows.Good },
+		{ judgment = "Great", window = windows.Great },
+		{ judgment = "Perfect", window = windows.Perfect },
+	}
+	for order, zoneData in zones do
+		local zone = Instance.new("Frame")
+		zone.Name = zoneData.judgment
+		zone.ZIndex = order + 1
+		zone.AnchorPoint = Vector2.new(0.5, 0)
+		zone.Position =
+			UDim2.fromScale(RaceConfig.IDEAL_HOLD_SECONDS / RaceConfig.BURN_HOLD_SECONDS, 0)
+		zone.Size = UDim2.fromScale(2 * zoneData.window / RaceConfig.BURN_HOLD_SECONDS, 1)
+		zone.BackgroundColor3 = JUDGMENT_COLORS[zoneData.judgment]
+		zone.BorderSizePixel = 0
+		zone.Parent = chargeBar
+	end
+
+	chargeNeedle = Instance.new("Frame")
+	chargeNeedle.Name = "Needle"
+	chargeNeedle.ZIndex = #zones + 2
+	chargeNeedle.AnchorPoint = Vector2.new(0.5, 0.5)
+	chargeNeedle.Position = UDim2.fromScale(0, 0.5)
+	chargeNeedle.Size = UDim2.new(0, 8, 1.6, 0)
+	chargeNeedle.BackgroundColor3 = TEXT_COLOR
+	chargeNeedle.BorderSizePixel = 0
+	chargeNeedle.Parent = chargeBar
+
+	local needleStroke = Instance.new("UIStroke")
+	needleStroke.Thickness = 2
+	needleStroke.Parent = chargeNeedle
+end
+
+function UIController.setCharge(holdSeconds: number)
+	local fraction = math.clamp(holdSeconds / RaceConfig.BURN_HOLD_SECONDS, 0, 1)
+	chargeNeedle.Position = UDim2.fromScale(fraction, 0.5)
+end
+
+-- Semaforo e barra servono solo alla partenza.
+function UIController.setStartVisible(isVisible: boolean)
+	trafficLight.Visible = isVisible
+	chargeBar.Visible = isVisible
+end
+
 function UIController.setTrafficLight(litYellowCount: number, isGreen: boolean)
 	for index, light in yellowLights do
 		light.BackgroundColor3 = if index <= litYellowCount then YELLOW_COLOR else LIGHT_OFF_COLOR
 	end
 	greenLight.BackgroundColor3 = if isGreen then GREEN_COLOR else LIGHT_OFF_COLOR
-end
-
-function UIController.setTrafficLightVisible(isVisible: boolean)
-	trafficLight.Visible = isVisible
 end
 
 function UIController.setDistance(distance: number)
@@ -141,6 +199,7 @@ function UIController.init()
 	messageLabel =
 		createLabel(screen, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
 	createTrafficLight(screen)
+	createChargeBar(screen)
 
 	screen.Parent = playerGui
 end
