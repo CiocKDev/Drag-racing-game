@@ -65,7 +65,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 - Se l'attesa si allunga compare "Gioca in Solo intanto?". La coda resta attiva e la gara trovata parte alla fine della corsa Solo.
 - Chi si disconnette è ultimo e non riceve monete. Se resta un solo giocatore, finisce la corsa e vince.
 - A pari metri (arrotondati all'intero) è pareggio.
-- Gli eventi fortunati valgono anche qui, con le stesse probabilità per tutti: anche chi ha l'auto peggiore può vincere.
+- Rarità ed eventi valgono anche qui, con la stessa fortuna per tutti: anche chi ha l'auto peggiore può vincere.
 
 ### Giocare con gli amici [N]
 - **Gara tra amici:** dalla lobby si apre una gara privata con chi si vuole, senza coda. Pulsante **INVITA AMICI** nella lobby e a fine corsa.
@@ -84,74 +84,76 @@ In una corsa si **tiene premuto fino al verde per partire**, poi si clicca **una
 
 Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mostra la carica e la zona buona **[P]**.
 
-- **[R]** Carica giusta = partenza migliore. Carica troppo corta = auto più lenta.
+- **[R]** Più la carica è vicina a quella ideale, più è alta la rarità di partenza (sezione 4.3). Carica troppo corta = di solito auto più lenta.
 - **[R]** Carica troppo lunga = "MOTORE BRUCIATO!", fumo dal cofano: l'auto non parte.
 - **[R]** Chi al verde non sta tenendo premuto non parte. Chi lascia prima del verde non può riprovare.
-- **[R]** Chi non parte fa 0 metri e la corsa finisce subito dopo. **[P]** Non arriva al momento fortuna, quindi non riceve eventi. In PvP gli altri continuano a correre.
-- **[R]** Il Perfect deve essere molto difficile. **[P]** Il momento ideale per premere cade tra due luci, così non basta seguire il ritmo del semaforo.
+- **[R]** Chi non parte fa 0 metri e non riceve eventi. In Solo la corsa finisce subito dopo. Contro altri si guarda la partenza degli avversari per circa 5 secondi, poi si sceglie se **continuare a guardare** o tornare in **LOBBY**.
+- **[R]** Il momento esatto deve essere molto difficile da prendere. **[P]** Il momento ideale per premere cade tra due luci, così non basta seguire il ritmo del semaforo.
 - Il cronometro parte al verde per tutti.
 
 ### 4.2 Cambio marcia
-Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
+Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
 
-| Giudizio | Quando | Effetto | Colore |
-|---|---|---|---|
-| **Perfect** | Al centro della zona verde, finestra stretta | Velocità piena | Oro/arcobaleno |
-| **Great** | Molto vicino | Piccola perdita | Verde |
-| **Good** | Vicino | Perdita visibile | Azzurro |
-| **Bad** | Troppo presto o troppo tardi | Perdita forte | Rosso |
-
-- A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola con Bad.
+- **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
+- A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola e la rarità scende.
 - Cliccare a raffica non deve mai convenire.
-- **Tutti Perfect = "PERFECT RUN"**: bonus di velocità finale e animazione speciale.
 - Le finestre devono essere impegnative ma leali anche su telefono.
+
+### 4.3 La rarità "1 su N" [R]
+È il punteggio della corsa: un solo numero, per esempio **1 su 12.093**. Più N è grande, più è raro e più l'auto va veloce e lontano.
+
+- La partenza dà il primo numero. Ogni cambio marcia lo rende più o meno raro. A fine corsa vale l'ultimo.
+- Contano precisione e fortuna insieme: `rarità = spinta della precisione × fortuna`. La fortuna è estratta a ogni corsa: anche un click non vicinissimo può, raramente, dare un numero enorme.
+- **[P]** Senza precisione il numero dice il vero: 1 su N capita circa una volta su N. La precisione lo moltiplica, e la spinta crolla appena ci si allontana dal momento esatto.
+- **[P]** Il numero è colorato per fasce e resta visibile per tutta la corsa.
 
 ## 5. Distanza e fortuna
 
 ### 5.1 Come si forma la distanza
 
-1. **Auto:** stabilisce il **potenziale**, cioè dove si arriva con una corsa perfetta senza fortuna.
-2. **Tempismo:** decide quanta parte del potenziale si ottiene. Ogni click contribuisce alla velocità.
-3. **Fortuna:** può aumentare il risultato, da poco a moltissimo.
+1. **Auto:** stabilisce il **potenziale**, cioè dove si arriva con una rarità di riferimento, tipica di una corsa molto precisa.
+2. **Rarità:** unisce tempismo e fortuna (sezione 4.3). Sotto il riferimento si resta sotto il potenziale; sopra, lo si supera.
 
-`distanza normale = potenziale dell'auto × qualità dei click`
+`distanza = potenziale dell'auto × effetto della rarità`
 
-`distanza finale = la maggiore tra distanza normale e distanza data dall'evento fortunato`
+**[P]** L'effetto cresce della stessa quantità ogni volta che N si moltiplica per 10: numeri enormi premiano senza far esplodere le distanze.
 
-**Equilibrio cercato:** l'abilità premia nel lungo periodo, ma la singola corsa resta incerta. Gli eventi comuni devono poter ribaltare una gara tra giocatori vicini; quelli rari anche una gara che sembrava persa.
+**Equilibrio cercato:** l'abilità premia nel lungo periodo, ma la singola corsa resta incerta. Un numero fortunato deve poter ribaltare una gara tra giocatori vicini; uno rarissimo anche una gara che sembrava persa.
 
 ### 5.2 Scala degli eventi
 
-In ogni corsa il server estrae un risultato. Più è raro, più porta lontano.
+**[R]** Non c'è un'estrazione separata a fine corsa: gli eventi scattano quando la rarità finale supera una soglia. Più la soglia è alta, più l'evento porta lontano.
 
-| Livello | Evento | Frequenza | Dove porta | Dipende da |
+| Livello | Evento | Soglia di rarità | Dove porta | Dipende da |
 |---|---|---|---|---|
-| 0 | **Nessun evento** | Spesso | Distanza normale | Auto e click |
-| 1 | **Vento a favore** | Comune | Un po' oltre il normale | Auto e click |
-| 2 | **Super Turbo** | Non comune | Nettamente oltre il normale | Auto e click |
-| 3 | **Mega Nitro** | Raro | Ben oltre il potenziale dell'auto | Soprattutto auto |
-| 4 | **Razzo Impazzito** | Molto raro | Molto lontano, più zone avanti | Soprattutto auto |
-| 5 | **Portale Cosmico** | Rarissimo | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
-| ★ | **FINE DEL MONDO** [R] | **Circa 1 su 1000** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
+| 0 | **Nessun evento** | Sotto la prima | Distanza normale | Auto e rarità |
+| 1 | **Vento a favore** | Bassa | Un po' oltre il normale | Auto e rarità |
+| 2 | **Super Turbo** | Media | Nettamente oltre il normale | Auto e rarità |
+| 3 | **Mega Nitro** | Alta | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 4 | **Razzo Impazzito** | Molto alta | Molto lontano, più zone avanti | Soprattutto auto |
+| 5 | **Portale Cosmico** | Altissima | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
+| ★ | **FINE DEL MONDO** [R] | **L'ultima, solo con la scintilla** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
 
-Nomi, numero e frequenza dei livelli da 0 a 5 sono [P].
+Nomi, numero e soglie dei livelli da 0 a 5 sono [P].
+
+**[P] La scintilla.** FINE DEL MONDO deve capitare a **circa 1 corsa su 1000**, a chiunque e con qualsiasi click. Per questo i click da soli non superano mai la penultima fascia. In ogni corsa c'è una possibilità su 1000, uguale per tutti, che dopo l'ultimo cambio il numero schizzi oltre l'ultima soglia.
 
 ### 5.3 Regole degli eventi
 
 - **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
 - **[R]** FINE DEL MONDO ignora auto e abilità. Anche con la prima auto e click pessimi si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
 - **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale.
-- **[P]** Le probabilità sono uguali per tutti e non dipendono da auto, click o modalità.
+- **[P]** Fortuna e scintilla hanno le stesse probabilità per tutti e non dipendono da auto o modalità. Sugli eventi da 1 a 5 conta anche la precisione, perché alza la rarità.
 - **[P]** Un evento non peggiora mai il risultato.
-- **[P]** Per ricevere un evento bisogna aver cliccato almeno una volta, così non conviene lasciare il gioco acceso da solo.
+- **[R]** Chi non parte (sezione 4.1) non ha una rarità e non riceve eventi.
 - **[P]** Se due avversari ottengono FINE DEL MONDO nella stessa gara, vince comunque chi arriva più lontano.
-- **[N]** La fortuna non si vende e non si potenzia per un singolo giocatore. I Perfect migliorano il souvenir (sezione 9.1), non la probabilità degli eventi.
+- **[N]** La fortuna non si vende e non si potenzia per un singolo giocatore.
 
 ### 5.4 Come si vive l'evento
 
-Il momento fortuna arriva **dopo l'ultimo cambio marcia**, o comunque in un punto stabilito nella parte finale: così vale anche per chi ha giocato male. Da lì il giocatore non deve più cliccare e si gode la scena.
+Il momento fortuna arriva **dopo l'ultimo cambio marcia**, quando la rarità è definitiva. Da lì il giocatore non deve più cliccare e si gode la scena.
 
-1. Una slot cartoon gira sopra l'auto.
+1. Il numero della rarità gira come una slot sopra l'auto e si ferma sul valore finale.
 2. Più l'evento è raro, più dura la suspense: la slot rallenta, il cielo cambia, la musica si ferma.
 3. Parte l'accelerazione, con animazioni diverse per ogni livello.
 
@@ -170,7 +172,7 @@ Il momento fortuna arriva **dopo l'ultimo cambio marcia**, o comunque in un punt
 
 Senza queste due regole, un solo colpo di fortuna rovinerebbe la progressione:
 
-- **Due record separati.** Il *record normale* conta le corse senza eventi rari (livelli 0-2); il *record fortunato* tutte le altre. Altrimenti, dopo una FINE DEL MONDO, in Solo non ci sarebbe più nulla da battere.
+- **Due record separati.** Il *record normale* conta le corse senza eventi rari (livelli 0-2, cioè sotto la soglia di Mega Nitro); il *record fortunato* tutte le altre. Altrimenti, dopo una FINE DEL MONDO, in Solo non ci sarebbe più nulla da battere.
 - **Premio proporzionato.** Gli eventi rari danno un bel premio, ma legato al livello dell'auto e non a tutti i metri percorsi. Deve essere una festa, senza permettere di comprare subito le auto migliori.
 
 ## 6. Mappa
@@ -294,7 +296,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 ### 9.3 Obiettivi sempre visibili [N]
 
 - **Breve:** a fine corsa si mostra solo il traguardo più vicino, per esempio "Ti mancano 40 metri alla Zona del Ghiaccio" oppure "Ancora 2 corse per Zigzag".
-- **Medio:** poche **missioni giornaliere** semplici ("Fai alcuni Perfect", "Corri con un amico"). Mai missioni che richiedono un evento fortunato.
+- **Medio:** poche **missioni giornaliere** semplici ("Fai alcuni cambi precisi", "Corri con un amico"). Mai missioni che richiedono un evento fortunato.
 - **Lungo:** Album, tutte le auto, fine della mappa.
 - **Regalo giornaliero:** cresce con i giorni di gioco. Saltare un giorno non azzera i progressi.
 
@@ -358,12 +360,12 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 |---|---|
 | Attesa | L'auto vibra e saltella, gli scarichi sbuffano, i tifosi saltano |
 | Semaforo | Luci che si gonfiano, giri motore in salita |
-| Partenza Perfect | Impennata, fiammate, fumo colorato, onda d'urto |
+| Partenza molto precisa | Impennata, fiammate, fumo colorato, onda d'urto |
 | Motore bruciato | Colpo di tosse del motore, fumo nero, auto ferma |
-| Cambio Perfect | Fiammata blu, auto che si allunga, lampo, "PERFECT!" che rimbalza |
-| Cambio Great / Good | Fiammata media / piccola, testo colorato |
-| Cambio Bad | Scintille, sobbalzo, ingranaggi che volano, "OPS!" |
-| Serie di Perfect | La scia cresce: linea → doppia → fiamma → arcobaleno |
+| Cambio esatto | Fiammata blu, auto che si allunga, lampo, numero della rarità che sale e rimbalza |
+| Cambio vicino | Fiammata media o piccola, numero che cambia colore |
+| Cambio sbagliato | Scintille, sobbalzo, ingranaggi che volano, numero che scende |
+| Rarità che sale | La scia cresce: linea → doppia → fiamma → arcobaleno |
 | Alta velocità | Linee di velocità, ruote sfocate, oggetti a bordo strada che si piegano |
 | Cambio zona | Attraversamento del portale, nome della zona a tutto schermo per un attimo |
 | Fortuna, eventi comuni | Slot che gira, raffica di vento o fiammata, scia più grande |
@@ -382,7 +384,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 ### 11.3 Suono
 - Motore con tono legato al contagiri; stacco netto a ogni cambio.
 - Un suono riconoscibile per ogni livello di fortuna; per FINE DEL MONDO, silenzio e poi musica esclusiva.
-- Un suono diverso per ogni giudizio; i Perfect consecutivi salgono di nota.
+- Il suono di ogni click sale di nota con la rarità; scende se la rarità cala.
 - Musica per lobby e per ogni zona, con dissolvenza sui portali.
 - Usare solo audio originale o con licenza valida su Roblox.
 
@@ -393,13 +395,13 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - in alto al centro: distanza, enorme;
 - in alto a destra: tempo rimasto;
 - sul lato sinistro: barra verticale della mappa con zone, giocatori e record;
-- al centro: giudizio del click, per un istante.
+- al centro: la nuova rarità dopo ogni click, per un istante; poi resta in alto a destra, sotto il tempo.
 
-**Fine corsa:** distanza, posizione, icone con i giudizi, evento fortunato ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
+**Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
 
 **Mobile:** niente pulsanti piccoli in gara; elementi dentro l'area sicura dello schermo.
 
-**Accessibilità:** opzioni per ridurre tremolio, lampi e zoom. I giudizi si riconoscono anche dal testo, non solo dal colore.
+**Accessibilità:** opzioni per ridurre tremolio, lampi e zoom. La rarità si riconosce dal numero, non solo dal colore.
 
 **Lingua [P]:** testi in un unico modulo, italiano di base, inglese pronto per la pubblicazione.
 
@@ -407,7 +409,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 
 ### 13.1 Principi
 1. **Le auto non usano la fisica di Roblox.** Sono modelli ancorati, senza collisioni, spostati via CFrame a ogni frame secondo `RaceMath`. Alle velocità previste la fisica reale non è affidabile.
-2. **Il server decide il risultato:** estrae l'evento fortunato, valida i click, calcola distanza e monete.
+2. **Il server decide il risultato:** estrae la fortuna, valida i click, calcola la rarità, calcola distanza e monete.
 3. **Il client anima:** calcola la propria auto subito, senza aspettare il server, e quelle avversarie dai click ricevuti.
 4. **Più gare insieme sulla stessa strada:** ogni client mostra solo le auto della propria gara. Non servono copie della mappa né altri place.
 5. **Stesso calcolo ovunque:** `RaceMath` è condiviso tra server e client e usa un passo di tempo fisso, così la distanza mostrata coincide con quella ufficiale.
@@ -427,10 +429,10 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 ReplicatedStorage
 ├── Shared
 │   ├── RaceMath          (formule, sezione 5.1)
-│   ├── RaceConfig        (durata, semaforo, finestre dei click, sezione 4)
+│   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
-│   ├── LuckConfig        (eventi, sezione 5.2)
+│   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── RewardConfig      (monete, sezione 9)
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]
@@ -486,7 +488,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
-| `ClickResult` | Server → Client della gara | giocatore, numero, istante, giudizio |
+| `ClickResult` | Server → Client della gara | giocatore, numero, istante, nuova rarità |
 | `LuckReveal` | Server → Client della gara | giocatore, evento, punto di arrivo |
 | `RaceResult` | Server → Client | classifica, distanze, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
@@ -499,15 +501,15 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 
 Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con anticipo sul verde, così tutti vedono lo stesso semaforo.
 
-`LuckReveal` viene inviato solo al momento fortuna, mai prima: altrimenti un client modificato potrebbe conoscere il risultato in anticipo. La slot che gira copre il ritardo di rete.
+`LuckReveal` viene inviato solo al momento fortuna, mai prima (scintilla compresa): altrimenti un client modificato potrebbe conoscere il risultato in anticipo. La slot che gira copre il ritardo di rete.
 
 ### 13.6 Sicurezza
-- Il client invia solo **quando** ha premuto, lasciato o cliccato, mai distanza, monete, fortuna o giudizio.
+- Il client invia solo **quando** ha premuto, lasciato o cliccato, mai distanza, monete, fortuna o rarità.
 - Il server controlla: gara esistente, giocatore iscritto, click in ordine e non troppo ravvicinati, istante non nel futuro e arrivato con un ritardo accettabile.
 - Se un click non è valido o non arriva, il server applica il cambio automatico.
 - Prezzi e possesso delle auto si verificano solo sul server.
 - **[N]** Anche souvenir, missioni, regali e monete del Box sono calcolati solo dal server, con l'orario del server.
-- Un programma che clicca da solo non si può escludere del tutto: segnalare chi ottiene Perfect con errori quasi identici per molte corse di fila.
+- Un programma che clicca da solo non si può escludere del tutto: segnalare chi clicca al momento esatto con errori quasi identici per molte corse di fila.
 
 ### 13.7 Dati salvati
 
@@ -586,7 +588,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 - [ ] Due gare contemporanee non si vedono e non si disturbano.
 - [ ] **[N]** Ogni corsa valida lascia un souvenir della zona di arrivo.
 - [ ] **[N]** Correre rende molto più del Box, a parità di tempo.
-- [ ] **[N]** Nessuna novità cambia distanza, giudizi o probabilità degli eventi.
+- [ ] **[N]** Nessuna novità cambia distanza, rarità o probabilità degli eventi.
 - [ ] **[N]** Un nuovo giocatore clicca entro pochi secondi e compra la seconda auto nella prima sessione.
 
 ## 16. Decisioni aperte per l'autore
@@ -628,7 +630,7 @@ Ricerca di dicembre 2026. I dati di gioco vengono in gran parte da guide non uff
 | Fattore | Nel nostro gioco | Stato |
 |---|---|---|
 | Si capisce subito, un solo gesto | Un tasto per tutto | Già presente |
-| Tempismo con premio Perfect | Giudizi e PERFECT RUN | Già presente |
+| Tempismo con premio Perfect | Rarità che sale con la precisione | Già presente |
 | Più lontano = cose migliori | Souvenir della zona di arrivo | **Nuovo**, 9.1 |
 | Collezione con versioni rare | Album, Oro e Arcobaleno, vernici | **Nuovo**, 9.1 |
 | Colpo di fortuna da raccontare | FINE DEL MONDO, ora con regalo al server | Rafforzato, 5.4 |

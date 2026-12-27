@@ -106,7 +106,7 @@ return RaceService
 ## Regole del gioco da non rompere
 
 - **Numeri** solo nei `*Config`, con commento `-- provvisorio` finché l'autore non li conferma. Aggiungere un'auto, una zona o un evento deve richiedere solo la configurazione (e il suo modello).
-- **Il server decide** fortuna, giudizi, distanza, monete, souvenir. Il client manda solo quando ha cliccato e mostra il risultato.
+- **Il server decide** fortuna, rarità, distanza, monete, souvenir. Il client manda solo quando ha cliccato e mostra il risultato.
 - Ogni remote ricevuto dal server si controlla: tipi, `NaN`, possesso, stato della gara, frequenza.
 - `LuckReveal` parte solo al momento fortuna, mai prima.
 - **Le auto non usano la fisica:** ancorate, senza collisioni, mosse via CFrame da `RaceMath` a passo fisso.
