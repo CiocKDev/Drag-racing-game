@@ -22,10 +22,18 @@ Italiano, risposte brevi, parole semplici. Di' sempre quali file hai cambiato, c
 - Ramo: `feat/1.2-cambio-marcia`, `fix/doppio-click`, `docs/...`, partendo da `main` aggiornato.
 - Apri subito la pull request come bozza: così le altre AI vedono che cosa stai toccando.
 - Commit in italiano con prefisso: `feat: calcolo della distanza`, `fix:`, `docs:`, `test:`, `chore:`.
-- Prima di chiedere l'unione: riporta `main` nel tuo ramo, risolvi i conflitti senza cancellare il lavoro altrui, esegui i controlli.
-- Mai `push --force` su rami altrui. L'unione in `main` la decide l'autore.
+- Prima di chiedere l'unione: riporta `main` nel tuo ramo con `git merge origin/main` (non rebase), risolvi i conflitti senza cancellare il lavoro altrui, esegui i controlli.
+- Mai `push --force`. L'unione in `main` la decide l'autore.
 - Tocca solo i file del compito. Niente riformattazioni o riordini di passaggio.
 - La repo è pubblica: mai chiavi, token, email o dati personali.
+
+## Più chat insieme
+
+- Ogni chat che modifica file lavora in una **copia separata** (*git worktree*) con il suo ramo. Mai due chat nella stessa cartella.
+- Insieme solo i punti che la ROADMAP indica come paralleli. Gli altri, uno alla volta.
+- Studio si collega a una sola copia per volta. Per provare un ramo: chiudi l'altra finestra di `dev.cmd`, avvia `dev.cmd` dalla cartella di quel ramo e apri il **suo** `DragRacingGame.rbxl`.
+- Prima di usare il server MCP di Studio controlla che sia aperto il place del tuo ramo: potrebbe essere quello di un'altra chat.
+- Un worktree si elimina solo dopo che il suo ramo è unito o l'autore lo ha scartato.
 
 ## Dove va ogni cosa
 
