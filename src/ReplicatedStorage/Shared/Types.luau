@@ -13,16 +13,13 @@ export type CarData = {
 
 export type StartResult = {
 	judgment: Judgment,
-	-- Secondi tra il verde e il momento in cui l'auto si muove.
-	departDelay: number,
-	-- true se il motore è stato caricato troppo: l'auto non parte e la corsa vale 0 metri.
+	-- false se al verde l'auto non parte: motore bruciato o tasto non premuto. Vale 0 metri.
+	hasStarted: boolean,
+	-- true se il motore è stato caricato troppo.
 	isBurned: boolean,
-	-- true se l'auto è partita da sola, senza che nessuno premesse.
-	isAutomatic: boolean,
 }
 
 export type Run = {
-	departDelay: number,
 	targetSpeed: number,
 	-- Passi fissi già calcolati dal verde.
 	stepCount: number,

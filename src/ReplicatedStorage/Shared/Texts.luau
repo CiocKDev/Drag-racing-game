@@ -13,9 +13,8 @@ local JUDGMENTS: { [Types.Judgment]: string } = {
 local Texts = {
 	JUDGMENTS = JUDGMENTS,
 	BURNED_START = "MOTORE BRUCIATO!",
-	EARLY_RELEASE = "TROPPO PRESTO! Tieni premuto di nuovo",
-	AUTOMATIC_START = "PARTENZA AUTOMATICA",
-	RACE_READY = "Tieni premuto e lascia al verde!",
+	MISSED_START = "NON SEI PARTITO!",
+	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 }
 

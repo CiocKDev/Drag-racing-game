@@ -6,11 +6,7 @@ local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
 
 local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
 local IDEAL_HOLD = RaceConfig.IDEAL_HOLD_SECONDS
-
--- Partenza con la carica ideale, lasciata offsetSeconds dopo il verde.
-local function judgeRelease(offsetSeconds: number)
-	return assert(RaceMath.judgeStart(IDEAL_HOLD, offsetSeconds), "carica persa")
-end
+local LIGHTS_SECONDS = RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
 
 local function runToEnd(startResult): number
 	local run = RaceMath.newRun(car, startResult)
@@ -38,8 +34,8 @@ return {
 	end,
 
 	["stessa distanza con FPS diversi"] = function()
-		for _, offset in { 0, 0.123, 0.7 } do
-			local startResult = judgeRelease(offset)
+		for _, holdSeconds in { IDEAL_HOLD, IDEAL_HOLD - 0.123, 0.1 } do
+			local startResult = RaceMath.judgeStart(holdSeconds)
 			local expected = runToEnd(startResult)
 			for _, fps in { 7, 24, 30, 59.94, 60, 144, 240 } do
 				local distance = runWithFrames(startResult, function()
@@ -57,76 +53,73 @@ return {
 	end,
 
 	["una partenza perfetta raggiunge il potenziale"] = function()
-		local distance = runToEnd(judgeRelease(0))
+		local distance = runToEnd(RaceMath.judgeStart(IDEAL_HOLD))
 		assert(math.abs(distance - car.potential) < 1e-6, `arriva a {distance}`)
 	end,
 
-	["lasciare più tardi porta meno lontano"] = function()
-		local previousDistance = math.huge
-		for centiseconds = 0, 300, 2 do
-			local distance = runToEnd(judgeRelease(centiseconds / 100))
-			assert(distance < previousDistance, `a {centiseconds} centesimi non cala`)
-			previousDistance = distance
+	["più ci si allontana dalla carica ideale, meno si va lontano"] = function()
+		for _, sign in { -1, 1 } do
+			local previousDistance = math.huge
+			for centiseconds = 0, 100, 1 do
+				local holdSeconds = IDEAL_HOLD + sign * centiseconds / 100
+				local distance = runToEnd(RaceMath.judgeStart(holdSeconds))
+				assert(distance <= previousDistance, `con {holdSeconds} s va più lontano`)
+				previousDistance = distance
+			end
+			assert(previousDistance < car.potential)
 		end
 	end,
 
 	["i giudizi seguono la carica del motore"] = function()
-		local windows = RaceConfig.HOLD_WINDOWS
 		for _, sign in { -1, 1 } do
-			for judgment, window in windows do
-				local holdSeconds = IDEAL_HOLD + sign * (window - 0.001)
-				local startResult = assert(RaceMath.judgeStart(holdSeconds, 0))
-				assert(startResult.judgment == judgment, `{holdSeconds}: {startResult.judgment}`)
+			for judgment, window in RaceConfig.HOLD_WINDOWS do
+				local startResult = RaceMath.judgeStart(IDEAL_HOLD + sign * (window - 0.001))
+				assert(startResult.judgment == judgment, `{window}: {startResult.judgment}`)
+				assert(startResult.hasStarted)
 			end
 		end
 	end,
 
-	["caricare troppo poco è più lento"] = function()
-		local startResult = assert(RaceMath.judgeStart(0.1, 0))
-		assert(startResult.judgment == "Bad" and not startResult.isBurned)
+	["caricare troppo poco è più lento ma si parte"] = function()
+		local startResult = RaceMath.judgeStart(0.1)
+		assert(startResult.judgment == "Bad" and startResult.hasStarted)
 		local distance = runToEnd(startResult)
-		assert(distance > 0 and distance < runToEnd(judgeRelease(0)))
-	end,
-
-	["una carica giusta ma lasciata tardi non è Perfect"] = function()
-		assert(judgeRelease(RaceConfig.RELEASE_WINDOWS.Perfect + 0.01).judgment == "Great")
-		assert(judgeRelease(RaceConfig.RELEASE_WINDOWS.Good + 0.01).judgment == "Bad")
+		assert(distance > 0 and distance < car.potential)
 	end,
 
 	["caricare troppo brucia il motore e vale 0 metri"] = function()
-		for _, offset in { -1, 0, 1 } do
-			local startResult = assert(RaceMath.judgeStart(RaceConfig.BURN_HOLD_SECONDS, offset))
-			assert(startResult.isBurned)
-			assert(runToEnd(startResult) == 0)
-		end
+		local startResult = RaceMath.judgeStart(RaceConfig.BURN_HOLD_SECONDS)
+		assert(startResult.isBurned and not startResult.hasStarted)
+		assert(runToEnd(startResult) == 0)
 	end,
 
-	["lasciare prima del verde perde la carica, con una piccola tolleranza"] = function()
-		assert(RaceMath.judgeStart(IDEAL_HOLD, -RaceConfig.EARLY_RELEASE_SECONDS - 0.01) == nil)
-		local startResult = judgeRelease(-RaceConfig.EARLY_RELEASE_SECONDS + 0.01)
-		assert(startResult.judgment ~= "Perfect", "un rilascio in anticipo non è Perfect")
-		assert(startResult.departDelay == 0, "si muove prima del verde")
+	["chi non tiene premuto al verde non parte"] = function()
+		local startResult = RaceMath.getMissedStart()
+		assert(not startResult.hasStarted and not startResult.isBurned)
+		assert(runToEnd(startResult) == 0)
 	end,
 
-	["il motore si brucia solo oltre la zona buona"] = function()
+	["il motore si brucia solo oltre la zona buona e dentro il semaforo"] = function()
 		local lastGood = IDEAL_HOLD + RaceConfig.HOLD_WINDOWS.Good
 		assert(lastGood < RaceConfig.BURN_HOLD_SECONDS, "si brucia dentro la zona buona")
+		assert(RaceConfig.BURN_HOLD_SECONDS < LIGHTS_SECONDS, "non ci si può bruciare")
 	end,
 
-	["senza premere l'auto parte da sola e la corsa finisce"] = function()
-		local startResult = RaceMath.getAutomaticStart()
-		local run = RaceMath.newRun(car, startResult)
-		RaceMath.advance(run, startResult.departDelay)
-		assert(run.distance < 0.01, "si muove prima della partenza automatica")
+	["il momento ideale non coincide con una luce"] = function()
+		local intervals = IDEAL_HOLD / RaceConfig.LIGHT_INTERVAL_SECONDS
+		assert(math.abs(intervals - math.round(intervals)) > 0.2, "basta seguire il semaforo")
+	end,
+
+	["la distanza non cambia dopo lo scadere"] = function()
+		local run = RaceMath.newRun(car, RaceMath.judgeStart(IDEAL_HOLD))
 		RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
 		local finalDistance = run.distance
-		assert(finalDistance > 0, "non è mai partita")
 		RaceMath.advance(run, RaceConfig.DURATION_SECONDS + 100)
-		assert(run.distance == finalDistance, "la distanza cambia dopo lo scadere")
+		assert(run.distance == finalDistance)
 	end,
 
 	["l'auto disegnata non torna mai indietro e poi si ferma"] = function()
-		local run = RaceMath.newRun(car, judgeRelease(0.1))
+		local run = RaceMath.newRun(car, RaceMath.judgeStart(IDEAL_HOLD - 0.1))
 		local previousDistance = 0
 		local stopSeconds = RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
 		for frame = 0, math.ceil((stopSeconds + 1) * 144) do

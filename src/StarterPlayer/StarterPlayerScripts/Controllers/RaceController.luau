@@ -35,12 +35,13 @@ end
 
 local function runRace(carData: Types.CarData)
 	local car = CarRenderer.create(carData)
-	local greenAt = workspace:GetServerTimeNow() + RaceConfig.READY_SECONDS + LIGHTS_SECONDS
-	-- Una partenza bruciata chiude la corsa in anticipo.
+	local lightsAt = workspace:GetServerTimeNow() + RaceConfig.READY_SECONDS
+	local greenAt = lightsAt + LIGHTS_SECONDS
+	-- Una partenza mancata chiude la corsa in anticipo.
 	local finishAt = greenAt + RaceConfig.DURATION_SECONDS
 	local pressedAt: number? = nil
 	local run: Types.Run? = nil
-	local isBurned = false
+	local hasStarted = false
 	local isStartDisplayed = true
 	local isFinished = false
 	local frameConnection: RBXScriptConnection
@@ -49,33 +50,46 @@ local function runRace(carData: Types.CarData)
 		InputController.setHandlers(nil, nil)
 		pressedAt = nil
 		run = RaceMath.newRun(carData, startResult)
+		hasStarted = startResult.hasStarted
 		UIController.showStartResult(startResult)
+		if not hasStarted then
+			finishAt = workspace:GetServerTimeNow() + RaceConfig.FAILED_START_SECONDS
+		end
 		if startResult.isBurned then
-			isBurned = true
-			finishAt = workspace:GetServerTimeNow() + RaceConfig.BURNED_END_SECONDS
 			CarRenderer.playBurnedStart(car)
 		end
 	end
 
 	local function onPressed(inputAt: number)
-		-- Prima della prima luce il motore non si carica.
-		if inputAt >= greenAt - LIGHTS_SECONDS then
-			pressedAt = inputAt
-			UIController.showMessage("")
-		end
+		-- Chi preme prima della prima luce inizia a caricare quando si accende.
+		pressedAt = math.max(inputAt, lightsAt)
+		UIController.showMessage("")
 	end
 
 	local function onReleased(inputAt: number)
 		if not pressedAt then
 			return
 		end
-		local startResult = RaceMath.judgeStart(inputAt - pressedAt, inputAt - greenAt)
-		if startResult then
-			startRun(startResult)
-		else
+		if inputAt < lightsAt then
+			-- Il semaforo non è ancora partito: questo click non conta.
 			pressedAt = nil
-			UIController.setCharge(0)
-			UIController.showMessage(Texts.EARLY_RELEASE)
+			UIController.showMessage(Texts.RACE_READY)
+		elseif inputAt < greenAt then
+			startRun(RaceMath.getMissedStart())
+		end
+		-- Dopo il verde non conta: al prossimo fotogramma l'auto parte comunque.
+	end
+
+	-- Prima del verde controlla solo se il motore si brucia, al verde decide la partenza.
+	local function updateStart(now: number)
+		if pressedAt and pressedAt < greenAt then
+			local holdSeconds = math.min(now, greenAt) - pressedAt
+			UIController.setCharge(holdSeconds)
+			if now >= greenAt or RaceMath.isEngineBurned(holdSeconds) then
+				startRun(RaceMath.judgeStart(holdSeconds))
+			end
+		elseif now >= greenAt then
+			startRun(RaceMath.getMissedStart())
 		end
 	end
 
@@ -83,15 +97,8 @@ local function runRace(carData: Types.CarData)
 		local now = workspace:GetServerTimeNow()
 		local elapsedSeconds = now - greenAt
 
-		if pressedAt then
-			local holdSeconds = now - pressedAt
-			UIController.setCharge(holdSeconds)
-			-- Il motore si brucia anche se il tasto è ancora premuto.
-			if RaceMath.isEngineBurned(holdSeconds) then
-				onReleased(now)
-			end
-		elseif not run and elapsedSeconds >= RaceConfig.AUTO_START_SECONDS then
-			startRun(RaceMath.getAutomaticStart())
+		if not run then
+			updateStart(now)
 		end
 
 		if isStartDisplayed then
@@ -99,11 +106,7 @@ local function runRace(carData: Types.CarData)
 				RaceMath.getLitYellowCount(-elapsedSeconds),
 				elapsedSeconds >= 0
 			)
-			if
-				run
-				and not isBurned
-				and elapsedSeconds >= run.departDelay + START_DISPLAY_SECONDS
-			then
+			if hasStarted and elapsedSeconds >= START_DISPLAY_SECONDS then
 				isStartDisplayed = false
 				UIController.setStartVisible(false)
 				UIController.showMessage("")
@@ -122,13 +125,13 @@ local function runRace(carData: Types.CarData)
 
 		if not isFinished and now >= finishAt then
 			isFinished = true
-			if isBurned then
-				-- "MOTORE BRUCIATO!" resta sullo schermo come motivo degli 0 metri.
+			if hasStarted then
+				UIController.showMessage(Texts.RACE_FINISHED)
+			else
+				-- Il messaggio della partenza mancata resta: spiega gli 0 metri.
 				UIController.setStartVisible(false)
 				UIController.setTimeLeft(0)
 				frameConnection:Disconnect()
-			else
-				UIController.showMessage(Texts.RACE_FINISHED)
 			end
 		end
 		if elapsedSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS then

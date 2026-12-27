@@ -43,7 +43,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 5. **[R]** La distanza dipende da auto, tempismo e fortuna. **La fortuna ha un peso importante.**
 6. **[R]** Esistono eventi molto rari che portano molto lontano. Quanto lontano dipende dall'auto, **tranne per l'evento più raro**, che porta sempre alla fine o quasi della mappa.
 7. **[R]** La strada è un unico rettilineo lunghissimo, diviso in zone a tema.
-8. **[P]** Non si sterza, non si frena, non ci si schianta. Un click sbagliato rallenta, non elimina. Unica eccezione **[R]**: il motore bruciato alla partenza (sezione 4.1).
+8. **[P]** Non si sterza, non si frena, non ci si schianta. Un click sbagliato rallenta, non elimina. Unica eccezione **[R]**: la partenza mancata (sezione 4.1).
 
 ## 3. Modalità
 
@@ -77,21 +77,19 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 
 **Input:** `Spazio` o click sinistro (PC), tocco in qualsiasi punto dello schermo (mobile), `A` o `R2` (controller). Dopo ogni click valido c'è un brevissimo blocco, per evitare i doppi tocchi.
 
-In una corsa si **tiene premuto e si lascia per partire**, poi si clicca **una volta per ogni cambio marcia**. I cambi devono essere pochi: abbastanza da creare ritmo, non da stancare.
+In una corsa si **tiene premuto fino al verde per partire**, poi si clicca **una volta per ogni cambio marcia**. I cambi devono essere pochi: abbastanza da creare ritmo, non da stancare.
 
 ### 4.1 Partenza
-**[R]** Partenza in stile Mario Kart: durante il semaforo si **tiene premuto** il tasto per caricare il motore e si **lascia al verde**. L'auto parte al rilascio, mai prima del verde.
+**[R]** Partenza in stile Mario Kart: durante il semaforo si **preme e si tiene premuto** per caricare il motore. Al verde l'auto di chi sta tenendo premuto parte da sola. Il giocatore decide **solo quando iniziare a premere**: il rilascio dopo il verde non conta.
 
-Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mostra la carica e la zona buona **[P]**; il ritmo delle luci aiuta a capire quando premere.
+Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mostra la carica e la zona buona **[P]**.
 
 - **[R]** Carica giusta = partenza migliore. Carica troppo corta = auto più lenta.
-- **[R]** Carica troppo lunga = "MOTORE BRUCIATO!", fumo dal cofano: l'auto non parte e la corsa finisce subito dopo con 0 metri.
-- **[R]** Contano sia la carica sia la prontezza del rilascio. **[P]** Vale il giudizio peggiore dei due.
-- **[P]** Chi lascia prima del verde perde la carica e può premere di nuovo. Un piccolo anticipo è tollerato, ma abbassa il giudizio come un piccolo ritardo.
-- **[R]** Il Perfect deve essere molto difficile: servono carica e rilascio quasi esatti.
-- Il cronometro parte al verde per tutti: chi parte tardi perde anche tempo.
-- Se nessuno preme, l'auto parte da sola dopo una breve attesa, con Bad.
-- **[P]** Chi brucia il motore non arriva al momento fortuna: nessun evento. In PvP gli altri continuano a correre.
+- **[R]** Carica troppo lunga = "MOTORE BRUCIATO!", fumo dal cofano: l'auto non parte.
+- **[R]** Chi al verde non sta tenendo premuto non parte. Chi lascia prima del verde non può riprovare.
+- **[R]** Chi non parte fa 0 metri e la corsa finisce subito dopo. **[P]** Non arriva al momento fortuna, quindi non riceve eventi. In PvP gli altri continuano a correre.
+- **[R]** Il Perfect deve essere molto difficile. **[P]** Il momento ideale per premere cade tra due luci, così non basta seguire il ritmo del semaforo.
+- Il cronometro parte al verde per tutti.
 
 ### 4.2 Cambio marcia
 Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.

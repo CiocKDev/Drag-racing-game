@@ -179,8 +179,8 @@ function UIController.showStartResult(startResult: Types.StartResult)
 	local text = Texts.JUDGMENTS[startResult.judgment]
 	if startResult.isBurned then
 		text = Texts.BURNED_START
-	elseif startResult.isAutomatic then
-		text = Texts.AUTOMATIC_START
+	elseif not startResult.hasStarted then
+		text = Texts.MISSED_START
 	end
 	messageLabel.Text = text
 	messageLabel.TextColor3 = JUDGMENT_COLORS[startResult.judgment]
