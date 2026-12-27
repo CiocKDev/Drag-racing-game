@@ -6,7 +6,7 @@ Gioco Roblox di drag racing a un tasto. Questo file dice **come** si lavora; [do
 
 1. Leggi [docs/GDD.md](docs/GDD.md): la sezione 0 e quelle del tuo compito. Rispetta i segni [R], [P] e [N].
 2. Leggi tutto [docs/LEARNINGS.md](docs/LEARNINGS.md): errori e scoperte delle AI precedenti.
-3. Trova il compito in [docs/ROADMAP.md](docs/ROADMAP.md) e controlla che le sue dipendenze siano fatte.
+3. Trova il punto in [docs/ROADMAP.md](docs/ROADMAP.md): i punti sotto "Dopo" devono essere già fatti. Leggi le sezioni del GDD che cita e chiedi subito ciò che è sotto "Serve l'autore".
 4. Guarda le pull request aperte: se una tocca gli stessi file, fermati e dillo all'autore.
 5. Cerca nel codice se quello che ti serve esiste già.
 
@@ -18,8 +18,8 @@ Italiano, risposte brevi, parole semplici. Di' sempre quali file hai cambiato, c
 
 ## Git
 
-- Mai scrivere direttamente su `main`. Un compito = un ramo = una pull request piccola.
-- Ramo: `feat/1.2-race-math`, `fix/doppio-click`, `docs/...`, partendo da `main` aggiornato.
+- Mai scrivere direttamente su `main`. Un punto della ROADMAP = un ramo = una pull request. Non anticipare i punti successivi.
+- Ramo: `feat/1.2-cambio-marcia`, `fix/doppio-click`, `docs/...`, partendo da `main` aggiornato.
 - Apri subito la pull request come bozza: così le altre AI vedono che cosa stai toccando.
 - Commit in italiano con prefisso: `feat: calcolo della distanza`, `fix:`, `docs:`, `test:`, `chore:`.
 - Prima di chiedere l'unione: riporta `main` nel tuo ramo, risolvi i conflitti senza cancellare il lavoro altrui, esegui i controlli.
@@ -123,6 +123,6 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 1. `bash scripts/check.sh` (Windows: `check.cmd`): formato, lint, tipi, test, build. È lo stesso controllo della pull request. Se non puoi eseguirlo, aspetta l'esito su GitHub.
 2. Logica nuova in `Shared`: aggiungi i test in `tests/`. Bug corretto: aggiungi il test che lo avrebbe trovato, se possibile.
 3. Se hai il server MCP di Roblox Studio: avvia il gioco, leggi la console, prova il compito. Per PvP servono almeno 2 giocatori simulati.
-4. Aggiorna la riga del tuo compito in ROADMAP.
+4. Verifica una per una le voci "Finito quando" del tuo punto, poi mettilo `[x]` in ROADMAP. Di' all'autore che cosa vedrà di nuovo premendo Play.
 5. Scrivi in LEARNINGS ciò che farebbe risparmiare tempo a un'altra AI. Niente diario.
 6. Se hai cambiato una regola, un nome o una struttura, aggiorna il documento nella stessa pull request.
