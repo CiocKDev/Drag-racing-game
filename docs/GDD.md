@@ -11,7 +11,7 @@ Questo file è la fonte di verità del progetto. Leggilo tutto prima di risponde
 - **[N]** = novità della versione 2.1, ricavata dall'analisi dei giochi Roblox popolari (sezione 17). Vale come una [P]: l'autore può cambiarla o toglierla.
 - Se una richiesta dell'autore in chat contraddice il file, vale la chat: segnala la differenza.
 - **[R] I numeri non sono fissati**, soprattutto quelli di zone e auto (quantità, lunghezze, velocità, prezzi). Il file descrive relazioni e sensazioni. Quando servono valori per il codice, proponi valori di prova, dichiarali provvisori e mettili nei moduli di configurazione, mai sparsi nel codice.
-- **Unico numero deciso:** l'evento più raro ha circa **1 possibilità su 1000** a corsa.
+- **Numeri decisi:** l'evento più raro capita davvero a circa **1 corsa su 1000**, ma sullo schermo si legge **1 su 1.000.000.000.000**. La rarità mostrata è scenica (sezione 4.3) e parte da **1 su 2**.
 - Aggiungere, togliere o riordinare auto, zone ed eventi deve richiedere solo una modifica alla configurazione.
 - Non aggiungere sistemi non descritti qui (pet, rebirth, clan, officina...) senza chiedere.
 - Scrivi codice in **Luau**, con i nomi di cartelle, moduli e remote della sezione 13.
@@ -103,8 +103,10 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 È il punteggio della corsa: un solo numero, per esempio **1 su 12.093**. Più N è grande, più è raro e più l'auto va veloce e lontano.
 
 - La partenza dà il primo numero. Ogni cambio marcia lo rende più o meno raro. A fine corsa vale l'ultimo.
-- Contano precisione e fortuna insieme: `rarità = spinta della precisione × fortuna`. La fortuna è estratta a ogni corsa: anche un click non vicinissimo può, raramente, dare un numero enorme.
-- **[P]** Senza precisione il numero dice il vero: 1 su N capita circa una volta su N. La precisione lo moltiplica, e la spinta crolla appena ci si allontana dal momento esatto.
+- **I numeri sono inventati:** servono a stupire, non sono probabilità vere. Si va da **1 su 2**, mai "1 su 1", a **1 su 1.000.000.000.000**, riservato a FINE DEL MONDO.
+- Contano precisione e fortuna insieme. La fortuna è estratta a ogni corsa: anche un click non vicinissimo può, raramente, dare un numero enorme.
+- **[P]** I numeri comuni restano piccoli, quelli rari diventano enormi. La spinta della precisione crolla appena ci si allontana dal momento esatto.
+- **[P]** Il numero finale resta nella stessa scala anche con molti cambi: non deve bastare avere più marce per arrivare ai miliardi.
 - **[P]** Il numero è colorato per fasce e resta visibile per tutta la corsa.
 
 ## 5. Distanza e fortuna
@@ -127,16 +129,16 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 | Livello | Evento | Soglia di rarità | Dove porta | Dipende da |
 |---|---|---|---|---|
 | 0 | **Nessun evento** | Sotto la prima | Distanza normale | Auto e rarità |
-| 1 | **Vento a favore** | Bassa | Un po' oltre il normale | Auto e rarità |
-| 2 | **Super Turbo** | Media | Nettamente oltre il normale | Auto e rarità |
-| 3 | **Mega Nitro** | Alta | Ben oltre il potenziale dell'auto | Soprattutto auto |
-| 4 | **Razzo Impazzito** | Molto alta | Molto lontano, più zone avanti | Soprattutto auto |
-| 5 | **Portale Cosmico** | Altissima | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
-| ★ | **FINE DEL MONDO** [R] | **L'ultima, solo con la scintilla** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
+| 1 | **Vento a favore** | 1 su 10.000 | Un po' oltre il normale | Auto e rarità |
+| 2 | **Super Turbo** | 1 su 1.000.000 | Nettamente oltre il normale | Auto e rarità |
+| 3 | **Mega Nitro** | 1 su 100.000.000 | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 4 | **Razzo Impazzito** | 1 su 10.000.000.000 | Molto lontano, più zone avanti | Soprattutto auto |
+| 5 | **Portale Cosmico** | 1 su 500.000.000.000 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
+| ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
 
-Nomi, numero e soglie dei livelli da 0 a 5 sono [P].
+Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, da regolare al punto 1.5 guardando quanto spesso scattano davvero.
 
-**[P] La scintilla.** FINE DEL MONDO deve capitare a **circa 1 corsa su 1000**, a chiunque e con qualsiasi click. Per questo i click da soli non superano mai la penultima fascia. In ogni corsa c'è una possibilità su 1000, uguale per tutti, che dopo l'ultimo cambio il numero schizzi oltre l'ultima soglia.
+**[P] La scintilla.** FINE DEL MONDO deve capitare davvero a **circa 1 corsa su 1000**, a chiunque e con qualsiasi click. Per questo i click da soli non superano mai la penultima fascia. In ogni corsa c'è una possibilità su 1000, uguale per tutti, che dopo l'ultimo cambio il numero schizzi a 1 su 1.000.000.000.000.
 
 ### 5.3 Regole degli eventi
 
@@ -153,8 +155,8 @@ Nomi, numero e soglie dei livelli da 0 a 5 sono [P].
 
 Il momento fortuna arriva **dopo l'ultimo cambio marcia**, quando la rarità è definitiva. Da lì il giocatore non deve più cliccare e si gode la scena.
 
-1. Il numero della rarità gira come una slot sopra l'auto e si ferma sul valore finale.
-2. Più l'evento è raro, più dura la suspense: la slot rallenta, il cielo cambia, la musica si ferma.
+1. Il numero della rarità gira veloce sopra l'auto e si ferma sul valore finale.
+2. Più l'evento è raro, più dura la suspense: il numero rallenta e aggiunge cifre, il cielo cambia, la musica si ferma.
 3. Parte l'accelerazione, con animazioni diverse per ogni livello.
 
 **FINE DEL MONDO** è la scena più spettacolare del gioco:
@@ -330,7 +332,7 @@ Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, GARAGE, ALBUM **
 
 - **Notte del Raduno:** appuntamento settimanale breve, a orario fisso e uguale in tutti i server, con conto alla rovescia sul maxischermo. Lobby in festa, più monete e una versione speciale dei souvenir.
 - **Meteo a sorpresa:** ogni tanto una zona cambia per qualche minuto (tempesta di neve, eruzione, pioggia di meteore) e i suoi souvenir hanno una versione a tema.
-- Gli eventi valgono per tutti i presenti e **non cambiano le probabilità della fortuna**: FINE DEL MONDO resta a circa 1 su 1000.
+- Gli eventi valgono per tutti i presenti e **non cambiano le probabilità della fortuna**: FINE DEL MONDO esce sempre circa 1 volta su 1000.
 - Le versioni speciali possono tornare: niente contenuti persi per sempre.
 
 ## 11. Telecamera, animazioni e suono
@@ -368,7 +370,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | Rarità che sale | La scia cresce: linea → doppia → fiamma → arcobaleno |
 | Alta velocità | Linee di velocità, ruote sfocate, oggetti a bordo strada che si piegano |
 | Cambio zona | Attraversamento del portale, nome della zona a tutto schermo per un attimo |
-| Fortuna, eventi comuni | Slot che gira, raffica di vento o fiammata, scia più grande |
+| Fortuna, eventi comuni | Numero che gira, raffica di vento o fiammata, scia più grande |
 | Mega Nitro | Bombole che spuntano dal cofano, fiamme blu, asfalto che si illumina |
 | Razzo Impazzito | Un razzo si aggancia all'auto, che sbanda in aria e rimbalza tra le zone |
 | Portale Cosmico | Un portale inghiotte l'auto e la risputa molto più avanti |
@@ -501,7 +503,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 
 Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con anticipo sul verde, così tutti vedono lo stesso semaforo.
 
-`LuckReveal` viene inviato solo al momento fortuna, mai prima (scintilla compresa): altrimenti un client modificato potrebbe conoscere il risultato in anticipo. La slot che gira copre il ritardo di rete.
+`LuckReveal` viene inviato solo al momento fortuna, mai prima (scintilla compresa): altrimenti un client modificato potrebbe conoscere il risultato in anticipo. Il numero che gira copre il ritardo di rete.
 
 ### 13.6 Sicurezza
 - Il client invia solo **quando** ha premuto, lasciato o cliccato, mai distanza, monete, fortuna o rarità.
@@ -576,7 +578,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 - [ ] Vince sempre chi ha la distanza maggiore.
 - [ ] Server e client mostrano la stessa distanza finale.
 - [ ] Senza click la corsa finisce comunque, con un risultato basso.
-- [ ] FINE DEL MONDO esce circa 1 volta su 1000 in una simulazione di moltissime corse.
+- [ ] FINE DEL MONDO esce davvero circa 1 volta su 1000 in una simulazione di moltissime corse, e mostra 1 su 1.000.000.000.000.
 - [ ] FINE DEL MONDO porta in fondo alla mappa anche con la prima auto e click pessimi.
 - [ ] Gli altri eventi rari portano più lontano con auto migliori.
 - [ ] Dopo un evento raro il record normale e la progressione restano sensati.
@@ -599,7 +601,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 | Durata della corsa | Fissa e breve, da provare |
 | Numero di auto e zone | Aperto |
 | Velocità, prezzi e lunghezze | Da bilanciare con i test |
-| Frequenza degli eventi intermedi | Da bilanciare; deciso solo 1 su 1000 per il più raro |
+| Frequenza degli eventi intermedi | Da bilanciare; il più raro esce 1 volta su 1000 e mostra 1 su 1.000.000.000.000 |
 | Record normale e fortunato separati? | Sì |
 | Numero massimo di giocatori | Piccolo gruppo, da definire |
 | Si può potenziare un'auto? | No, si comprano solo auto nuove |

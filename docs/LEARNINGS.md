@@ -21,9 +21,11 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 ## Luau e API di Roblox
 
-- (2026-12-27) **Le tabelle dei Config lette con una chiave variabile vanno annotate.** Senza `{ [Types.Judgment]: number }` o `{ [string]: ... }` il controllo dei tipi fallisce con `Cannot add indexer to table` o `Cannot iterate over a table without indexer`, anche se i test passano. File: src/ReplicatedStorage/Shared/RaceConfig.luau
+- (2026-12-27) **Le tabelle dei Config lette con una chiave variabile vanno annotate.** Senza `{ Types.RarityTier }` o `{ [string]: ... }` il controllo dei tipi fallisce con `Cannot add indexer to table` o `Cannot iterate over a table without indexer`, anche se i test passano. File: src/ReplicatedStorage/Shared/RaceConfig.luau
 
 ## Gara e calcoli
+
+- (2026-12-27) **La rarità mostrata non è una probabilità.** "1 su N" è un numero scenico: per sapere quanto spesso scatta una soglia bisogna simulare molte corse, non leggere N. File: src/ReplicatedStorage/Shared/RaceConfig.luau
 
 ## Rete e sicurezza
 
