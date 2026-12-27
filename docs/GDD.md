@@ -87,7 +87,8 @@ Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mos
 - **[R]** Carica giusta = partenza migliore. Carica troppo corta = auto più lenta.
 - **[R]** Carica troppo lunga = "MOTORE BRUCIATO!", fumo dal cofano: l'auto non parte e la corsa finisce subito dopo con 0 metri.
 - **[R]** Contano sia la carica sia la prontezza del rilascio. **[P]** Vale il giudizio peggiore dei due.
-- **[P]** Chi lascia prima del verde perde la carica e può premere di nuovo. Un rilascio appena in anticipo vale come al verde.
+- **[P]** Chi lascia prima del verde perde la carica e può premere di nuovo. Un piccolo anticipo è tollerato, ma abbassa il giudizio come un piccolo ritardo.
+- **[R]** Il Perfect deve essere molto difficile: servono carica e rilascio quasi esatti.
 - Il cronometro parte al verde per tutti: chi parte tardi perde anche tempo.
 - Se nessuno preme, l'auto parte da sola dopo una breve attesa, con Bad.
 - **[P]** Chi brucia il motore non arriva al momento fortuna: nessun evento. In PvP gli altri continuano a correre.

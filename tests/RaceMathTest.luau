@@ -104,7 +104,8 @@ return {
 	["lasciare prima del verde perde la carica, con una piccola tolleranza"] = function()
 		assert(RaceMath.judgeStart(IDEAL_HOLD, -RaceConfig.EARLY_RELEASE_SECONDS - 0.01) == nil)
 		local startResult = judgeRelease(-RaceConfig.EARLY_RELEASE_SECONDS + 0.01)
-		assert(startResult.judgment == "Perfect" and startResult.departDelay == 0)
+		assert(startResult.judgment ~= "Perfect", "un rilascio in anticipo non è Perfect")
+		assert(startResult.departDelay == 0, "si muove prima del verde")
 	end,
 
 	["il motore si brucia solo oltre la zona buona"] = function()

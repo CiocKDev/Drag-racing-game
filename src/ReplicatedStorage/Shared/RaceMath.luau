@@ -78,7 +78,8 @@ function RaceMath.judgeStart(holdSeconds: number, releaseOffsetSeconds: number):
 		-- Contano sia la carica sia la prontezza: vale il giudizio peggiore dei due.
 		local holdError = math.abs(holdSeconds - RaceConfig.IDEAL_HOLD_SECONDS)
 		local holdJudgment = getJudgment(holdError, RaceConfig.HOLD_WINDOWS)
-		local releaseJudgment = getJudgment(departDelay, RaceConfig.RELEASE_WINDOWS)
+		local releaseJudgment =
+			getJudgment(math.abs(releaseOffsetSeconds), RaceConfig.RELEASE_WINDOWS)
 		local factors = RaceConfig.START_FACTORS
 		judgment = if factors[holdJudgment] < factors[releaseJudgment]
 			then holdJudgment

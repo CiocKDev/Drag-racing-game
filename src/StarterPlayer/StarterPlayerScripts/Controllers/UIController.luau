@@ -134,7 +134,7 @@ local function createChargeBar(parent: Instance)
 	chargeNeedle.ZIndex = #zones + 2
 	chargeNeedle.AnchorPoint = Vector2.new(0.5, 0.5)
 	chargeNeedle.Position = UDim2.fromScale(0, 0.5)
-	chargeNeedle.Size = UDim2.new(0, 8, 1.6, 0)
+	chargeNeedle.Size = UDim2.new(0, 4, 1.6, 0)
 	chargeNeedle.BackgroundColor3 = TEXT_COLOR
 	chargeNeedle.BorderSizePixel = 0
 	chargeNeedle.Parent = chargeBar

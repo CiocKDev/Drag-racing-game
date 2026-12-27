@@ -26,17 +26,17 @@ local RaceConfig = {
 	BURN_HOLD_SECONDS = 2, -- provvisorio
 	-- Errore massimo rispetto alla carica ideale per ogni giudizio. Oltre l'ultimo è Bad.
 	HOLD_WINDOWS = {
-		Perfect = 0.1, -- provvisorio
+		Perfect = 0.03, -- provvisorio
 		Great = 0.2, -- provvisorio
 		Good = 0.35, -- provvisorio
 	},
-	-- Ritardo massimo del rilascio dopo il verde per ogni giudizio. Oltre l'ultimo è Bad.
+	-- Errore massimo del rilascio rispetto al verde, prima o dopo, per ogni giudizio. Oltre l'ultimo è Bad.
 	RELEASE_WINDOWS = {
-		Perfect = 0.12, -- provvisorio
+		Perfect = 0.03, -- provvisorio
 		Great = 0.22, -- provvisorio
 		Good = 0.4, -- provvisorio
 	},
-	-- Un rilascio appena prima del verde vale come al verde; prima ancora si perde la carica.
+	-- Quanto si può anticipare il rilascio senza perdere la carica. L'auto parte comunque al verde.
 	EARLY_RELEASE_SECONDS = 0.12, -- provvisorio
 	-- Attesa tra il motore bruciato e la fine della corsa.
 	BURNED_END_SECONDS = 2, -- provvisorio
