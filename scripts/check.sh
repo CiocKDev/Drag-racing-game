@@ -15,7 +15,7 @@ check_types() {
 	if [ ! -s "$TYPES" ]; then
 		curl -fsSL "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LUAU_LSP_VERSION/scripts/globalTypes.d.luau" -o "$TYPES" || return 1
 	fi
-	rojo sourcemap default.project.json --output sourcemap.json || return 1
+	rojo sourcemap default.project.json --include-non-scripts --output sourcemap.json || return 1
 	luau-lsp analyze --platform=roblox --definitions="$TYPES" --sourcemap=sourcemap.json \
 		--base-luaurc=.luaurc --ignore="**/Vendor/**" src
 }

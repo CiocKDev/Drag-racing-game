@@ -17,7 +17,7 @@ function Loader.run(folder: Instance)
 			table.insert(scripts, child)
 		end
 	end
-	table.sort(scripts, function(a, b)
+	table.sort(scripts, function(a: ModuleScript, b: ModuleScript): boolean
 		return a.Name < b.Name
 	end)
 

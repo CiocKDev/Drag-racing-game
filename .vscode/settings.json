@@ -2,6 +2,7 @@
 	"files.eol": "\n",
 	"luau-lsp.platform.type": "roblox",
 	"luau-lsp.sourcemap.enabled": true,
+	"luau-lsp.sourcemap.includeNonScripts": true,
 	"luau-lsp.sourcemap.rojoProjectFile": "default.project.json",
 	"[luau]": {
 		"editor.defaultFormatter": "johnnymorganz.stylua",
