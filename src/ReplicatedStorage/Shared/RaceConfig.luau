@@ -5,11 +5,11 @@ local Types = require("./Types")
 
 -- Colore della scritta "1 su N": vale l'ultima riga con minRarity raggiunta.
 local RARITY_TIERS: { Types.RarityTier } = {
-	{ minRarity = 1, colorHex = "#FFFFFF" }, -- provvisorio
-	{ minRarity = 10, colorHex = "#5AC3FF" }, -- provvisorio
-	{ minRarity = 100, colorHex = "#46E15F" }, -- provvisorio
-	{ minRarity = 1000, colorHex = "#FFCD32" }, -- provvisorio
-	{ minRarity = 10000, colorHex = "#FF6EF5" }, -- provvisorio
+	{ minRarity = 2, colorHex = "#FFFFFF" }, -- provvisorio
+	{ minRarity = 100, colorHex = "#5AC3FF" }, -- provvisorio
+	{ minRarity = 10000, colorHex = "#46E15F" }, -- provvisorio
+	{ minRarity = 1000000, colorHex = "#FFCD32" }, -- provvisorio
+	{ minRarity = 1000000000, colorHex = "#FF6EF5" }, -- provvisorio
 }
 
 local RaceConfig = {
@@ -31,17 +31,21 @@ local RaceConfig = {
 	-- Attesa tra una partenza mancata e la fine della corsa in Solo.
 	FAILED_START_SECONDS = 2, -- provvisorio
 
-	-- Rarità "1 su N" = spinta della precisione × fortuna.
-	-- La fortuna da sola supera N una volta su N; una partenza esatta la moltiplica per questo valore.
+	-- La rarità "1 su N" è un numero scenico, non una probabilità vera: serve a stupire.
+	-- Nasce da spinta della precisione × fortuna. Una partenza esatta vale questa spinta, una fuori portata 1.
 	START_MAX_BOOST = 500, -- provvisorio
 	-- Più è alto, più la spinta crolla appena ci si allontana dal momento esatto.
 	BOOST_SHARPNESS = 4, -- provvisorio
-	MAX_RARITY = 1000000, -- provvisorio
+	-- Più è alto, più i numeri rari diventano enormi; quelli comuni restano piccoli.
+	RARITY_GROWTH = 1.7, -- provvisorio
+	MIN_RARITY = 2,
+	-- Tetto per i click: da "1 su mille miliardi" in poi è FINE DEL MONDO (punto 1.5).
+	MAX_CLICK_RARITY = 999999999999, -- provvisorio
 	RARITY_TIERS = RARITY_TIERS,
 
 	-- Con questa rarità si raggiunge il potenziale dell'auto; oltre, lo si supera.
-	RARITY_AT_POTENTIAL = 1000, -- provvisorio
-	-- Quota della velocità massima con la rarità più bassa, "1 su 1".
+	RARITY_AT_POTENTIAL = 250000, -- provvisorio
+	-- Quota della velocità massima con la rarità più bassa, MIN_RARITY.
 	MIN_SPEED_FACTOR = 0.55, -- provvisorio
 
 	-- Più è alto, più l'auto impiega a raggiungere la velocità massima.

@@ -57,22 +57,26 @@ end
 -- randomValue è un numero casuale tra 0 compreso e 1 escluso.
 function RaceMath.judgeStart(holdSeconds: number, randomValue: number): Types.StartResult
 	if RaceMath.isEngineBurned(holdSeconds) then
-		return { rarity = 1, hasStarted = false, isBurned = true }
+		return { rarity = RaceConfig.MIN_RARITY, hasStarted = false, isBurned = true }
 	end
 	local boost = getBoost(math.abs(holdSeconds - RaceConfig.IDEAL_HOLD_SECONDS))
-	-- 1 / (1 - casuale) supera N esattamente una volta su N.
-	local rarity = math.min(boost / (1 - randomValue), RaceConfig.MAX_RARITY)
+	-- 1 / (1 - casuale) è quasi sempre piccolo e ogni tanto enorme: è la parte di fortuna.
+	local score = boost / (1 - randomValue)
+	local rarity = RaceConfig.MIN_RARITY * score ^ RaceConfig.RARITY_GROWTH
+	rarity = math.min(rarity, RaceConfig.MAX_CLICK_RARITY)
 	return { rarity = rarity, hasStarted = true, isBurned = false }
 end
 
 -- Partenza di chi al verde non sta tenendo premuto.
 function RaceMath.getMissedStart(): Types.StartResult
-	return { rarity = 1, hasStarted = false, isBurned = false }
+	return { rarity = RaceConfig.MIN_RARITY, hasStarted = false, isBurned = false }
 end
 
 -- Ogni volta che la rarità si moltiplica per 10 la velocità cresce della stessa quantità.
 function RaceMath.getSpeedFactor(rarity: number): number
-	local progress = math.log(rarity) / math.log(RaceConfig.RARITY_AT_POTENTIAL)
+	local minRarity = RaceConfig.MIN_RARITY
+	local progress = math.log(rarity / minRarity)
+		/ math.log(RaceConfig.RARITY_AT_POTENTIAL / minRarity)
 	return RaceConfig.MIN_SPEED_FACTOR + (1 - RaceConfig.MIN_SPEED_FACTOR) * progress
 end
 

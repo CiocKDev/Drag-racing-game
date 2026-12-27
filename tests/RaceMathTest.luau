@@ -39,7 +39,7 @@ return {
 	end,
 
 	["stessa distanza con FPS diversi"] = function()
-		for _, rarity in { 1, 734.5, 1000000 } do
+		for _, rarity in { 2, 734.5, RaceConfig.MAX_CLICK_RARITY } do
 			local startResult = startWithRarity(rarity)
 			local expected = runToEnd(startResult)
 			for _, fps in { 7, 24, 30, 59.94, 60, 144, 240 } do
@@ -64,7 +64,7 @@ return {
 
 	["più la rarità è alta, più si va lontano"] = function()
 		local previousDistance = 0
-		for exponent = 0, 12 do
+		for exponent = 1, 24 do
 			local distance = runToEnd(startWithRarity(10 ^ (exponent / 2)))
 			assert(distance > previousDistance, `10^{exponent / 2} non va più lontano`)
 			previousDistance = distance
@@ -88,20 +88,18 @@ return {
 		assert(luckyRarity > RaceMath.judgeStart(IDEAL_HOLD, 0.5).rarity)
 	end,
 
-	["senza precisione la rarità dice il vero: 1 su N capita una volta su N"] = function()
-		local count = 100000
-		local reachedCount = 0
-		for index = 0, count - 1 do
-			if RaceMath.judgeStart(0.1, index / count).rarity >= 100 then
-				reachedCount += 1
-			end
-		end
-		assert(math.abs(reachedCount / count - 1 / 100) < 0.0005, `{reachedCount} su {count}`)
+	["i numeri comuni restano piccoli e quelli rari sono enormi"] = function()
+		assert(
+			RaceMath.judgeStart(0.1, 0.5).rarity < 10,
+			"un click sbagliato dà un numero troppo alto"
+		)
+		assert(RaceMath.judgeStart(IDEAL_HOLD, 0.5).rarity > 100000)
+		assert(RaceMath.judgeStart(IDEAL_HOLD, 0.999).rarity > 1000000000)
 	end,
 
-	["la rarità resta tra 1 e il massimo"] = function()
-		assert(RaceMath.judgeStart(0, 0).rarity == 1)
-		assert(RaceMath.judgeStart(IDEAL_HOLD, 1 - 2 ^ -53).rarity == RaceConfig.MAX_RARITY)
+	["la rarità parte da 1 su 2 e i click non arrivano a FINE DEL MONDO"] = function()
+		assert(RaceMath.judgeStart(0, 0).rarity == 2)
+		assert(RaceMath.judgeStart(IDEAL_HOLD, 1 - 2 ^ -53).rarity < 1000000000000)
 	end,
 
 	["i colori delle rarità sono in ordine e coprono tutto"] = function()
@@ -110,14 +108,14 @@ return {
 			assert(tier.minRarity > previousRarity)
 			previousRarity = tier.minRarity
 		end
-		assert(RaceConfig.RARITY_TIERS[1].minRarity == 1)
+		assert(RaceConfig.RARITY_TIERS[1].minRarity == RaceConfig.MIN_RARITY)
 	end,
 
 	["la rarità si scrive con i punti delle migliaia"] = function()
-		assert(Texts.formatRarity(1) == "1 su 1")
+		assert(Texts.formatRarity(2) == "1 su 2")
 		assert(Texts.formatRarity(123.9) == "1 su 123")
 		assert(Texts.formatRarity(12093.4) == "1 su 12.093")
-		assert(Texts.formatRarity(1000000) == "1 su 1.000.000")
+		assert(Texts.formatRarity(1000000000000) == "1 su 1.000.000.000.000")
 	end,
 
 	["caricare troppo brucia il motore e vale 0 metri"] = function()
@@ -152,7 +150,7 @@ return {
 	end,
 
 	["l'auto disegnata non torna mai indietro e poi si ferma"] = function()
-		local run = RaceMath.newRun(car, startWithRarity(RaceConfig.MAX_RARITY))
+		local run = RaceMath.newRun(car, startWithRarity(RaceConfig.MAX_CLICK_RARITY))
 		local previousDistance = 0
 		local stopSeconds = RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
 		for frame = 0, math.ceil((stopSeconds + 1) * 144) do

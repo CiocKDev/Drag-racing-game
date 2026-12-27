@@ -205,7 +205,7 @@ function UIController.init()
 		createLabel(screen, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
 	timeLabel = createLabel(screen, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
 	rarityLabel =
-		createLabel(screen, "Rarity", UDim2.fromScale(0.9, 0.12), UDim2.fromScale(0.16, 0.05))
+		createLabel(screen, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
 	messageLabel =
 		createLabel(screen, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
 	createTrafficLight(screen)
