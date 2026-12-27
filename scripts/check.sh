@@ -10,10 +10,20 @@ LUAU_LSP_VERSION="1.71.0" # uguale a rokit.toml
 TYPES="build/globalTypes-$LUAU_LSP_VERSION.d.luau"
 
 check_format() { stylua --check src tests; } # per correggere: stylua src tests
-check_lint() { selene src; }
+check_lint() {
+	# selene scarica le API di Roblox: se fallisce la rete riprova, se trova errori nel codice no.
+	local output status attempt
+	for attempt in 1 2 3; do
+		output="$(selene src 2>&1)" && status=0 || status=$?
+		[[ "$output" == *"Could not collect standard library"* ]] || break
+		sleep 5
+	done
+	echo "$output"
+	return "$status"
+}
 check_types() {
 	if [ ! -s "$TYPES" ]; then
-		curl -fsSL "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LUAU_LSP_VERSION/scripts/globalTypes.d.luau" -o "$TYPES" || return 1
+		curl -fsSL --retry 3 "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LUAU_LSP_VERSION/scripts/globalTypes.d.luau" -o "$TYPES" || return 1
 	fi
 	rojo sourcemap default.project.json --include-non-scripts --output sourcemap.json || return 1
 	luau-lsp analyze --platform=roblox --definitions="$TYPES" --sourcemap=sourcemap.json \
