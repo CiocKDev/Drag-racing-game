@@ -1,0 +1,25 @@
+{
+	"name": "DragRacingGame",
+	"tree": {
+		"$className": "DataModel",
+		"ReplicatedStorage": {
+			"Shared": { "$path": "src/ReplicatedStorage/Shared" },
+			"Assets": { "$path": "src/ReplicatedStorage/Assets" },
+			"Remotes": { "$path": "src/ReplicatedStorage/Remotes" }
+		},
+		"ServerScriptService": {
+			"Main": { "$path": "src/ServerScriptService/Main.server.luau" },
+			"Services": { "$path": "src/ServerScriptService/Services" },
+			"Vendor": { "$path": "src/ServerScriptService/Vendor" }
+		},
+		"StarterPlayer": {
+			"StarterPlayerScripts": {
+				"ClientMain": { "$path": "src/StarterPlayer/StarterPlayerScripts/ClientMain.client.luau" },
+				"Controllers": { "$path": "src/StarterPlayer/StarterPlayerScripts/Controllers" }
+			}
+		},
+		"Workspace": {
+			"Lobby": { "$path": "src/Workspace/Lobby" }
+		}
+	}
+}

@@ -1,0 +1,656 @@
+# DRAG RACING ROBLOX: Game Design Document
+
+> Nome provvisorio: **Drag a Car!** · Versione documento: 2.1 · Piattaforma: Roblox (PC, mobile, console)
+
+## 0. Istruzioni per l'AI che legge questo file
+
+Questo file è la fonte di verità del progetto. Leggilo tutto prima di rispondere.
+
+- **[R]** = richiesto dall'autore. Non modificarlo senza il suo permesso.
+- **[P]** = proposta di design per riempire un vuoto. Usala come punto di partenza; l'autore può cambiarla.
+- **[N]** = novità della versione 2.1, ricavata dall'analisi dei giochi Roblox popolari (sezione 17). Vale come una [P]: l'autore può cambiarla o toglierla.
+- Se una richiesta dell'autore in chat contraddice il file, vale la chat: segnala la differenza.
+- **[R] I numeri non sono fissati**, soprattutto quelli di zone e auto (quantità, lunghezze, velocità, prezzi). Il file descrive relazioni e sensazioni. Quando servono valori per il codice, proponi valori di prova, dichiarali provvisori e mettili nei moduli di configurazione, mai sparsi nel codice.
+- **Unico numero deciso:** l'evento più raro ha circa **1 possibilità su 1000** a corsa.
+- Aggiungere, togliere o riordinare auto, zone ed eventi deve richiedere solo una modifica alla configurazione.
+- Non aggiungere sistemi non descritti qui (pet, rebirth, clan, officina...) senza chiedere.
+- Scrivi codice in **Luau**, con i nomi di cartelle, moduli e remote della sezione 13.
+- L'autore preferisce risposte brevi, in italiano. Quando dai codice, di' sempre in quale script e cartella va.
+
+## 1. Il gioco in breve
+
+Gioco di drag racing cartoon con **un solo tasto**. Il giocatore parte al verde e cambia marcia al momento giusto. **Vince chi arriva più lontano**, non chi taglia un traguardo. Con le monete si comprano auto più potenti, che portano in zone nuove e sempre più spettacolari. In ogni corsa, però, un evento fortunato può ribaltare tutto e, molto raramente, portare **chiunque** in fondo alla mappa.
+
+**Riferimento di genere [R]:** i giochi Roblox "Throw a ...": un'azione semplice basata sul tempismo, un lancio spettacolare, una distanza, monete, potenziamento, si ripete. Qui il "lancio" è la corsa dell'auto.
+
+**Ciclo di gioco (breve, sotto il minuto):**
+
+Lobby → scelta modalità → semaforo → partenza → cambi marcia → momento fortuna → stop → distanza, monete e souvenir **[N]** → nuova auto → si riparte
+
+**Le quattro sensazioni da dare:**
+
+1. *"Ho cliccato perfetto!"*: ogni click ha una risposta visiva e sonora forte.
+2. *"Guarda quanto sono arrivato lontano!"*: velocità, zone che cambiano, zoom out sulla mappa.
+3. *"E se stavolta capita a me?"*: ogni corsa può essere quella dell'evento rarissimo.
+4. *"Ancora una!"*: gare brevi, record vicino, prossima auto quasi comprabile.
+
+## 2. Regole fondamentali
+
+1. **[R]** Un unico tasto per tutto: partenza e cambi marcia.
+2. **[R]** Vince chi percorre più distanza, non chi arriva primo.
+3. **[P]** La corsa ha una durata breve, uguale per tutti e da definire con i test. La distanza valida è quella allo scadere; la frenata finale è solo scenica. *(Interpretazione di "chi arriva più lontano in tot", ancora da confermare.)*
+4. **[R]** Le auto non si toccano mai: ognuna ha la sua corsia, separata ma vicina alle altre.
+5. **[R]** La distanza dipende da auto, tempismo e fortuna. **La fortuna ha un peso importante.**
+6. **[R]** Esistono eventi molto rari che portano molto lontano. Quanto lontano dipende dall'auto, **tranne per l'evento più raro**, che porta sempre alla fine o quasi della mappa.
+7. **[R]** La strada è un unico rettilineo lunghissimo, diviso in zone a tema.
+8. **[P]** Non si sterza, non si frena, non ci si schianta. Un click sbagliato rallenta, non elimina.
+
+## 3. Modalità
+
+| Modalità | Giocatori | Obiettivo |
+|---|---|---|
+| **Solo [R]** | 1 | Battere il proprio record di distanza |
+| **PvP 1v1 [R]** | 2 | Arrivare più lontano dell'avversario |
+| **Multiplayer [R]** | Piccolo gruppo | Classifica in base alla distanza |
+
+### Solo
+- Parte subito, senza attesa.
+- Sulla strada c'è un **cartello luminoso "RECORD"** nel punto massimo raggiunto. Superarlo fa scattare coriandoli, suono e scritta "NUOVO RECORD!".
+- **[P]** Il cartello segue il record normale, non quello fortunato (sezione 5.5).
+
+### PvP e Multiplayer [P]
+- Ci si mette in coda da un pannello o da una pedana della lobby. Gli avversari sono nello stesso server.
+- **Abbinamento:** si cercano prima avversari con auto simili, poi la ricerca si allarga con l'attesa.
+- **Multiplayer:** raggiunto un minimo di giocatori parte un breve conto alla rovescia; a gruppo pieno si parte subito.
+- Se l'attesa si allunga compare "Gioca in Solo intanto?". La coda resta attiva e la gara trovata parte alla fine della corsa Solo.
+- Chi si disconnette è ultimo e non riceve monete. Se resta un solo giocatore, finisce la corsa e vince.
+- A pari metri (arrotondati all'intero) è pareggio.
+- Gli eventi fortunati valgono anche qui, con le stesse probabilità per tutti: anche chi ha l'auto peggiore può vincere.
+
+### Giocare con gli amici [N]
+- **Gara tra amici:** dalla lobby si apre una gara privata con chi si vuole, senza coda. Pulsante **INVITA AMICI** nella lobby e a fine corsa.
+- **Bonus amici:** piccolo aumento delle monete quando c'è un amico nello stesso server, indicato da una scritta sempre visibile. Non cambia mai distanza o fortuna.
+- **RIVINCITA:** a fine gara, se tutti accettano, si riparte subito con gli stessi avversari.
+- Vincere una gara tra amici rende più del Solo ma meno di una vittoria in coda. Il premio cala se si batte sempre la stessa persona, per evitare vittorie concordate.
+
+## 4. Il sistema a un tasto
+
+**Input:** `Spazio` o click sinistro (PC), tocco in qualsiasi punto dello schermo (mobile), `A` o `R2` (controller). Dopo ogni click valido c'è un brevissimo blocco, per evitare i doppi tocchi.
+
+In una corsa si clicca **una volta per partire e poi una volta per ogni cambio marcia**. I cambi devono essere pochi: abbastanza da creare ritmo, non da stancare.
+
+### 4.1 Partenza
+Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Il ritmo permette di anticipare il verde "a tempo".
+
+- Più il click è vicino al verde, migliore è il giudizio.
+- Troppo presto = **Bad**: "BRUCIATA!", fumo dal cofano. L'auto si muove comunque solo al verde.
+- Il cronometro parte al verde per tutti: chi parte tardi perde anche tempo.
+- Senza click l'auto parte da sola dopo una breve attesa, con Bad.
+
+### 4.2 Cambio marcia
+Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
+
+| Giudizio | Quando | Effetto | Colore |
+|---|---|---|---|
+| **Perfect** | Al centro della zona verde, finestra stretta | Velocità piena | Oro/arcobaleno |
+| **Great** | Molto vicino | Piccola perdita | Verde |
+| **Good** | Vicino | Perdita visibile | Azzurro |
+| **Bad** | Troppo presto o troppo tardi | Perdita forte | Rosso |
+
+- A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola con Bad.
+- Cliccare a raffica non deve mai convenire.
+- **Tutti Perfect = "PERFECT RUN"**: bonus di velocità finale e animazione speciale.
+- Le finestre devono essere impegnative ma leali anche su telefono.
+
+## 5. Distanza e fortuna
+
+### 5.1 Come si forma la distanza
+
+1. **Auto:** stabilisce il **potenziale**, cioè dove si arriva con una corsa perfetta senza fortuna.
+2. **Tempismo:** decide quanta parte del potenziale si ottiene. Ogni click contribuisce alla velocità.
+3. **Fortuna:** può aumentare il risultato, da poco a moltissimo.
+
+`distanza normale = potenziale dell'auto × qualità dei click`
+
+`distanza finale = la maggiore tra distanza normale e distanza data dall'evento fortunato`
+
+**Equilibrio cercato:** l'abilità premia nel lungo periodo, ma la singola corsa resta incerta. Gli eventi comuni devono poter ribaltare una gara tra giocatori vicini; quelli rari anche una gara che sembrava persa.
+
+### 5.2 Scala degli eventi
+
+In ogni corsa il server estrae un risultato. Più è raro, più porta lontano.
+
+| Livello | Evento | Frequenza | Dove porta | Dipende da |
+|---|---|---|---|---|
+| 0 | **Nessun evento** | Spesso | Distanza normale | Auto e click |
+| 1 | **Vento a favore** | Comune | Un po' oltre il normale | Auto e click |
+| 2 | **Super Turbo** | Non comune | Nettamente oltre il normale | Auto e click |
+| 3 | **Mega Nitro** | Raro | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 4 | **Razzo Impazzito** | Molto raro | Molto lontano, più zone avanti | Soprattutto auto |
+| 5 | **Portale Cosmico** | Rarissimo | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
+| ★ | **FINE DEL MONDO** [R] | **Circa 1 su 1000** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
+
+Nomi, numero e frequenza dei livelli da 0 a 5 sono [P].
+
+### 5.3 Regole degli eventi
+
+- **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
+- **[R]** FINE DEL MONDO ignora auto e abilità. Anche con la prima auto e click pessimi si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
+- **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale.
+- **[P]** Le probabilità sono uguali per tutti e non dipendono da auto, click o modalità.
+- **[P]** Un evento non peggiora mai il risultato.
+- **[P]** Per ricevere un evento bisogna aver cliccato almeno una volta, così non conviene lasciare il gioco acceso da solo.
+- **[P]** Se due avversari ottengono FINE DEL MONDO nella stessa gara, vince comunque chi arriva più lontano.
+- **[N]** La fortuna non si vende e non si potenzia per un singolo giocatore. I Perfect migliorano il souvenir (sezione 9.1), non la probabilità degli eventi.
+
+### 5.4 Come si vive l'evento
+
+Il momento fortuna arriva **dopo l'ultimo cambio marcia**, o comunque in un punto stabilito nella parte finale: così vale anche per chi ha giocato male. Da lì il giocatore non deve più cliccare e si gode la scena.
+
+1. Una slot cartoon gira sopra l'auto.
+2. Più l'evento è raro, più dura la suspense: la slot rallenta, il cielo cambia, la musica si ferma.
+3. Parte l'accelerazione, con animazioni diverse per ogni livello.
+
+**FINE DEL MONDO** è la scena più spettacolare del gioco:
+
+- silenzio, l'auto si carica di energia, il cielo si spacca;
+- l'auto decolla e attraversa **tutte le zone** con un enorme zoom out;
+- arrivo in fondo alla mappa con esplosione di colori;
+- annuncio a tutto il server: "[nome] HA RAGGIUNTO LA FINE DEL MONDO!";
+- titolo o distintivo permanente per il giocatore.
+- **[N]** pioggia di monete per tutto il server: un piccolo regalo uguale per tutti, così la fortuna di uno diventa una festa per gli altri.
+
+**[P]** Per gli eventi più rari la scena può durare qualche secondo più della corsa normale. Gli avversari la guardano: è spettacolo anche per loro.
+
+### 5.5 Record ed economia con gli eventi rari [P]
+
+Senza queste due regole, un solo colpo di fortuna rovinerebbe la progressione:
+
+- **Due record separati.** Il *record normale* conta le corse senza eventi rari (livelli 0-2); il *record fortunato* tutte le altre. Altrimenti, dopo una FINE DEL MONDO, in Solo non ci sarebbe più nulla da battere.
+- **Premio proporzionato.** Gli eventi rari danno un bel premio, ma legato al livello dell'auto e non a tutti i metri percorsi. Deve essere una festa, senza permettere di comprare subito le auto migliori.
+
+## 6. Mappa
+
+### 6.1 Struttura
+- **[R]** Un rettilineo unico, lunghissimo, dettagliato e pieno di colori, diviso in zone.
+- **Numero e lunghezza delle zone non sono fissati.** Le prime sono più corte, per far vedere presto cose nuove; le successive si allungano.
+- La mappa deve essere molto più lunga di quanto si raggiunga con le prime auto. La fine deve sembrare quasi irraggiungibile.
+- **[P]** Corsie parallele vicine, separate da uno spartitraffico basso a tema (neon, cordoli, fiori...). In Solo si usa una corsia centrale.
+- Cartelli con la distanza a intervalli regolari e grandi archi nei punti importanti.
+- Tra una zona e l'altra c'è un **portale gigante a tema**: attraversarlo cambia rapidamente cielo, luce, musica e particelle.
+
+### 6.2 Idee per le zone
+
+Elenco **aperto**: si possono aggiungere, togliere e riordinare. **[R]** Ghiaccio e lava devono esserci. L'ordine va dal quotidiano al fantastico.
+
+| Zona | Colori | Elementi ai lati della strada | Atmosfera |
+|---|---|---|---|
+| **Città al Neon** | Viola, ciano, rosa | Palazzi storti, insegne, garage, tifosi, gru | Notte, riflessi, bassi |
+| **Spiaggia Tropicale** | Turchese, giallo, corallo | Palme piegate, surf giganti, chioschi, onde | Sole, gabbiani, spruzzi |
+| **Canyon del Deserto** | Arancio, rosso, sabbia | Archi di roccia, cactus, distributori, cisterne | Tramonto, polvere |
+| **Zona del Ghiaccio [R]** | Azzurro, bianco, lilla | Iceberg, igloo, pinguini, cristalli, stalattiti | Neve, aurora boreale |
+| **Zona della Lava [R]** | Rosso, arancio, nero | Vulcani, cascate di lava, ponti, geyser | Braci, cielo scuro |
+| **Mondo delle Caramelle** | Rosa, menta, crema | Lecca-lecca, ciambelle, fiumi di cioccolato | Nuvole di zucchero filato |
+| **Giungla dei Dinosauri** | Verde acido, marrone, giallo | Piante enormi, templi, dinosauri che corrono accanto | Nebbia, raggi di luce |
+| **Abisso Sottomarino** | Blu, acqua, corallo neon | Tunnel di vetro, balene, relitti, meduse | Bolle, luce ondulata |
+| **Cyber Città** | Magenta, verde lime, nero | Ologrammi, droni, treni volanti, laser | Pioggia digitale |
+| **Spazio** | Blu notte, oro, viola | Pianeti vicini, asteroidi, astronavi, stazioni | Stelle, strada trasparente |
+| **Vuoto Arcobaleno** (tratto finale) | Arcobaleno | Forme geometriche, prismi, moduli ripetuti | Bianco luminoso, coro |
+
+### 6.3 Dettaglio di ogni zona
+Per ogni zona servono:
+
+- diversi moduli di strada, alternati per non far notare la ripetizione;
+- più livelli di profondità: bordo strada, sfondo medio, sfondo lontano;
+- almeno un **elemento gigante memorabile** (vulcano, balena, pianeta...);
+- alcuni elementi animati;
+- cielo, illuminazione, particelle e musica propri.
+- **[N]** un gruppo di souvenir a tema (sezione 9.1).
+
+Gli oggetti vicini alla strada devono essere grandi e semplici: ad alta velocità i dettagli minuscoli non si vedono.
+
+### 6.4 La fine della mappa
+L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che si dissolve nella luce, monumento finale, nomi dei giocatori del server che ci sono arrivati. Ci si arriva con FINE DEL MONDO oppure, a fine progressione, con le auto migliori, ottimi click e un evento raro.
+
+## 7. Stile grafico
+
+- **[R]** Cartoon, ispirato al mondo dei tuner giapponesi e dell'animazione automobilistica (l'idea nasce dai tuner di *Cars*).
+- **Forme:** proporzioni esagerate. Ruote grandi, carreggiata larga, muso basso, alettoni enormi, scarichi giganti.
+- **Superfici:** colori pieni e saturi, vernice lucida, bordi morbidi, poche texture realistiche.
+- **Tuning:** neon sotto la scocca, adesivi, fiamme, fulmini, cerchi colorati, cofani con turbo sporgente.
+- **Personalità:** ogni auto ha un tema e un modo di muoversi (saltella, vibra, si impenna).
+- **Luce:** contrasto forte, bagliori sui neon, ombre morbide.
+- **Interfaccia:** testi grossi con contorno scuro, pulsanti arrotondati che rimbalzano, icone colorate.
+- **Font:** `FredokaOne` o `LuckiestGuy`.
+
+**Limite importante:** auto, nomi e loghi devono essere **originali**. Niente personaggi di *Cars*, niente occhi sul parabrezza e bocca sul paraurti che li ricordino, niente marchi di auto reali. Si riprende l'atmosfera, non i personaggi.
+
+## 8. Auto
+
+**Numero, velocità e prezzi non sono fissati.** Valgono queste regole:
+
+- **[R]** Le auto si comprano con le monete. La prima è gratuita.
+- Ogni auto ha un potenziale maggiore della precedente. Il salto deve notarsi subito.
+- Le prime si comprano dopo poche corse; poi l'attesa cresce gradualmente.
+- Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova.
+- Un'auto migliore porta più lontano anche con gli eventi rari, tranne FINE DEL MONDO.
+- Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
+- Il conducente è l'avatar del giocatore, visibile nell'auto.
+
+**Idee, dalla più debole alla più forte (elenco aperto):**
+
+| Fascia | Nome | Tema |
+|---|---|---|
+| Inizio | **Rusty** | Utilitaria arrugginita con alettone di cartone |
+| Inizio | **Bubble** | Compatta tonda color gomma da masticare |
+| Inizio | **Bassline** | Berlina con casse enormi che pulsano |
+| Media | **Zigzag** | Coupé giallo con fulmini |
+| Media | **Neon Kitsune** | Sportiva viola con code di luce da volpe |
+| Media | **Frostbite** | Coupé di ghiaccio, scia di neve |
+| Alta | **Hothead** | Muscle car con motore fuori dal cofano |
+| Alta | **Sugar Rush** | Spider di caramella con ruote a ciambella |
+| Alta | **Raptor X** | Fuoristrada-dinosauro a scaglie |
+| Leggendaria | **Deep Drift** | Prototipo sottomarino con pinne |
+| Leggendaria | **Glitch** | Hypercar digitale che si scompone in pixel |
+| Leggendaria | **Nova Prime** | Dragster-razzo con motore a stella |
+
+## 9. Monete e progressione
+
+- Le monete dipendono dalla distanza raggiunta, con un moltiplicatore per modalità e risultato.
+- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza.
+
+Ordine dei premi, dal più basso al più alto [P]:
+
+Solo → gara persa → nuovo record in Solo → pareggio → vittoria 1v1 → vittoria Multiplayer
+
+- Nel Multiplayer anche i posti intermedi ricevono qualcosa in più dell'ultimo.
+- **Scoperta zona:** premio unico la prima volta che si entra in una zona con una corsa normale. Con un evento raro la zona viene mostrata sulla mappa, ma il premio resta da conquistare.
+- **Eventi rari:** premio speciale secondo la sezione 5.5.
+- **Classifiche in lobby:** record normale, vittorie totali e "Fortunati", cioè chi ha raggiunto la fine della mappa.
+
+### 9.1 Souvenir e Album [N]
+
+Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa si trova**. Qui succede lo stesso.
+
+- A fine corsa si riceve un **souvenir della zona in cui ci si è fermati**: un cactus in miniatura, un pinguino di gomma, un cristallo di lava... Anche una corsa andata male lascia qualcosa.
+- Ogni souvenir può uscire in versione **Normale, Oro o Arcobaleno**. Più i click sono precisi, più è facile ottenere le versioni rare.
+- Un evento raro dà il souvenir della zona raggiunta, anche con la prima auto. L'ultimo tratto della mappa ha souvenir esclusivi.
+- L'**Album** mostra tutti i souvenir divisi per zona; quelli mancanti sono sagome scure.
+- Completare la pagina di una zona sblocca una **vernice** a tema, utilizzabile su tutte le auto. Le vernici sono solo estetiche.
+- I doppioni diventano poche monete, in base al livello dell'auto e non alla zona: così un colpo di fortuna non rompe l'economia.
+- Come per gli eventi, serve almeno un click. Chi si disconnette non riceve souvenir.
+
+### 9.2 Il Box: monete anche da offline [N]
+
+- Ogni giocatore ha un **Box** in cui sono esposte le sue auto. I tifosi lo visitano e lasciano monete, **anche quando il giocatore è offline**.
+- Il guadagno dipende dalle auto possedute, non dai souvenir.
+- Le monete si accumulano fino a un limite, poi si fermano. Al rientro: "I tifosi ti hanno lasciato X monete!" e pulsante RITIRA.
+- Deve restare un aiuto: **correre rende sempre molto di più che aspettare**.
+
+### 9.3 Obiettivi sempre visibili [N]
+
+- **Breve:** a fine corsa si mostra solo il traguardo più vicino, per esempio "Ti mancano 40 metri alla Zona del Ghiaccio" oppure "Ancora 2 corse per Zigzag".
+- **Medio:** poche **missioni giornaliere** semplici ("Fai alcuni Perfect", "Corri con un amico"). Mai missioni che richiedono un evento fortunato.
+- **Lungo:** Album, tutte le auto, fine della mappa.
+- **Regalo giornaliero:** cresce con i giorni di gioco. Saltare un giorno non azzera i progressi.
+
+## 10. Lobby
+
+**[R]** È il punto iniziale, dove si sceglie la modalità e si comprano auto.
+
+**Aspetto:** raduno notturno di tuner in un piazzale coperto, all'inizio della strada. La Città al Neon si vede davanti a tutti.
+
+| Area | Funzione |
+|---|---|
+| **3 archi colorati** | SOLO (blu), 1v1 (rosso), MULTIPLAYER (oro): ci si entra per giocare |
+| **Concessionaria** | Auto su pedane girevoli: anteprima, statistiche, compra, seleziona |
+| **Podio** | Statue dei giocatori con il record normale migliore |
+| **Box [N]** | Le auto del giocatore in mostra, l'Album e le monete da ritirare |
+| **Maxischermo** | Gara in corso vista dall'alto, con i segnalini dei giocatori |
+| **Modellino della mappa** | Tutte le zone; quelle non raggiunte sono in ombra con "?", la fine è un punto luminoso misterioso |
+
+Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, GARAGE, ALBUM **[N]**, MAPPA, IMPOSTAZIONI), per chi non vuole camminare.
+
+**Primo accesso:** il giocatore va direttamente a una corsa Solo guidata, con "CLICCA ORA!" al momento giusto e contagiri più lento. Dopo la corsa arriva in lobby. La corsa guidata dà un piccolo premio fisso, non ha eventi rari e non vale come record.
+
+**[N] Primi minuti:** sono i più importanti, perché molti abbandonano subito.
+
+- Il primo click arriva entro pochi secondi dall'ingresso: niente menu né testi lunghi prima.
+- La corsa guidata termina con un souvenir fisso e il primo spazio dell'Album riempito.
+- La seconda auto si compra già nella prima sessione, dopo pochissime corse.
+- Missioni, Box e amici compaiono uno alla volta nelle corse successive, non tutti insieme.
+
+### 10.1 Eventi del server [N]
+
+- **Notte del Raduno:** appuntamento settimanale breve, a orario fisso e uguale in tutti i server, con conto alla rovescia sul maxischermo. Lobby in festa, più monete e una versione speciale dei souvenir.
+- **Meteo a sorpresa:** ogni tanto una zona cambia per qualche minuto (tempesta di neve, eruzione, pioggia di meteore) e i suoi souvenir hanno una versione a tema.
+- Gli eventi valgono per tutti i presenti e **non cambiano le probabilità della fortuna**: FINE DEL MONDO resta a circa 1 su 1000.
+- Le versioni speciali possono tornare: niente contenuti persi per sempre.
+
+## 11. Telecamera, animazioni e suono
+
+### 11.1 Telecamera
+**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Zoom out per vedere la mappa.
+
+| Momento | Inquadratura |
+|---|---|
+| Presentazione | Volo rapido lungo la mappa, poi giro attorno alle auto |
+| Semaforo | Bassa, vicino alla ruota posteriore, leggero tremolio |
+| Partenza | L'auto scatta avanti e la telecamera la rincorre |
+| Corsa | Terza persona; il campo visivo si allarga con la velocità |
+| A metà corsa, subito dopo un cambio | **Zoom out breve**: si vedono tutte le auto e la zona |
+| Momento fortuna | Primo piano sull'auto e rallentatore solo visivo |
+| Evento molto raro | **Zoom out enorme**: si vede la mappa intera e l'auto che la attraversa |
+| Ultimi secondi | **Zoom out grande**: strada a zone, segnalini dei giocatori, record |
+| Stop | Inquadratura laterale con la distanza gigante |
+
+**Regola:** lo zoom out non deve mai disturbare un click. Quello breve parte subito dopo un cambio e finisce ben prima della zona verde successiva; quelli grandi solo quando non ci sono più click da fare. Il contagiri resta fisso sullo schermo.
+
+Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in modo fluido la posizione calcolata.
+
+### 11.2 Animazioni [R: moltissime]
+
+| Evento | Animazione |
+|---|---|
+| Attesa | L'auto vibra e saltella, gli scarichi sbuffano, i tifosi saltano |
+| Semaforo | Luci che si gonfiano, giri motore in salita |
+| Partenza Perfect | Impennata, fiammate, fumo colorato, onda d'urto |
+| Partenza bruciata | Colpo di tosse del motore, fumo nero |
+| Cambio Perfect | Fiammata blu, auto che si allunga, lampo, "PERFECT!" che rimbalza |
+| Cambio Great / Good | Fiammata media / piccola, testo colorato |
+| Cambio Bad | Scintille, sobbalzo, ingranaggi che volano, "OPS!" |
+| Serie di Perfect | La scia cresce: linea → doppia → fiamma → arcobaleno |
+| Alta velocità | Linee di velocità, ruote sfocate, oggetti a bordo strada che si piegano |
+| Cambio zona | Attraversamento del portale, nome della zona a tutto schermo per un attimo |
+| Fortuna, eventi comuni | Slot che gira, raffica di vento o fiammata, scia più grande |
+| Mega Nitro | Bombole che spuntano dal cofano, fiamme blu, asfalto che si illumina |
+| Razzo Impazzito | Un razzo si aggancia all'auto, che sbanda in aria e rimbalza tra le zone |
+| Portale Cosmico | Un portale inghiotte l'auto e la risputa molto più avanti |
+| **FINE DEL MONDO** | Scena unica descritta nella sezione 5.4 |
+| Sorpasso | Lampo tra le corsie, nome dell'avversario che scivola indietro |
+| Record superato | Cartello che esplode in coriandoli |
+| Fine tempo | Paracadute colorato, sgommata, contatore che scatta |
+| Vittoria | L'auto fa un giro su sé stessa, fuochi d'artificio, pioggia di monete |
+| Acquisto auto | Telo che vola via, riflettori, coriandoli |
+
+**Scie [R]:** sempre visibili, due per auto, più lunghe con la velocità, con colore diverso per ogni auto.
+
+### 11.3 Suono
+- Motore con tono legato al contagiri; stacco netto a ogni cambio.
+- Un suono riconoscibile per ogni livello di fortuna; per FINE DEL MONDO, silenzio e poi musica esclusiva.
+- Un suono diverso per ogni giudizio; i Perfect consecutivi salgono di nota.
+- Musica per lobby e per ogni zona, con dissolvenza sui portali.
+- Usare solo audio originale o con licenza valida su Roblox.
+
+## 12. Interfaccia
+
+**Durante la corsa:**
+- in basso al centro: contagiri grande con zona verde e numero della marcia;
+- in alto al centro: distanza, enorme;
+- in alto a destra: tempo rimasto;
+- sul lato sinistro: barra verticale della mappa con zone, giocatori e record;
+- al centro: giudizio del click, per un istante.
+
+**Fine corsa:** distanza, posizione, icone con i giudizi, evento fortunato ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
+
+**Mobile:** niente pulsanti piccoli in gara; elementi dentro l'area sicura dello schermo.
+
+**Accessibilità:** opzioni per ridurre tremolio, lampi e zoom. I giudizi si riconoscono anche dal testo, non solo dal colore.
+
+**Lingua [P]:** testi in un unico modulo, italiano di base, inglese pronto per la pubblicazione.
+
+## 13. Architettura tecnica
+
+### 13.1 Principi
+1. **Le auto non usano la fisica di Roblox.** Sono modelli ancorati, senza collisioni, spostati via CFrame a ogni frame secondo `RaceMath`. Alle velocità previste la fisica reale non è affidabile.
+2. **Il server decide il risultato:** estrae l'evento fortunato, valida i click, calcola distanza e monete.
+3. **Il client anima:** calcola la propria auto subito, senza aspettare il server, e quelle avversarie dai click ricevuti.
+4. **Più gare insieme sulla stessa strada:** ogni client mostra solo le auto della propria gara. Non servono copie della mappa né altri place.
+5. **Stesso calcolo ovunque:** `RaceMath` è condiviso tra server e client e usa un passo di tempo fisso, così la distanza mostrata coincide con quella ufficiale.
+6. **Eventi rari:** il server decide il punto di arrivo e lo comunica; il client costruisce un'accelerazione fluida che finisce esattamente lì.
+7. **Durante la corsa** il personaggio vero resta fermo in un'area nascosta; nell'auto c'è una sua copia visiva.
+
+### 13.2 Mappa e prestazioni
+- La strada è molto lunga: centrarla sull'origine del mondo per limitare gli errori di precisione. La lunghezza massima va scelta con una prova tecnica.
+- Moduli di strada in `ReplicatedStorage`, montati **dal client** con un insieme di modelli riutilizzati, davanti e poco dietro l'auto. Non affidarsi allo streaming automatico, troppo lento per queste velocità.
+- Precaricare la zona successiva prima del portale.
+- Per gli zoom out e gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
+- Obiettivo: 60 FPS su PC e almeno 30 su telefoni di fascia media. Prevedere una qualità "Bassa" con meno particelle e sfondi.
+
+### 13.3 Struttura del progetto
+
+```text
+ReplicatedStorage
+├── Shared
+│   ├── RaceMath          (formule, sezione 5.1)
+│   ├── CarConfig         (auto, sezione 8)
+│   ├── ZoneConfig        (zone, sezione 6.2)
+│   ├── LuckConfig        (eventi, sezione 5.2)
+│   ├── RewardConfig      (monete, sezione 9)
+│   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
+│   ├── EventConfig       (eventi del server, sezione 10.1) [N]
+│   ├── MissionConfig     (missioni e regalo, sezione 9.3) [N]
+│   └── Texts             (testi tradotti)
+├── Assets
+│   ├── Cars
+│   ├── ZoneModules
+│   ├── MapLOD
+│   └── VFX
+└── Remotes
+ServerScriptService
+├── Main                  (avvio)
+└── Services
+    ├── DataService       (salvataggi)
+    ├── QueueService      (code e abbinamenti)
+    ├── RaceService       (stato gara, validazione, risultato)
+    ├── ShopService       (acquisti e selezione auto)
+    ├── LeaderboardService
+    ├── AlbumService      (souvenir, Album, vernici) [N]
+    ├── BoxService        (monete offline, sezione 9.2) [N]
+    ├── MissionService    (missioni e regalo giornaliero) [N]
+    ├── ServerEventService (eventi del server) [N]
+    └── MetricsService    (statistiche, sezione 13.8) [N]
+StarterPlayer/StarterPlayerScripts
+├── ClientMain
+└── Controllers
+    ├── InputController
+    ├── RaceController
+    ├── CarRenderer
+    ├── MapStreamer
+    ├── CameraController
+    ├── VFXController
+    ├── SoundController
+    └── UIController
+Workspace
+└── Lobby
+```
+
+### 13.4 Stati della gara
+
+`InCoda → Preparazione → Presentazione → Semaforo → Corsa → Momento fortuna → Frenata → Risultati`
+
+Nella Preparazione si attende che tutti i client abbiano caricato, entro un limite massimo.
+
+### 13.5 Remote
+
+| Nome | Direzione | Contenuto |
+|---|---|---|
+| `JoinQueue` / `LeaveQueue` | Client → Server | modalità |
+| `RaceSetup` | Server → Client | id gara, giocatori, auto, corsie, record |
+| `RaceReady` | Client → Server | id gara |
+| `RaceStart` | Server → Client | istante del verde |
+| `Click` | Client → Server | id gara, numero del click, istante |
+| `ClickResult` | Server → Client della gara | giocatore, numero, istante, giudizio |
+| `LuckReveal` | Server → Client della gara | giocatore, evento, punto di arrivo |
+| `RaceResult` | Server → Client | classifica, distanze, monete, record, souvenir **[N]** |
+| `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
+| `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice → esito |
+| `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
+| `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
+| `Rematch` **[N]** | Client → Server | id gara |
+| `ServerEvent` **[N]** | Server → Client | evento, inizio, fine |
+| `DataUpdate` | Server → Client | monete, auto, record, Album, missioni **[N]** |
+
+Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con anticipo sul verde, così tutti vedono lo stesso semaforo.
+
+`LuckReveal` viene inviato solo al momento fortuna, mai prima: altrimenti un client modificato potrebbe conoscere il risultato in anticipo. La slot che gira copre il ritardo di rete.
+
+### 13.6 Sicurezza
+- Il client invia solo **quando** ha cliccato, mai distanza, monete, fortuna o giudizio.
+- Il server controlla: gara esistente, giocatore iscritto, click in ordine e non troppo ravvicinati, istante non nel futuro e arrivato con un ritardo accettabile.
+- Se un click non è valido o non arriva, il server applica il cambio automatico.
+- Prezzi e possesso delle auto si verificano solo sul server.
+- **[N]** Anche souvenir, missioni, regali e monete del Box sono calcolati solo dal server, con l'orario del server.
+- Un programma che clicca da solo non si può escludere del tutto: segnalare chi ottiene Perfect con errori quasi identici per molte corse di fila.
+
+### 13.7 Dati salvati
+
+```lua
+{
+	version = 1,
+	coins = 0,
+	ownedCars = { "Rusty" },
+	selectedCar = "Rusty",
+	bestDistance = 0,        -- record normale
+	bestLuckyDistance = 0,   -- record con eventi rari
+	worldEndCount = 0,       -- volte in cui è uscito FINE DEL MONDO
+	wins = 0,
+	races = 0,
+	zonesDiscovered = { 1 },
+	tutorialDone = false,
+	souvenirs = {},          -- [N] id souvenir -> versioni trovate
+	paints = {},             -- [N] vernici sbloccate
+	selectedPaint = "",      -- [N] vuoto = colore originale
+	boxLastClaim = 0,        -- [N] ultimo ritiro dal Box
+	missions = {},           -- [N] missioni del giorno e progressi
+	dailyGift = { lastDay = 0, count = 0 }, -- [N]
+	settings = { music = 1, sfx = 1, reducedMotion = false, quality = "Auto" },
+}
+```
+
+Salvare all'uscita, periodicamente e alla chiusura del server, con protezione dalle sessioni doppie (per esempio con ProfileStore).
+
+### 13.8 Statistiche da misurare [N]
+
+Con `AnalyticsService`, dalla prima versione pubblica:
+
+- percorso iniziale: ingresso → primo click → fine prima corsa → seconda corsa → prima auto comprata;
+- chi esce entro il primo minuto ed entro i primi tre;
+- quanti tornano il giorno dopo, nella prima settimana e nel primo mese;
+- corse e minuti per sessione, quota di chi gioca con amici;
+- monete guadagnate e spese per fascia di auto.
+
+Si corregge prima il punto in cui escono più giocatori, poi si aggiungono contenuti.
+
+## 14. Piano di sviluppo
+
+| Fase | Contenuto | Si passa oltre quando |
+|---|---|---|
+| **1. Prototipo** | Una strada grigia, un'auto, semaforo, contagiri, distanza, eventi fortunati senza grafica | Cliccare è già divertente senza grafica |
+| **2. Ciclo base** | Monete, salvataggi, poche auto e zone, lobby semplice, record, souvenir e traguardo più vicino **[N]** | Si può giocare in Solo e progredire |
+| **3. PvP** | Code, 1v1, Multiplayer, sincronizzazione, gare tra amici e rivincita **[N]** | Tutti i giocatori vedono la stessa classifica |
+| **4. Spettacolo** | Animazioni, scie, zoom out, scene degli eventi rari, suoni | Ogni evento della sezione 11.2 ha la sua animazione |
+| **5. Contenuti** | Tutte le auto e le zone scelte, classifiche, tutorial, Box, missioni, eventi del server **[N]** | Il gioco è completo su PC e mobile |
+| **6. Pubblicazione** | Prestazioni, bilanciamento, icona, copertina, traduzione, statistiche e primi aggiornamenti già pronti **[N]** | Test con giocatori veri superato |
+
+**Dopo la pubblicazione, da decidere:** fantasmi del proprio record, avversari bot, livree oltre alle vernici, acquisti in Robux.
+
+**[N] Aggiornamenti regolari:** piccoli e frequenti, meglio se in un giorno fisso vicino al fine settimana. Ognuno aggiunge una cosa visibile: un'auto, una zona, una pagina dell'Album o un meteo. Per questo la regola "si aggiunge solo dalla configurazione" è essenziale.
+
+**[N] Pagina del gioco:** copertina con una sola idea chiara (l'auto minuscola, la strada infinita, la fine luminosa). Nome e immagini devono mostrare ciò che si gioca davvero, senza puntare sulle ricompense.
+
+Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere fortuna: qui pesa molto e toglierebbe equità al PvP, e gli oggetti casuali a pagamento sono soggetti a regole Roblox da verificare prima.
+
+## 15. Controlli finali
+
+- [ ] Si gioca dall'inizio alla fine con un solo tasto, su PC, mobile e controller.
+- [ ] Le auto non si toccano mai.
+- [ ] Vince sempre chi ha la distanza maggiore.
+- [ ] Server e client mostrano la stessa distanza finale.
+- [ ] Senza click la corsa finisce comunque, con un risultato basso.
+- [ ] FINE DEL MONDO esce circa 1 volta su 1000 in una simulazione di moltissime corse.
+- [ ] FINE DEL MONDO porta in fondo alla mappa anche con la prima auto e click pessimi.
+- [ ] Gli altri eventi rari portano più lontano con auto migliori.
+- [ ] Dopo un evento raro il record normale e la progressione restano sensati.
+- [ ] Si può aggiungere un'auto, una zona o un evento cambiando solo la configurazione.
+- [ ] Vincere in PvP paga più di qualsiasi corsa Solo di pari distanza.
+- [ ] Nessuno zoom copre o confonde un cambio marcia.
+- [ ] Disconnettersi non blocca la gara degli altri.
+- [ ] Il client non può assegnarsi monete, distanza o auto.
+- [ ] Due gare contemporanee non si vedono e non si disturbano.
+- [ ] **[N]** Ogni corsa valida lascia un souvenir della zona di arrivo.
+- [ ] **[N]** Correre rende molto più del Box, a parità di tempo.
+- [ ] **[N]** Nessuna novità cambia distanza, giudizi o probabilità degli eventi.
+- [ ] **[N]** Un nuovo giocatore clicca entro pochi secondi e compra la seconda auto nella prima sessione.
+
+## 16. Decisioni aperte per l'autore
+
+| Domanda | Scelta attuale |
+|---|---|
+| Nome del gioco | Drag a Car! (provvisorio) |
+| Durata della corsa | Fissa e breve, da provare |
+| Numero di auto e zone | Aperto |
+| Velocità, prezzi e lunghezze | Da bilanciare con i test |
+| Frequenza degli eventi intermedi | Da bilanciare; deciso solo 1 su 1000 per il più raro |
+| Record normale e fortunato separati? | Sì |
+| Numero massimo di giocatori | Piccolo gruppo, da definire |
+| Si può potenziare un'auto? | No, si comprano solo auto nuove |
+| Lingua | Italiano, poi inglese |
+| Acquisti in Robux | Nessuno all'inizio |
+| Souvenir, Box, missioni, eventi del server **[N]** | Inclusi, da confermare |
+| Rinascita (ripartire da capo in cambio di un bonus) **[N]** | Esclusa; da rivalutare se i giocatori finiscono le auto |
+
+## 17. Analisi dei giochi popolari [N]
+
+Ricerca di dicembre 2026. I dati di gioco vengono in gran parte da guide non ufficiali. Il legame tra una caratteristica e il successo è un'interpretazione, non un fatto dimostrato.
+
+### 17.1 Giochi osservati
+
+| Gioco | Che cosa insegna |
+|---|---|
+| **Kick a Lucky Block** | Barra a tempo con colpo Perfect, distanza che decide la zona e la rarità, guadagno offline con limite |
+| **Throw Food For Animals** | Lancio a tempo, animali migliori più lontano, guadagno offline, bonus amici, evento settimanale |
+| **Throw a Seed** | Molte zone in fila, grande collezione, il lancio perfetto aumenta le versioni rare |
+| **Throw a Coin** | Ciclo brevissimo, indice da completare, premi con probabilità minuscole |
+| **Steal An Egg / Steal a Brainrot** | Idea chiara già dal nome, oggetti rari mostrati a tutti, eventi a orario |
+| **Grow a Garden** | Progresso offline, inizio senza spiegazioni, aggiornamento settimanale, regali tra giocatori |
+| **Brookhaven / Adopt Me!** | Stare con gli amici, esprimersi con l'avatar, collezionare |
+| **Blox Fruits** | Progressione lunga e grandi aggiornamenti che riportano i giocatori |
+
+### 17.2 Fattori comuni e adattamento
+
+| Fattore | Nel nostro gioco | Stato |
+|---|---|---|
+| Si capisce subito, un solo gesto | Un tasto per tutto | Già presente |
+| Tempismo con premio Perfect | Giudizi e PERFECT RUN | Già presente |
+| Più lontano = cose migliori | Souvenir della zona di arrivo | **Nuovo**, 9.1 |
+| Collezione con versioni rare | Album, Oro e Arcobaleno, vernici | **Nuovo**, 9.1 |
+| Colpo di fortuna da raccontare | FINE DEL MONDO, ora con regalo al server | Rafforzato, 5.4 |
+| Un motivo per tornare | Box offline, regalo, missioni | **Nuovo**, 9.2 e 9.3 |
+| Prossimo obiettivo vicino | Traguardo a fine corsa | **Nuovo**, 9.3 |
+| Giocare con gli amici | Gare private, bonus, rivincita | **Nuovo**, 3 |
+| Appuntamenti collettivi | Notte del Raduno, meteo | **Nuovo**, 10.1 |
+| Divertimento immediato | Primi minuti più rapidi | Rafforzato, 10 |
+| Novità continue | Aggiornamenti piccoli e regolari | **Nuovo**, 14 |
+
+Roblox indica tra i segnali usati per consigliare un gioco: quanti lo provano quando lo vedono, quanti escono subito, i giorni in cui si torna, il tempo giocato e i giorni giocati con amici. Le novità puntano a questi, senza garanzie di risultato.
+
+### 17.3 Meccaniche popolari scartate
+
+| Meccanica | Perché no |
+|---|---|
+| Rubare agli altri giocatori | Crea frustrazione ed è estranea a una gara di distanza |
+| Allenare la forza con click ripetuti | Toglie valore al tempismo, che è il cuore del gioco |
+| Gioco automatico | Contraddice la regola di cliccare per ricevere eventi |
+| Fortuna a pagamento | Rovina il PvP; inoltre Roblox impone di mostrare le probabilità |
+| Scambi tra giocatori | Rischio di truffe e molto lavoro; non serve al lancio |
+| Rinascita | Allunga il gioco, ma cambia la progressione: decide l'autore |
+
+### 17.4 Fonti principali
+
+- Roblox, [come funzionano i consigli](https://create.roblox.com/docs/discovery.md), [primi minuti di gioco](https://create.roblox.com/docs/production/game-design/onboarding.md), [oggetti casuali a pagamento](https://create.roblox.com/docs/production/monetization/paid-random-items.md)
+- Beebom, [dati Roblox Replay 2026](https://beebom.com/roblox-2026-replay-stats-revealed/)
+- ROLearn, [rapporto di novembre 2026](https://rolearn.dev/trend-reports/roblox-market-report-2026-11/)
+- GameDiscoverCo, [analisi di Grow a Garden](https://newsletter.gamediscover.co/p/what-grow-a-gardens-89-million-ccu)
+- Naavik, [lezioni da Blox Fruits](https://naavik.co/digest/blox-fruits-lessons/) e [Blox Fruits, Brookhaven, Adopt Me!](https://naavik.co/deep-dives/roblox-blox-fruits-brookhaven-adopt-me/)
+- Guide: [Kick a Lucky Block](https://allthings.how/kick-a-lucky-block-beginner-guide-weights-zones-and-rebirth-path/), [Throw Food For Animals](https://bloxodes.com/articles/throw-food-for-animals-luck-guide), [evento settimanale di Throw Food For Animals](https://www.ofzenandcomputing.com/throw-food-animals-admin-abuse-event-guide-what-to-prepare/), [Throw a Seed](https://throwaseedcodes.com/training), [Throw a Coin](https://throw-a-coin.wiki/)

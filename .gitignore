@@ -1,0 +1,12 @@
+# File di Studio e risultati di build: si rigenerano dalla repo
+*.rbxl
+*.rbxlx
+*.lock
+build/
+sourcemap.json
+
+# Segreti e impostazioni personali
+.env
+.env.*
+.claude/settings.local.json
+CLAUDE.local.md
