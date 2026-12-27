@@ -3,10 +3,15 @@
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
 local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
+local Texts = require("../src/ReplicatedStorage/Shared/Texts")
 
 local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
 local IDEAL_HOLD = RaceConfig.IDEAL_HOLD_SECONDS
 local LIGHTS_SECONDS = RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
+
+local function startWithRarity(rarity: number)
+	return { rarity = rarity, hasStarted = true, isBurned = false }
+end
 
 local function runToEnd(startResult): number
 	local run = RaceMath.newRun(car, startResult)
@@ -34,8 +39,8 @@ return {
 	end,
 
 	["stessa distanza con FPS diversi"] = function()
-		for _, holdSeconds in { IDEAL_HOLD, IDEAL_HOLD - 0.123, 0.1 } do
-			local startResult = RaceMath.judgeStart(holdSeconds)
+		for _, rarity in { 1, 734.5, 1000000 } do
+			local startResult = startWithRarity(rarity)
 			local expected = runToEnd(startResult)
 			for _, fps in { 7, 24, 30, 59.94, 60, 144, 240 } do
 				local distance = runWithFrames(startResult, function()
@@ -52,43 +57,71 @@ return {
 		end
 	end,
 
-	["una partenza perfetta raggiunge il potenziale"] = function()
-		local distance = runToEnd(RaceMath.judgeStart(IDEAL_HOLD))
+	["una rarità di riferimento raggiunge il potenziale"] = function()
+		local distance = runToEnd(startWithRarity(RaceConfig.RARITY_AT_POTENTIAL))
 		assert(math.abs(distance - car.potential) < 1e-6, `arriva a {distance}`)
 	end,
 
-	["più ci si allontana dalla carica ideale, meno si va lontano"] = function()
+	["più la rarità è alta, più si va lontano"] = function()
+		local previousDistance = 0
+		for exponent = 0, 12 do
+			local distance = runToEnd(startWithRarity(10 ^ (exponent / 2)))
+			assert(distance > previousDistance, `10^{exponent / 2} non va più lontano`)
+			previousDistance = distance
+		end
+	end,
+
+	["a parità di fortuna, più si è vicini al momento esatto più la rarità è alta"] = function()
 		for _, sign in { -1, 1 } do
-			local previousDistance = math.huge
-			for centiseconds = 0, 100, 1 do
+			local previousRarity = math.huge
+			for centiseconds = 0, 39 do
 				local holdSeconds = IDEAL_HOLD + sign * centiseconds / 100
-				local distance = runToEnd(RaceMath.judgeStart(holdSeconds))
-				assert(distance <= previousDistance, `con {holdSeconds} s va più lontano`)
-				previousDistance = distance
-			end
-			assert(previousDistance < car.potential)
-		end
-	end,
-
-	["i giudizi seguono la carica del motore"] = function()
-		for _, sign in { -1, 1 } do
-			for judgment, window in RaceConfig.HOLD_WINDOWS do
-				local startResult = RaceMath.judgeStart(IDEAL_HOLD + sign * (window - 0.001))
-				assert(startResult.judgment == judgment, `{window}: {startResult.judgment}`)
-				assert(startResult.hasStarted)
+				local rarity = RaceMath.judgeStart(holdSeconds, 0.5).rarity
+				assert(rarity < previousRarity, `con {holdSeconds} s non cala`)
+				previousRarity = rarity
 			end
 		end
 	end,
 
-	["caricare troppo poco è più lento ma si parte"] = function()
-		local startResult = RaceMath.judgeStart(0.1)
-		assert(startResult.judgment == "Bad" and startResult.hasStarted)
-		local distance = runToEnd(startResult)
-		assert(distance > 0 and distance < car.potential)
+	["una partenza imprecisa può avere una fortuna enorme"] = function()
+		local luckyRarity = RaceMath.judgeStart(0.2, 0.9999).rarity
+		assert(luckyRarity > RaceMath.judgeStart(IDEAL_HOLD, 0.5).rarity)
+	end,
+
+	["senza precisione la rarità dice il vero: 1 su N capita una volta su N"] = function()
+		local count = 100000
+		local reachedCount = 0
+		for index = 0, count - 1 do
+			if RaceMath.judgeStart(0.1, index / count).rarity >= 100 then
+				reachedCount += 1
+			end
+		end
+		assert(math.abs(reachedCount / count - 1 / 100) < 0.0005, `{reachedCount} su {count}`)
+	end,
+
+	["la rarità resta tra 1 e il massimo"] = function()
+		assert(RaceMath.judgeStart(0, 0).rarity == 1)
+		assert(RaceMath.judgeStart(IDEAL_HOLD, 1 - 2 ^ -53).rarity == RaceConfig.MAX_RARITY)
+	end,
+
+	["i colori delle rarità sono in ordine e coprono tutto"] = function()
+		local previousRarity = 0
+		for _, tier in RaceConfig.RARITY_TIERS do
+			assert(tier.minRarity > previousRarity)
+			previousRarity = tier.minRarity
+		end
+		assert(RaceConfig.RARITY_TIERS[1].minRarity == 1)
+	end,
+
+	["la rarità si scrive con i punti delle migliaia"] = function()
+		assert(Texts.formatRarity(1) == "1 su 1")
+		assert(Texts.formatRarity(123.9) == "1 su 123")
+		assert(Texts.formatRarity(12093.4) == "1 su 12.093")
+		assert(Texts.formatRarity(1000000) == "1 su 1.000.000")
 	end,
 
 	["caricare troppo brucia il motore e vale 0 metri"] = function()
-		local startResult = RaceMath.judgeStart(RaceConfig.BURN_HOLD_SECONDS)
+		local startResult = RaceMath.judgeStart(RaceConfig.BURN_HOLD_SECONDS, 0.9999)
 		assert(startResult.isBurned and not startResult.hasStarted)
 		assert(runToEnd(startResult) == 0)
 	end,
@@ -99,9 +132,9 @@ return {
 		assert(runToEnd(startResult) == 0)
 	end,
 
-	["il motore si brucia solo oltre la zona buona e dentro il semaforo"] = function()
-		local lastGood = IDEAL_HOLD + RaceConfig.HOLD_WINDOWS.Good
-		assert(lastGood < RaceConfig.BURN_HOLD_SECONDS, "si brucia dentro la zona buona")
+	["il motore si brucia solo oltre la zona utile e dentro il semaforo"] = function()
+		local lastUseful = IDEAL_HOLD + RaceConfig.HOLD_RANGE_SECONDS
+		assert(lastUseful <= RaceConfig.BURN_HOLD_SECONDS, "si brucia dentro la zona utile")
 		assert(RaceConfig.BURN_HOLD_SECONDS < LIGHTS_SECONDS, "non ci si può bruciare")
 	end,
 
@@ -111,7 +144,7 @@ return {
 	end,
 
 	["la distanza non cambia dopo lo scadere"] = function()
-		local run = RaceMath.newRun(car, RaceMath.judgeStart(IDEAL_HOLD))
+		local run = RaceMath.newRun(car, startWithRarity(500))
 		RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
 		local finalDistance = run.distance
 		RaceMath.advance(run, RaceConfig.DURATION_SECONDS + 100)
@@ -119,7 +152,7 @@ return {
 	end,
 
 	["l'auto disegnata non torna mai indietro e poi si ferma"] = function()
-		local run = RaceMath.newRun(car, RaceMath.judgeStart(IDEAL_HOLD - 0.1))
+		local run = RaceMath.newRun(car, startWithRarity(RaceConfig.MAX_RARITY))
 		local previousDistance = 0
 		local stopSeconds = RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
 		for frame = 0, math.ceil((stopSeconds + 1) * 144) do

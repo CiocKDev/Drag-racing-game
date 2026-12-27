@@ -33,51 +33,52 @@ local function advanceToStep(run: Types.Run, stepCount: number)
 	end
 end
 
--- La distanza è proporzionale alla velocità: basta sapere quanto si fa a 1 m/s con partenza perfetta.
-local function getPerfectDistancePerSpeed(): number
+-- La distanza è proporzionale alla velocità: basta sapere quanto si fa puntando a 1 m/s.
+local function getDistancePerSpeed(): number
 	local run = createRun(1)
 	advanceToStep(run, TOTAL_STEPS)
 	return run.distance
 end
 
-local PERFECT_DISTANCE_PER_SPEED = getPerfectDistancePerSpeed()
+local DISTANCE_PER_SPEED = getDistancePerSpeed()
 
-local function getJudgment(errorSeconds: number): Types.Judgment
-	local windows = RaceConfig.HOLD_WINDOWS
-	if errorSeconds <= windows.Perfect then
-		return "Perfect"
-	elseif errorSeconds <= windows.Great then
-		return "Great"
-	elseif errorSeconds <= windows.Good then
-		return "Good"
-	end
-	return "Bad"
+-- Quanto la precisione moltiplica la fortuna: START_MAX_BOOST al momento esatto, 1 fuori portata.
+local function getBoost(errorSeconds: number): number
+	local closeness = math.clamp(1 - errorSeconds / RaceConfig.HOLD_RANGE_SECONDS, 0, 1)
+	return RaceConfig.START_MAX_BOOST ^ (closeness ^ RaceConfig.BOOST_SHARPNESS)
 end
 
 function RaceMath.isEngineBurned(holdSeconds: number): boolean
 	return holdSeconds >= RaceConfig.BURN_HOLD_SECONDS
 end
 
--- Giudica la partenza di chi tiene premuto: holdSeconds va dalla pressione al verde
+-- Decide la partenza di chi tiene premuto: holdSeconds va dalla pressione al verde
 -- (o al momento in cui il motore si brucia). Il rilascio dopo il verde non conta.
-function RaceMath.judgeStart(holdSeconds: number): Types.StartResult
+-- randomValue è un numero casuale tra 0 compreso e 1 escluso.
+function RaceMath.judgeStart(holdSeconds: number, randomValue: number): Types.StartResult
 	if RaceMath.isEngineBurned(holdSeconds) then
-		return { judgment = "Bad", hasStarted = false, isBurned = true }
+		return { rarity = 1, hasStarted = false, isBurned = true }
 	end
-	local errorSeconds = math.abs(holdSeconds - RaceConfig.IDEAL_HOLD_SECONDS)
-	return { judgment = getJudgment(errorSeconds), hasStarted = true, isBurned = false }
+	local boost = getBoost(math.abs(holdSeconds - RaceConfig.IDEAL_HOLD_SECONDS))
+	-- 1 / (1 - casuale) supera N esattamente una volta su N.
+	local rarity = math.min(boost / (1 - randomValue), RaceConfig.MAX_RARITY)
+	return { rarity = rarity, hasStarted = true, isBurned = false }
 end
 
 -- Partenza di chi al verde non sta tenendo premuto.
 function RaceMath.getMissedStart(): Types.StartResult
-	return { judgment = "Bad", hasStarted = false, isBurned = false }
+	return { rarity = 1, hasStarted = false, isBurned = false }
+end
+
+-- Ogni volta che la rarità si moltiplica per 10 la velocità cresce della stessa quantità.
+function RaceMath.getSpeedFactor(rarity: number): number
+	local progress = math.log(rarity) / math.log(RaceConfig.RARITY_AT_POTENTIAL)
+	return RaceConfig.MIN_SPEED_FACTOR + (1 - RaceConfig.MIN_SPEED_FACTOR) * progress
 end
 
 function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Types.Run
-	local topSpeed = car.potential / PERFECT_DISTANCE_PER_SPEED
-	local factor = if startResult.hasStarted
-		then RaceConfig.START_FACTORS[startResult.judgment]
-		else 0
+	local topSpeed = car.potential / DISTANCE_PER_SPEED
+	local factor = if startResult.hasStarted then RaceMath.getSpeedFactor(startResult.rarity) else 0
 	return createRun(topSpeed * factor)
 end
 

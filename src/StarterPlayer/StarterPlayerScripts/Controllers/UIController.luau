@@ -1,5 +1,5 @@
 --!strict
--- Interfaccia della corsa: semaforo, carica del motore, giudizio, distanza e tempo rimasto.
+-- Interfaccia della corsa: semaforo, carica del motore, rarità, distanza e tempo rimasto.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,15 +13,14 @@ local YELLOW_COLOR = Color3.fromRGB(255, 200, 0)
 local GREEN_COLOR = Color3.fromRGB(40, 230, 80)
 local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
 
-local JUDGMENT_COLORS: { [Types.Judgment]: Color3 } = {
-	Perfect = Color3.fromRGB(255, 205, 50),
-	Great = Color3.fromRGB(70, 225, 95),
-	Good = Color3.fromRGB(90, 195, 255),
-	Bad = Color3.fromRGB(255, 75, 70),
-}
+local FAILED_COLOR = Color3.fromRGB(255, 75, 70)
+local CHARGE_FAR_COLOR = Color3.fromRGB(60, 70, 110)
+local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
+local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local distanceLabel: TextLabel
 local timeLabel: TextLabel
+local rarityLabel: TextLabel
 local messageLabel: TextLabel
 local trafficLight: Frame
 local yellowLights: { Frame } = {}
@@ -30,6 +29,16 @@ local chargeBar: Frame
 local chargeNeedle: Frame
 
 local UIController = {}
+
+local function getRarityColor(rarity: number): Color3
+	local color = TEXT_COLOR
+	for _, tier in RaceConfig.RARITY_TIERS do
+		if rarity >= tier.minRarity then
+			color = Color3.fromHex(tier.colorHex)
+		end
+	end
+	return color
+end
 
 local function createLabel(parent: Instance, name: string, position: UDim2, size: UDim2): TextLabel
 	local label = Instance.new("TextLabel")
@@ -95,14 +104,15 @@ local function createTrafficLight(parent: Instance)
 	greenLight = createLight(trafficLight, lightCount)
 end
 
--- Barra della carica: i colori sono quelli dei giudizi, la lancetta mostra quanto si è tenuto premuto.
+-- Barra della carica: più il colore è caldo, più ci si avvicina al momento esatto.
+-- La lancetta mostra quanto si è tenuto premuto.
 local function createChargeBar(parent: Instance)
 	chargeBar = Instance.new("Frame")
 	chargeBar.Name = "ChargeBar"
 	chargeBar.AnchorPoint = Vector2.new(0.5, 1)
 	chargeBar.Position = UDim2.fromScale(0.5, 0.94)
 	chargeBar.Size = UDim2.fromScale(0.4, 0.06)
-	chargeBar.BackgroundColor3 = JUDGMENT_COLORS.Bad
+	chargeBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	chargeBar.BorderSizePixel = 0
 	chargeBar.Parent = parent
 
@@ -110,28 +120,22 @@ local function createChargeBar(parent: Instance)
 	stroke.Thickness = 4
 	stroke.Parent = chargeBar
 
-	local windows = RaceConfig.HOLD_WINDOWS
-	local zones: { { judgment: Types.Judgment, window: number } } = {
-		{ judgment = "Good", window = windows.Good },
-		{ judgment = "Great", window = windows.Great },
-		{ judgment = "Perfect", window = windows.Perfect },
-	}
-	for order, zoneData in zones do
-		local zone = Instance.new("Frame")
-		zone.Name = zoneData.judgment
-		zone.ZIndex = order + 1
-		zone.AnchorPoint = Vector2.new(0.5, 0)
-		zone.Position =
-			UDim2.fromScale(RaceConfig.IDEAL_HOLD_SECONDS / RaceConfig.BURN_HOLD_SECONDS, 0)
-		zone.Size = UDim2.fromScale(2 * zoneData.window / RaceConfig.BURN_HOLD_SECONDS, 1)
-		zone.BackgroundColor3 = JUDGMENT_COLORS[zoneData.judgment]
-		zone.BorderSizePixel = 0
-		zone.Parent = chargeBar
-	end
+	local ideal = RaceConfig.IDEAL_HOLD_SECONDS / RaceConfig.BURN_HOLD_SECONDS
+	local range = RaceConfig.HOLD_RANGE_SECONDS / RaceConfig.BURN_HOLD_SECONDS
+	local gradient = Instance.new("UIGradient")
+	gradient.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, CHARGE_FAR_COLOR),
+		ColorSequenceKeypoint.new(ideal - range, CHARGE_FAR_COLOR),
+		ColorSequenceKeypoint.new(ideal - range * 0.3, CHARGE_NEAR_COLOR),
+		ColorSequenceKeypoint.new(ideal, CHARGE_IDEAL_COLOR),
+		ColorSequenceKeypoint.new(ideal + range * 0.3, CHARGE_NEAR_COLOR),
+		ColorSequenceKeypoint.new(1, FAILED_COLOR),
+	})
+	gradient.Parent = chargeBar
 
 	chargeNeedle = Instance.new("Frame")
 	chargeNeedle.Name = "Needle"
-	chargeNeedle.ZIndex = #zones + 2
+	chargeNeedle.ZIndex = 2
 	chargeNeedle.AnchorPoint = Vector2.new(0.5, 0.5)
 	chargeNeedle.Position = UDim2.fromScale(0, 0.5)
 	chargeNeedle.Size = UDim2.new(0, 4, 1.6, 0)
@@ -176,14 +180,18 @@ function UIController.showMessage(text: string)
 end
 
 function UIController.showStartResult(startResult: Types.StartResult)
-	local text = Texts.JUDGMENTS[startResult.judgment]
-	if startResult.isBurned then
-		text = Texts.BURNED_START
-	elseif not startResult.hasStarted then
-		text = Texts.MISSED_START
+	if startResult.hasStarted then
+		local text = Texts.formatRarity(startResult.rarity)
+		local color = getRarityColor(startResult.rarity)
+		messageLabel.Text = text
+		messageLabel.TextColor3 = color
+		-- La rarità resta visibile per tutta la corsa, sotto il tempo.
+		rarityLabel.Text = text
+		rarityLabel.TextColor3 = color
+	else
+		messageLabel.Text = if startResult.isBurned then Texts.BURNED_START else Texts.MISSED_START
+		messageLabel.TextColor3 = FAILED_COLOR
 	end
-	messageLabel.Text = text
-	messageLabel.TextColor3 = JUDGMENT_COLORS[startResult.judgment]
 end
 
 function UIController.init()
@@ -196,6 +204,8 @@ function UIController.init()
 	distanceLabel =
 		createLabel(screen, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
 	timeLabel = createLabel(screen, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
+	rarityLabel =
+		createLabel(screen, "Rarity", UDim2.fromScale(0.9, 0.12), UDim2.fromScale(0.16, 0.05))
 	messageLabel =
 		createLabel(screen, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
 	createTrafficLight(screen)

@@ -18,8 +18,11 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
 
 local LIGHTS_SECONDS = RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
--- Per quanto restano sullo schermo il semaforo e il giudizio dopo la partenza.
+-- Per quanto restano sullo schermo il semaforo e la rarità dopo la partenza.
 local START_DISPLAY_SECONDS = 2
+
+-- Provvisorio: dal punto 1.3 la fortuna viene estratta dal server.
+local random = Random.new()
 
 local RaceController = {}
 
@@ -86,7 +89,7 @@ local function runRace(carData: Types.CarData)
 			local holdSeconds = math.min(now, greenAt) - pressedAt
 			UIController.setCharge(holdSeconds)
 			if now >= greenAt or RaceMath.isEngineBurned(holdSeconds) then
-				startRun(RaceMath.judgeStart(holdSeconds))
+				startRun(RaceMath.judgeStart(holdSeconds, random:NextNumber()))
 			end
 		elseif now >= greenAt then
 			startRun(RaceMath.getMissedStart())

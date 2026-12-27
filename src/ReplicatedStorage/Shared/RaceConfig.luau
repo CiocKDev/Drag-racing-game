@@ -3,11 +3,13 @@
 
 local Types = require("./Types")
 
-local START_FACTORS: { [Types.Judgment]: number } = {
-	Perfect = 1, -- provvisorio
-	Great = 0.95, -- provvisorio
-	Good = 0.88, -- provvisorio
-	Bad = 0.75, -- provvisorio
+-- Colore della scritta "1 su N": vale l'ultima riga con minRarity raggiunta.
+local RARITY_TIERS: { Types.RarityTier } = {
+	{ minRarity = 1, colorHex = "#FFFFFF" }, -- provvisorio
+	{ minRarity = 10, colorHex = "#5AC3FF" }, -- provvisorio
+	{ minRarity = 100, colorHex = "#46E15F" }, -- provvisorio
+	{ minRarity = 1000, colorHex = "#FFCD32" }, -- provvisorio
+	{ minRarity = 10000, colorHex = "#FF6EF5" }, -- provvisorio
 }
 
 local RaceConfig = {
@@ -18,22 +20,30 @@ local RaceConfig = {
 	YELLOW_LIGHT_COUNT = 3, -- provvisorio
 	-- Tempo tra una luce e la successiva, verde compreso.
 	LIGHT_INTERVAL_SECONDS = 0.8, -- provvisorio
+
 	-- Partenza: per quanto tempo tenere premuto prima del verde. L'ideale cade a metà tra due luci,
 	-- così non basta premere a ritmo col semaforo.
 	IDEAL_HOLD_SECONDS = 1.2, -- provvisorio
 	-- Oltre questo tempo il motore si brucia e l'auto non parte.
 	BURN_HOLD_SECONDS = 1.6, -- provvisorio
-	-- Errore massimo rispetto alla carica ideale per ogni giudizio. Oltre l'ultimo è Bad.
-	HOLD_WINDOWS = {
-		-- Più stretta di così, a 30 FPS diventerebbe questione di fortuna: un fotogramma dura 0,033 s.
-		Perfect = 0.015, -- provvisorio
-		Great = 0.2, -- provvisorio
-		Good = 0.35, -- provvisorio
-	},
-	-- Attesa tra una partenza mancata e la fine della corsa.
+	-- Oltre questo errore rispetto all'ideale la precisione non aiuta più: resta solo la fortuna.
+	HOLD_RANGE_SECONDS = 0.4, -- provvisorio
+	-- Attesa tra una partenza mancata e la fine della corsa in Solo.
 	FAILED_START_SECONDS = 2, -- provvisorio
-	-- Quota della velocità massima ottenuta con ogni giudizio.
-	START_FACTORS = START_FACTORS,
+
+	-- Rarità "1 su N" = spinta della precisione × fortuna.
+	-- La fortuna da sola supera N una volta su N; una partenza esatta la moltiplica per questo valore.
+	START_MAX_BOOST = 500, -- provvisorio
+	-- Più è alto, più la spinta crolla appena ci si allontana dal momento esatto.
+	BOOST_SHARPNESS = 4, -- provvisorio
+	MAX_RARITY = 1000000, -- provvisorio
+	RARITY_TIERS = RARITY_TIERS,
+
+	-- Con questa rarità si raggiunge il potenziale dell'auto; oltre, lo si supera.
+	RARITY_AT_POTENTIAL = 1000, -- provvisorio
+	-- Quota della velocità massima con la rarità più bassa, "1 su 1".
+	MIN_SPEED_FACTOR = 0.55, -- provvisorio
+
 	-- Più è alto, più l'auto impiega a raggiungere la velocità massima.
 	ACCELERATION_SECONDS = 2.5, -- provvisorio
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
