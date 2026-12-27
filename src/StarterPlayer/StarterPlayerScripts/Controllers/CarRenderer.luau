@@ -91,9 +91,9 @@ function CarRenderer.playBurnedStart(car: Model)
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
 	smoke.Color = ColorSequence.new(Color3.fromRGB(45, 45, 45))
 	smoke.Transparency = NumberSequence.new(0.2, 1)
-	smoke.Size = NumberSequence.new(1.5, 5)
+	smoke.Size = NumberSequence.new(3, 10)
 	smoke.Lifetime = NumberRange.new(0.6, 1.1)
-	smoke.Speed = NumberRange.new(5, 9)
+	smoke.Speed = NumberRange.new(10, 14)
 	smoke.SpreadAngle = Vector2.new(20, 20)
 	smoke.Rate = 40
 	smoke.Parent = hood

@@ -21,7 +21,7 @@ Cartelle, regole per le AI, controlli automatici.
 
 Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 
-### [ ] 1.1 La prima corsa
+### [x] 1.1 La prima corsa
 - **Vedrai:** premi Play, il semaforo si accende, clicchi al verde e un'auto a blocchi parte su una strada grigia. Allo scadere del tempo si ferma e leggi i metri.
 - **Da fare:** `RaceMath` a passo fisso con potenziale, giudizio della partenza e distanza; un'auto in `CarConfig`; durata della corsa in un solo valore. Semaforo con luci gialle a ritmo costante e verde. Partenza anticipata ("BRUCIATA!"), in ritardo e automatica. Auto ancorata mossa via CFrame, telecamera dietro e in alto, distanza grande e tempo rimasto. Personaggio fermo in un'area nascosta.
 - **Finito quando:** cliccare bene al verde porta più lontano che cliccare tardi; senza click la corsa finisce comunque; i test di `RaceMath` danno la stessa distanza con FPS diversi.
