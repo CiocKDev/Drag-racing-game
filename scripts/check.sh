@@ -1,32 +1,51 @@
 #!/usr/bin/env bash
-# Tutti i controlli del progetto. È lo stesso script usato da GitHub Actions.
+# Tutti i controlli del progetto, in parallelo. È lo stesso script usato da GitHub Actions.
 # Su Windows: doppio click su check.cmd. Serve prima "rokit install" (lo fa dev.cmd).
-set -euo pipefail
+set -uo pipefail
 cd "$(dirname "$0")/.."
 export PATH="$HOME/.rokit/bin:$PATH"
-mkdir -p build
+mkdir -p build/logs
 
 LUAU_LSP_VERSION="1.71.0" # uguale a rokit.toml
 TYPES="build/globalTypes-$LUAU_LSP_VERSION.d.luau"
 
-echo "== Formattazione (per correggere: stylua src tests)"
-stylua --check src tests
+check_format() { stylua --check src tests; } # per correggere: stylua src tests
+check_lint() { selene src; }
+check_types() {
+	if [ ! -s "$TYPES" ]; then
+		curl -fsSL "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LUAU_LSP_VERSION/scripts/globalTypes.d.luau" -o "$TYPES" || return 1
+	fi
+	rojo sourcemap default.project.json --output sourcemap.json || return 1
+	luau-lsp analyze --platform=roblox --definitions="$TYPES" --sourcemap=sourcemap.json \
+		--base-luaurc=.luaurc --ignore="**/Vendor/**" src
+}
+check_tests() { lune run tests/run; }
+check_build() { rojo build default.project.json --output build/check.rbxl; }
 
-echo "== Lint"
-selene src
+CHECKS=(format lint types tests build)
+PIDS=()
+for name in "${CHECKS[@]}"; do
+	"check_$name" >"build/logs/$name.log" 2>&1 &
+	PIDS+=($!)
+done
 
-echo "== Tipi"
-if [ ! -s "$TYPES" ]; then
-	curl -fsSL "https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/$LUAU_LSP_VERSION/scripts/globalTypes.d.luau" -o "$TYPES"
-fi
-rojo sourcemap default.project.json --output sourcemap.json
-luau-lsp analyze --platform=roblox --definitions="$TYPES" --sourcemap=sourcemap.json \
-	--base-luaurc=.luaurc --ignore="**/Vendor/**" src
+result=0
+for i in "${!CHECKS[@]}"; do
+	name="${CHECKS[$i]}"
+	log="build/logs/$name.log"
+	if wait "${PIDS[$i]}"; then
+		echo "OK       $name"
+	else
+		result=1
+		echo "FALLITO  $name"
+		cat "$log"
+		# Su GitHub l'errore si legge nella pagina dei controlli anche senza login.
+		if [ -n "${GITHUB_ACTIONS:-}" ]; then
+			message="$(head -c 3000 "$log" | sed 's/\x1b\[[0-9;]*m//g; s/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+			echo "::error title=$name::$message"
+		fi
+	fi
+done
 
-echo "== Test"
-lune run tests/run
-
-echo "== Build"
-rojo build default.project.json --output build/check.rbxl
-
-echo "TUTTO OK"
+[ "$result" -eq 0 ] && echo "TUTTO OK"
+exit "$result"
