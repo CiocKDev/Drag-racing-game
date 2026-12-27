@@ -1,0 +1,10 @@
+{
+	"className": "SpawnLocation",
+	"properties": {
+		"Anchored": true,
+		"Neutral": true,
+		"Transparency": 1,
+		"Size": [40, 1, 40],
+		"CFrame": [0, 0, 5000, 1, 0, 0, 0, 1, 0, 0, 0, 1]
+	}
+}

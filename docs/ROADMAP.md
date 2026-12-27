@@ -21,25 +21,25 @@ Cartelle, regole per le AI, controlli automatici.
 
 Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 
-### [ ] 1.1 La prima corsa
-- **Vedrai:** premi Play, il semaforo si accende, clicchi al verde e un'auto a blocchi parte su una strada grigia. Allo scadere del tempo si ferma e leggi i metri.
-- **Da fare:** `RaceMath` a passo fisso con potenziale, giudizio della partenza e distanza; un'auto in `CarConfig`; durata della corsa in un solo valore. Semaforo con luci gialle a ritmo costante e verde. Partenza anticipata ("BRUCIATA!"), in ritardo e automatica. Auto ancorata mossa via CFrame, telecamera dietro e in alto, distanza grande e tempo rimasto. Personaggio fermo in un'area nascosta.
-- **Finito quando:** cliccare bene al verde porta più lontano che cliccare tardi; senza click la corsa finisce comunque; i test di `RaceMath` danno la stessa distanza con FPS diversi.
-- **GDD:** 2, 4.1, 5.1, 13.1 · **File:** `Shared/{Types,RaceMath,CarConfig,Texts}`, `InputController`, `RaceController`, `CarRenderer`, `CameraController`, `UIController`, `tests/RaceMathTest`
+### [x] 1.1 La prima corsa
+- **Vedrai:** premi Play, il semaforo si accende, tieni premuto per caricare il motore e al verde un'auto a blocchi parte su una strada grigia. Allo scadere del tempo si ferma e leggi i metri.
+- **Da fare:** `RaceMath` a passo fisso con potenziale, rarità della partenza (da 1 su 2 in su, numeri scenici) e distanza; un'auto in `CarConfig`; durata della corsa in un solo valore. Semaforo con luci gialle a ritmo costante e verde. Partenza a pressione prolungata: carica corta, giusta, motore bruciato e partenza mancata. Auto ancorata mossa via CFrame, telecamera dietro e in alto, distanza grande e tempo rimasto. Personaggio fermo in un'area nascosta.
+- **Finito quando:** a parità di fortuna caricare bene porta più lontano che caricare poco; più la rarità è alta più si va lontano; motore bruciato o tasto non premuto al verde valgono 0 metri e la corsa finisce comunque; i test di `RaceMath` danno la stessa distanza con FPS diversi.
+- **GDD:** 2, 4.1, 4.3, 5.1, 13.1 · **File:** `Shared/{Types,RaceMath,RaceConfig,CarConfig,Texts}`, `InputController`, `RaceController`, `CarRenderer`, `CameraController`, `UIController`, `tests/RaceMathTest`
 - **Dopo:** 0.1
 - **Serve l'autore:** confermare che la corsa ha una durata fissa uguale per tutti (GDD 2, regola 3).
 
 ### [ ] 1.2 Il cambio marcia
-- **Vedrai:** il contagiri si riempie, clicchi nella zona verde e compare PERFECT, GREAT, GOOD o BAD. La velocità cambia di conseguenza.
-- **Da fare:** contagiri con zona verde e numero della marcia; quattro giudizi con testo e colore; marce alte più lunghe; limitatore e cambio automatico con Bad; blocco dopo ogni click; PERFECT RUN con bonus. Spazio, click, tocco, `A` e `R2`.
-- **Finito quando:** una corsa tutta Perfect batte una tutta Good, che batte una tutta Bad; nei test cliccare a raffica rende meno che giocare male a tempo; i tre tipi di comando funzionano.
-- **GDD:** 4, 12 · **File:** `RaceMath`, `CarConfig`, `InputController`, `RaceController`, `UIController`, `tests/RaceMathTest`
+- **Vedrai:** il contagiri si riempie, clicchi nella zona verde e la rarità "1 su N" sale o scende. La velocità cambia di conseguenza.
+- **Da fare:** contagiri con zona verde e numero della marcia; ogni cambio, un solo click, aggiorna l'unica rarità della corsa con precisione e fortuna; colore e velocità seguono il numero; la scala resta quella del GDD 4.3 anche con molte marce; marce alte più lunghe; limitatore e cambio automatico che abbassa la rarità; blocco dopo ogni click. Spazio, click, tocco, `A` e `R2`.
+- **Finito quando:** a parità di fortuna una corsa precisa batte una mediocre, che batte una sbagliata; il numero non scende mai sotto 1 su 2 e i soli click non arrivano a 1 su 1.000.000.000.000; nei test cliccare a raffica rende meno che giocare male a tempo; i tre tipi di comando funzionano.
+- **GDD:** 4, 12 · **File:** `RaceMath`, `RaceConfig`, `CarConfig`, `InputController`, `RaceController`, `UIController`, `tests/RaceMathTest`
 - **Dopo:** 1.1
 
 ### [ ] 1.3 Risultato ufficiale e RIGIOCA
-- **Vedrai:** a fine corsa una schermata con distanza e icone dei giudizi. Premi RIGIOCA e riparti subito, quante volte vuoi.
-- **Da fare:** la gara passa sotto il controllo del server: stati della gara, remote `RaceSetup`, `RaceReady`, `RaceStart`, `Click`, `ClickResult`, `RaceResult`, controllo di ogni click, cambio automatico se un click manca o non è valido. Il client anima subito e il server decide.
-- **Finito quando:** client e server mostrano gli stessi metri, anche con ritardo di rete simulato; click falsi, doppi, nel futuro o fuori ordine sono rifiutati; dieci corse di fila non lasciano istanze o connessioni.
+- **Vedrai:** a fine corsa una schermata con distanza e rarità finale. Premi RIGIOCA e riparti subito, quante volte vuoi.
+- **Da fare:** la gara passa sotto il controllo del server: stati della gara, remote `RaceSetup`, `RaceReady`, `RaceStart`, `Click`, `ClickResult`, `RaceResult`, controllo di ogni click, fortuna della rarità estratta dal server (ora la estrae `RaceController`), cambio automatico se un click manca o non è valido. Il client anima subito e il server decide.
+- **Finito quando:** client e server mostrano la stessa rarità e gli stessi metri, anche con ritardo di rete simulato; click falsi, doppi, nel futuro o fuori ordine sono rifiutati; dieci corse di fila non lasciano istanze o connessioni.
 - **GDD:** 12 (fine corsa), 13.1, 13.4, 13.5, 13.6 · **File:** `Services/RaceService`, `RaceController`, `UIController`
 - **Dopo:** 1.2
 
@@ -51,15 +51,15 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 - **Dopo:** 1.3
 
 ### [ ] 1.5 Il momento fortuna
-- **Vedrai:** dopo l'ultimo cambio gira una slot di testo. A volte esce Vento a favore o Super Turbo, rarissimamente FINE DEL MONDO, che ti porta in fondo alla mappa.
-- **Da fare:** `LuckConfig` con i livelli da 0 a 5 e FINE DEL MONDO a 1 su 1000; estrazione sul server; almeno un click per ricevere eventi; `LuckReveal` inviato solo al momento giusto; accelerazione fluida fino al punto deciso; evento nella schermata finale. Comando di prova, solo in Studio, per forzare un evento.
-- **Finito quando:** una simulazione di almeno un milione di corse dà circa 1 su 1000; ogni evento porta almeno alla distanza normale; gli eventi rari vanno più lontano con auto migliori; FINE DEL MONDO arriva in fondo anche con click pessimi, gli altri no con la prima auto.
-- **GDD:** 5.1–5.4, 13.1 (punto 6) · **File:** `Shared/LuckConfig`, `RaceMath`, `RaceService`, `RaceController`, `UIController`, `tests/LuckTest`
+- **Vedrai:** dopo l'ultimo cambio il numero della rarità gira e si ferma. Se supera una soglia scatta Vento a favore, Super Turbo o di più; rarissimamente schizza a 1 su 1.000.000.000.000: FINE DEL MONDO, che ti porta in fondo alla mappa.
+- **Da fare:** `LuckConfig` con le soglie di rarità dei livelli da 1 a 5 e la scintilla di FINE DEL MONDO (esce davvero 1 volta su 1000, mostra 1 su 1.000.000.000.000); fortuna e scintilla estratte dal server; tetto alla rarità dei soli click; `LuckReveal` inviato solo al momento giusto; accelerazione fluida fino al punto deciso; evento nella schermata finale. Comando di prova, solo in Studio, per forzare un evento.
+- **Finito quando:** una tabella mostra quanto spesso scatta ogni evento per giocatori scarsi, medi e bravi; in una simulazione di almeno un milione di corse FINE DEL MONDO esce circa 1 volta su 1000, con click ottimi o pessimi; ogni evento porta almeno alla distanza normale; gli eventi rari vanno più lontano con auto migliori; FINE DEL MONDO arriva in fondo anche con click pessimi, gli altri no con la prima auto.
+- **GDD:** 4.3, 5.1–5.4, 13.1 (punto 6) · **File:** `Shared/LuckConfig`, `RaceMath`, `RaceService`, `RaceController`, `UIController`, `tests/LuckTest`
 - **Dopo:** 1.4
 
 ### [ ] 1.6 Il click soddisfa
 - **Vedrai:** ogni click ha un colpo visivo e sonoro. Il gioco, anche grigio, fa venire voglia di rifare una corsa.
-- **Da fare:** giudizi che rimbalzano, piccolo scossone, un suono per ogni giudizio con nota che sale nella serie di Perfect, motore semplice legato ai giri. Regolare finestre dei click, durata delle marce e della corsa.
+- **Da fare:** rarità che rimbalza e conta veloce fino al nuovo valore, piccolo scossone, suono del click con nota che sale con la rarità, motore semplice legato ai giri. Regolare finestre dei click, durata delle marce e della corsa.
 - **Finito quando:** è stato provato su PC e telefono emulato; l'autore ha fatto almeno venti corse e conferma che è divertente. Se non lo è, si resta qui.
 - **GDD:** 1 (quattro sensazioni), 4.2, 11.3, 14 (fase 1) · **File:** `RaceMath`, `CarConfig`, `SoundController`, `VFXController`, `UIController`
 - **Dopo:** 1.5
@@ -101,7 +101,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 ### [ ] 2.5 Souvenir e Album
 - **Vedrai:** ogni corsa ti lascia un oggetto della zona in cui ti sei fermato, a volte Oro o Arcobaleno. Nell'Album quelli mancanti sono sagome scure.
 - **Da fare:** `SouvenirConfig` con un gruppo per ogni zona; estrazione sul server, con versioni rare più facili se i click sono precisi; doppioni trasformati in poche monete secondo l'auto; souvenir a fine corsa; Album per zona.
-- **Finito quando:** ogni corsa con almeno un click dà un souvenir della zona giusta; senza click o uscendo non arriva nulla; i Perfect cambiano la versione ma non la fortuna; i test coprono probabilità e doppioni.
+- **Finito quando:** ogni corsa con almeno un click dà un souvenir della zona giusta; senza click o uscendo non arriva nulla; i click precisi migliorano la versione; i test coprono probabilità e doppioni.
 - **GDD:** 9.1, 5.3 · **File:** `Shared/SouvenirConfig`, `Services/AlbumService`, `RaceService`, `UIController`, `tests/SouvenirTest`
 - **Dopo:** 2.4
 
@@ -139,8 +139,8 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [ ] 3.1 Uno contro uno
 - **Vedrai:** due giocatori entrano nell'arco 1v1 e corrono affiancati. Vince chi arriva più lontano.
-- **Da fare:** coda 1v1 con pannello e uscita dalla coda; corsie separate; auto avversaria calcolata dai click ricevuti; stesso semaforo per tutti; classifica finale, pareggio a pari metri interi; monete per vittoria, pareggio e sconfitta; disconnessione; RIGIOCA rimette in coda.
-- **Finito quando:** con due giocatori simulati entrambi vedono la stessa classifica e gli stessi metri; chi esce è ultimo e senza monete, l'altro finisce e vince; una vittoria paga più del Solo a pari distanza.
+- **Da fare:** coda 1v1 con pannello e uscita dalla coda; corsie separate; auto avversaria calcolata dai click ricevuti; stesso semaforo per tutti; classifica finale, pareggio a pari metri interi; monete per vittoria, pareggio e sconfitta; disconnessione; RIGIOCA rimette in coda. Chi non parte guarda gli avversari per circa 5 secondi, poi sceglie se continuare a guardare o andare in lobby (GDD 4.1).
+- **Finito quando:** chi non parte può scegliere e la gara degli altri non cambia; con due giocatori simulati entrambi vedono la stessa classifica e gli stessi metri; chi esce è ultimo e senza monete, l'altro finisce e vince; una vittoria paga più del Solo a pari distanza.
 - **GDD:** 2, 3, 9, 13.1, 13.4 · **File:** `QueueService`, `RaceService`, `RaceController`, `CarRenderer`, `RewardConfig`, `UIController`
 - **Dopo:** 2.8, 2.9
 
@@ -178,13 +178,13 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 ### [ ] 4.1 Portali e atmosfera delle zone
 - **Vedrai:** tra una zona e l'altra attraversi un portale gigante: cielo, luce e particelle cambiano e il nome della zona riempie lo schermo.
 - **Da fare:** portale personalizzabile da `ZoneConfig`; passaggio rapido di cielo, illuminazione e particelle; precaricamento della zona successiva; archi nei punti importanti. Le zone ancora grigie ricevono almeno cielo e colori propri.
-- **Finito quando:** nessuno scatto visibile al passaggio, anche a velocità da evento raro; il nome non copre contagiri e giudizi; tornando in lobby l'atmosfera si ripristina.
+- **Finito quando:** nessuno scatto visibile al passaggio, anche a velocità da evento raro; il nome non copre contagiri e rarità; tornando in lobby l'atmosfera si ripristina.
 - **GDD:** 6.1, 11.2 (cambio zona), 13.2 · **File:** `ZoneConfig`, `MapStreamer`, `VFXController`, `UIController`
 - **Dopo:** 3.5
 
 ### [ ] 4.2 Partenza e cambi spettacolari
-- **Vedrai:** l'auto vibra e sbuffa in attesa, impenna con fiammate alla partenza Perfect, tossisce fumo nero se bruciata. Ogni cambio ha la sua fiammata, i Bad fanno volare ingranaggi.
-- **Da fare:** le righe della tabella 11.2 da "Attesa" a "Serie di Perfect", più l'animazione di PERFECT RUN.
+- **Vedrai:** l'auto vibra e sbuffa in attesa, impenna con fiammate alla partenza precisa, tossisce fumo nero se bruciata. Ogni cambio ha la sua fiammata, quelli sbagliati fanno volare ingranaggi.
+- **Da fare:** le righe della tabella 11.2 da "Attesa" a "Rarità che sale".
 - **Finito quando:** ogni riga ha la sua animazione, visibile anche sulle auto avversarie; il contagiri resta sempre leggibile; gli effetti sono riutilizzati, non creati a ogni click.
 - **GDD:** 11.2, 4.2 · **File:** `VFXController`, `Assets/VFX`, `CarRenderer`, `UIController`
 - **Dopo:** 4.1
@@ -205,15 +205,15 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [ ] 4.5 Suoni e musica
 - **Vedrai:** (e sentirai) un motore diverso per auto, stacco netto ai cambi, musica in lobby e in ogni zona che sfuma ai portali.
-- **Da fare:** motore legato al contagiri; suoni definitivi dei giudizi con nota crescente; un suono per ogni livello di fortuna; musica per lobby e zone; volumi musica ed effetti separati; tutti gli id audio nella configurazione.
+- **Da fare:** motore legato al contagiri; suoni definitivi dei click con nota legata alla rarità; un suono per ogni livello di fortuna; musica per lobby e zone; volumi musica ed effetti separati; tutti gli id audio nella configurazione.
 - **Finito quando:** nessun suono si accumula dopo molte corse; ogni audio ha la licenza annotata; se un audio non si carica il gioco continua.
 - **GDD:** 11.3 · **File:** `SoundController`, `ZoneConfig`, `CarConfig`, `LuckConfig`
 - **Dopo:** 4.4
 - **Serve l'autore:** scegliere o caricare gli audio che l'AI non può ottenere.
 
 ### [ ] 4.6 Fortuna: Vento, Super Turbo, Mega Nitro
-- **Vedrai:** una vera slot cartoon gira sopra l'auto, con primo piano e rallentatore. Poi parte una raffica, una fiammata o il Mega Nitro con le bombole che escono dal cofano.
-- **Da fare:** slot con suspense che cresce con la rarità; telecamera del momento fortuna; scene dei livelli 1, 2 e 3.
+- **Vedrai:** il numero della rarità gira gigante sopra l'auto come in una slot cartoon, con primo piano e rallentatore. Poi parte una raffica, una fiammata o il Mega Nitro con le bombole che escono dal cofano.
+- **Da fare:** numero che gira, con cifre che si aggiungono e suspense che cresce con la rarità; telecamera del momento fortuna; scene dei livelli 1, 2 e 3.
 - **Finito quando:** le tre scene si distinguono senza leggere il testo; dopo il rallentatore l'auto è nella posizione ufficiale; tutti in gara vedono la scena; il livello 0 non annoia né dà una falsa vittoria.
 - **GDD:** 5.4, 11.1, 11.2 · **File:** `VFXController`, `Assets/VFX`, `CameraController`, `RaceController`, `SoundController`
 - **Dopo:** 4.5
@@ -233,7 +233,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 4.7
 
 ### [ ] 4.9 FINE DEL MONDO
-- **Vedrai:** la scena più grande del gioco: silenzio, il cielo si spacca, l'auto decolla e attraversa tutte le zone fino al monumento. Tutto il server lo legge e riceve monete.
+- **Vedrai:** la scena più grande del gioco: il numero arriva a 1 su 1.000.000.000.000, silenzio, il cielo si spacca, l'auto decolla e attraversa tutte le zone fino al monumento. Tutto il server lo legge e riceve monete.
 - **Da fare:** scena completa del GDD 5.4 con musica esclusiva; annuncio al server; titolo permanente visibile sul giocatore; pioggia di monete uguale per tutti; contatore salvato.
 - **Finito quando:** funziona in Solo e in PvP, anche se capita a due giocatori insieme (vince chi è più lontano); chi è in gara riceve le monete senza essere disturbato; il titolo resta dopo il riavvio.
 - **GDD:** 5.3, 5.4, 11.3 · **File:** `VFXController`, `CameraController`, `SoundController`, `RaceService`, `DataService`, `UIController`
@@ -353,7 +353,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 6.8 I primi minuti
 - **Vedrai:** un giocatore nuovo entra e in pochi secondi sta già cliccando, guidato da "CLICCA ORA!". Finisce con il primo souvenir nell'Album.
-- **Da fare:** corsa guidata con contagiri più lento, premio e souvenir fissi, senza eventi rari né record; arrivo in lobby; missioni, Box e amici mostrati uno alla volta nelle corse successive.
+- **Da fare:** corsa guidata con contagiri più lento, che spiega partenza e rarità (più il numero è grande, meglio è), premio e souvenir fissi, senza eventi rari né record; arrivo in lobby; missioni, Box e amici mostrati uno alla volta nelle corse successive.
 - **Finito quando:** il primo click arriva entro pochi secondi dall'ingresso; la seconda auto si compra dopo pochissime corse; chi esce a metà la ritrova; chi l'ha finita non la rivede.
 - **GDD:** 10 (primo accesso, primi minuti) · **File:** `RaceService`, `DataService`, `RaceController`, `UIController`
 - **Dopo:** 6.7
@@ -363,7 +363,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 ### [ ] 7.1 Impostazioni e accessibilità
 - **Vedrai:** IMPOSTAZIONI con volume di musica ed effetti, riduzione di tremolio, lampi e zoom, e qualità grafica.
 - **Da fare:** scelte salvate e applicate subito; remote per salvarle, da aggiungere al GDD 13.5; qualità Auto, Alta e Bassa.
-- **Finito quando:** ogni opzione ha effetto senza riavvio e resta salvata; con il movimento ridotto tutte le scene si capiscono ancora; i giudizi si riconoscono senza colori.
+- **Finito quando:** ogni opzione ha effetto senza riavvio e resta salvata; con il movimento ridotto tutte le scene si capiscono ancora; le rarità si riconoscono senza colori.
 - **GDD:** 12, 13.7 · **File:** `UIController`, `SoundController`, `CameraController`, `VFXController`, `DataService`
 - **Dopo:** 6.8
 
@@ -384,7 +384,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 7.4 Statistiche e protezione
 - **Vedrai:** nella pagina Creator di Roblox i grafici di chi entra, clicca, compra e torna. Un elenco segnala i giocatori sospetti.
-- **Da fare:** `MetricsService` con tutte le misure del GDD 13.8; segnalazione di chi ha Perfect quasi identici per molte corse; prova di ogni remote con dati falsi, ripetuti e troppo frequenti.
+- **Da fare:** `MetricsService` con tutte le misure del GDD 13.8; segnalazione di chi ha click esatti quasi identici per molte corse; prova di ogni remote con dati falsi, ripetuti e troppo frequenti.
 - **Finito quando:** ogni passaggio iniziale arriva nelle statistiche; nessun remote permette di ottenere monete, distanza, auto o premi; la segnalazione non punisce da sola nessuno.
 - **GDD:** 13.6, 13.8 · **File:** `Services/MetricsService`, tutti i Service con remote
 - **Dopo:** 7.3
@@ -398,7 +398,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 7.6 Bilanciamento
 - **Vedrai:** la progressione scorre: prime auto subito, poi attese che crescono, e ogni auto avvicina una zona nuova.
-- **Da fare:** simulazione di giocatori scarsi, medi e bravi fino all'ultima auto; tabella con corse per auto, zone raggiunte, peso della fortuna, resa di Solo, PvP e Box; regolazione dei `*Config`.
+- **Da fare:** simulazione di giocatori scarsi, medi e bravi fino all'ultima auto; tabella con corse per auto, zone raggiunte, peso della fortuna, rarità tipiche e frequenza vera di ogni evento, resa di Solo, PvP e Box; regolazione dei `*Config`.
 - **Finito quando:** le regole del GDD 5.1, 8 e 9 sono verificate dai test; l'abilità premia nel lungo periodo ma la singola gara resta incerta; l'autore approva la tabella e i valori non sono più "provvisori".
 - **GDD:** 5, 8, 9 · **File:** tutti i `*Config`, `tests/EconomyTest`
 - **Dopo:** 7.5

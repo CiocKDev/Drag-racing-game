@@ -17,9 +17,15 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 - (2026-12-27) **Il lint può fallire per colpa della rete.** Se il messaggio è `Could not collect standard library`, selene non è riuscito a scaricare le API di Roblox: il codice non c’entra. `check.sh` riprova tre volte; se fallisce ancora, rilanciare i controlli. File: scripts/check.sh
 
+- (2026-12-27) **Il plugin Rojo può proporre la copia sbagliata.** Se `dev.cmd` gira nella cartella di `main`, anche il place di un altro ramo offre "Connect": accettando si riceverebbe il codice di `main`. Segno tipico: premendo Play il personaggio cade nel vuoto e manca la strada; controllare il percorso nel titolo della finestra di Studio. Per una prova veloce senza Rojo: `rojo build default.project.json -o DragRacingGame.rbxl` nel ramo e aprire quel file in una seconda finestra di Studio.
+
 ## Luau e API di Roblox
 
+- (2026-12-27) **Le tabelle dei Config lette con una chiave variabile vanno annotate.** Senza `{ Types.RarityTier }` o `{ [string]: ... }` il controllo dei tipi fallisce con `Cannot add indexer to table` o `Cannot iterate over a table without indexer`, anche se i test passano. File: src/ReplicatedStorage/Shared/RaceConfig.luau
+
 ## Gara e calcoli
+
+- (2026-12-27) **La rarità mostrata non è una probabilità.** "1 su N" è un numero scenico: per sapere quanto spesso scatta una soglia bisogna simulare molte corse, non leggere N. File: src/ReplicatedStorage/Shared/RaceConfig.luau
 
 ## Rete e sicurezza
 
