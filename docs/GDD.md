@@ -423,6 +423,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 ReplicatedStorage
 ├── Shared
 │   ├── RaceMath          (formule, sezione 5.1)
+│   ├── RaceConfig        (durata, semaforo, finestre dei click, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── LuckConfig        (eventi, sezione 5.2)
@@ -430,6 +431,7 @@ ReplicatedStorage
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]
 │   ├── MissionConfig     (missioni e regalo, sezione 9.3) [N]
+│   ├── Types             (tipi condivisi)
 │   └── Texts             (testi tradotti)
 ├── Assets
 │   ├── Cars
