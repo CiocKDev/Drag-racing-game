@@ -209,7 +209,7 @@ local function waitUntil(description: string, check: () -> any)
 end
 
 local function giveCoins(server, player, coins: number): boolean
-	local reward = { distanceCoins = coins, eventCoins = 0, recordCoins = 0 }
+	local reward = { distanceCoins = coins, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 	return server.dataService.addRace(player, reward, "NoEvent", coins)
 end
 
@@ -233,7 +233,7 @@ return {
 		local player = server.join()
 		assert(server.dataService.waitForData(player))
 		assert(server.updates[1].coins == 120 and server.updates[1].races == 1)
-		local reward = { distanceCoins = 30, eventCoins = 40, recordCoins = 10 }
+		local reward = { distanceCoins = 30, eventCoins = 35, recordCoins = 10, zoneCoins = 5 }
 		assert(server.dataService.addRace(player, reward, "MegaNitro", 900))
 		assert(server.updates[2].coins == 200 and server.updates[2].races == 2)
 		-- Si salva già all'uscita, senza aspettare la chiusura del server.
@@ -251,7 +251,7 @@ return {
 		local player = server.join()
 		assert(server.dataService.waitForData(player))
 		assert(server.dataService.getData(player).bestDistance == 120.5)
-		local reward = { distanceCoins = 0, eventCoins = 0, recordCoins = 0 }
+		local reward = { distanceCoins = 0, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 		assert(server.dataService.addRace(player, reward, "WorldEnd", 17000))
 		server.close()
 		local saved = cloud.saved[KEY].Data

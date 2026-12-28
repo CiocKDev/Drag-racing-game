@@ -44,6 +44,7 @@ local LOBBY_MESSAGE_SECONDS = 3
 local MENU_TOP = 0.25
 local MENU_SPACING = 0.095
 local ALBUM_COLOR = Color3.fromRGB(150, 85, 225)
+local MAP_COLOR = Color3.fromRGB(30, 160, 175)
 local MENU_OFF_COLOR = Color3.fromRGB(70, 70, 85)
 local MENU_OFF_TEXT_COLOR = Color3.fromRGB(165, 165, 180)
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
@@ -82,6 +83,7 @@ local resultSouvenirDetailLabel: TextLabel
 -- Compare solo quando la corsa ha sbloccato una vernice.
 local resultPaintFrame: Frame
 local resultPaintLabel: TextLabel
+local resultGoalLabel: TextLabel
 local lobbyView: Frame
 local lobbyMessageLabel: TextLabel
 -- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
@@ -98,6 +100,9 @@ local lobbyHandler: (() -> ())? = nil
 local playerData: Types.PlayerData? = nil
 local dataHandlers: { (data: Types.PlayerData) -> () } = {}
 local albumHandler: (() -> ())? = nil
+local mapHandler: (() -> ())? = nil
+-- Le schermate della lobby che occupano lo stesso posto.
+local exclusivePanels: { Frame } = {}
 
 local messageScale: UIScale
 local rarityScale: UIScale
@@ -429,6 +434,10 @@ local function createResultView(parent: Instance)
 		Texts.TO_LOBBY
 	)
 	lobbyButton.Activated:Connect(onLobbyActivated)
+
+	-- Sotto i pulsanti: l'ultima cosa che si legge prima di rigiocare.
+	resultGoalLabel =
+		createLabel(resultView, "NextGoal", UDim2.fromScale(0.5, 0.92), UDim2.fromScale(0.9, 0.06))
 end
 
 local function createMenuButton(
@@ -468,7 +477,11 @@ local function createLobbyView(parent: Instance)
 			albumHandler()
 		end
 	end)
-	createComingSoonButton(2, "Map", Texts.MAP)
+	createMenuButton(2, "Map", Texts.MAP, MAP_COLOR).Activated:Connect(function()
+		if mapHandler then
+			mapHandler()
+		end
+	end)
 	createComingSoonButton(3, "Settings", Texts.SETTINGS)
 end
 
@@ -718,6 +731,7 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
 	showSouvenir(result.souvenir)
 	showUnlockedPaint(if result.souvenir then result.souvenir.unlockedPaintId else nil)
+	resultGoalLabel.Text = if result.nextGoal then Texts.formatGoal(result.nextGoal) else ""
 	resultView.Visible = true
 	-- Con il controller un pulsante si preme solo se è selezionato.
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
@@ -754,6 +768,24 @@ end
 
 function UIController.setAlbumHandler(onAlbum: () -> ())
 	albumHandler = onAlbum
+end
+
+function UIController.setMapHandler(onMap: () -> ())
+	mapHandler = onMap
+end
+
+-- Aprendo una di queste schermate si chiudono le altre.
+function UIController.addExclusivePanel(panel: Frame)
+	table.insert(exclusivePanels, panel)
+	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if panel.Visible then
+			for _, otherPanel in exclusivePanels do
+				if otherPanel ~= panel then
+					otherPanel.Visible = false
+				end
+			end
+		end
+	end)
 end
 
 -- Ciò che si mette qui dentro si vede solo in lobby.

@@ -218,6 +218,7 @@ end
 function AlbumController.start()
 	local lobbyView = UIController.getLobbyView()
 	createPanel(lobbyView)
+	UIController.addExclusivePanel(panel)
 	lobbyView:GetPropertyChangedSignal("Visible"):Connect(close)
 	UIController.addDataHandler(function(data: Types.PlayerData)
 		foundSouvenirs = data.souvenirs

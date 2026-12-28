@@ -14,6 +14,7 @@ return {
 			seen[zone.colorHex] = true
 			assert(string.match(zone.colorHex, "^#%x%x%x%x%x%x$"), zone.colorHex)
 			assert(Texts.ZONE_NAMES[zone.id], `manca il nome di {zone.id}`)
+			assert(Texts.ZONE_DESTINATIONS[zone.id], `manca la destinazione di {zone.id}`)
 			assert(zone.length > 0 and zone.length % ZoneConfig.MODULE_LENGTH == 0, zone.id)
 		end
 		assert(seen.IceZone and seen.LavaZone, "ghiaccio e lava devono esserci")
@@ -28,7 +29,9 @@ return {
 
 	["getZoneAt cambia zona esattamente al confine"] = function()
 		local zoneStart = 0
-		for _, zone in ZoneConfig.ZONES do
+		for index, zone in ZoneConfig.ZONES do
+			assert(ZoneConfig.getZoneStart(index) == zoneStart)
+			assert(ZoneConfig.getZoneIndexAt(zoneStart) == index)
 			assert(ZoneConfig.getZoneAt(zoneStart) == zone)
 			zoneStart += zone.length
 			assert(ZoneConfig.getZoneAt(zoneStart - 0.001) == zone)

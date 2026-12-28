@@ -18,6 +18,21 @@ local ZONE_NAMES: { [string]: string } = {
 	RainbowVoid = "VUOTO ARCOBALENO",
 }
 
+-- La zona come punto d'arrivo, dopo "Ti mancano 40 metri".
+local ZONE_DESTINATIONS: { [string]: string } = {
+	NeonCity = "alla Città al Neon",
+	TropicalBeach = "alla Spiaggia Tropicale",
+	DesertCanyon = "al Canyon del Deserto",
+	IceZone = "alla Zona del Ghiaccio",
+	LavaZone = "alla Zona della Lava",
+	CandyWorld = "al Mondo delle Caramelle",
+	DinosaurJungle = "alla Giungla dei Dinosauri",
+	UnderwaterAbyss = "all'Abisso Sottomarino",
+	CyberCity = "alla Cyber Città",
+	OuterSpace = "allo Spazio",
+	RainbowVoid = "al Vuoto Arcobaleno",
+}
+
 -- La chiave è l'id in CarConfig.
 local CAR_NAMES: { [string]: string } = {
 	Rusty = "RUSTY",
@@ -185,6 +200,9 @@ local Texts = {
 	TIER_NAMES = TIER_NAMES,
 	UPGRADE = "POTENZIA",
 	UPGRADES = "POTENZIAMENTI",
+	ZONE_DESTINATIONS = ZONE_DESTINATIONS,
+	ZONE_DISCOVERED = "SCOPERTA!",
+	ZONE_HIDDEN = "?",
 	ZONE_NAMES = ZONE_NAMES,
 }
 
@@ -229,7 +247,7 @@ function Texts.formatCarChosen(carId: string): string
 end
 
 function Texts.formatMissingCoins(coins: number): string
-	return `Ti mancano {Texts.formatCoins(coins)}`
+	return if coins == 1 then "Ti manca 1 moneta" else `Ti mancano {Texts.formatCoins(coins)}`
 end
 
 -- Le tre statistiche in una riga, in km/h.
@@ -273,7 +291,52 @@ function Texts.formatRewardDetail(reward: Types.RaceReward): string
 	if reward.recordCoins > 0 then
 		detail ..= `   Nuovo record +{formatInteger(reward.recordCoins)}`
 	end
+	if reward.zoneCoins > 0 then
+		detail ..= `   Nuova zona +{formatInteger(reward.zoneCoins)}`
+	end
 	return detail
+end
+
+local function formatMissingMeters(meters: number): string
+	return if meters == 1 then "Ti manca 1 metro" else `Ti mancano {formatInteger(meters)} metri`
+end
+
+-- Il traguardo più vicino, a fine corsa.
+function Texts.formatGoal(goal: Types.Goal): string
+	if goal.kind == "Zone" then
+		local destination = ZONE_DESTINATIONS[goal.zoneId]
+		if goal.isFromRecord then
+			local unit = if goal.meters == 1 then "metro" else "metri"
+			return `Porta il tuo record {formatInteger(goal.meters)} {unit} più avanti e arrivi {destination}`
+		end
+		return `{formatMissingMeters(goal.meters)} {destination}`
+	elseif goal.kind == "Record" then
+		return `{formatMissingMeters(goal.meters)} per battere il tuo record`
+	elseif goal.kind == "Car" then
+		local carName = Texts.getCarName(goal.carId)
+		if not goal.races then
+			return `{Texts.formatMissingCoins(goal.missingCoins)} per {carName}`
+		end
+		local unit = if goal.races == 1 then "corsa" else "corse"
+		return `Ancora {formatInteger(goal.races)} {unit} come questa per {carName}`
+	end
+	local missing = if goal.missingCount == 1
+		then "Ti manca 1 souvenir"
+		else `Ti mancano {goal.missingCount} souvenir`
+	return `{missing} per completare la pagina {ZONE_NAMES[goal.zoneId]}`
+end
+
+function Texts.formatMapTitle(discoveredCount: number, zoneCount: number): string
+	return `{Texts.MAP}: {Texts.formatFoundCount(discoveredCount, zoneCount)}`
+end
+
+function Texts.formatZoneStart(zoneStart: number): string
+	return `da {formatInteger(zoneStart)} m`
+end
+
+-- Il premio di una zona vista ma non ancora conquistata.
+function Texts.formatZoneReward(coins: number): string
+	return `In palio {Texts.formatCoins(coins)}`
 end
 
 -- Per esempio "Pinguino di gomma (Oro)".

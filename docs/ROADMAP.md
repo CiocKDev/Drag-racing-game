@@ -112,7 +112,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 9.1, 13.5 · **File:** `SouvenirConfig`, `AlbumService`, `CarRenderer`, `UIController`
 - **Dopo:** 2.5
 
-### [ ] 2.7 Mappa e prossimo traguardo
+### [x] 2.7 Mappa e prossimo traguardo
 - **Vedrai:** apri MAPPA e vedi le zone raggiunte, le altre in ombra con "?". A fine corsa leggi "Ti mancano 40 metri alla Zona del Ghiaccio" o "Ancora 2 corse per Zigzag".
 - **Da fare:** scoperta delle zone con premio unico, solo con una corsa normale; zone viste per fortuna mostrate ma con premio da conquistare; schermata mappa; scelta del solo traguardo più vicino tra zona, auto, record e Album.
 - **Finito quando:** il premio di una zona arriva una volta sola; il traguardo mostrato è sempre vero e diverso da uno già raggiunto; funziona anche con tutte le auto comprate.

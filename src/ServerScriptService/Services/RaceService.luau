@@ -9,6 +9,7 @@ local AlbumService = require(script.Parent.AlbumService)
 local DataService = require(script.Parent.DataService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local MessageLimiter = require(script.Parent.MessageLimiter)
+local NextGoal = require(ReplicatedStorage.Shared.NextGoal)
 local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
@@ -16,6 +17,7 @@ local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
 local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UpgradeConfig = require(ReplicatedStorage.Shared.UpgradeConfig)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local Remotes = ReplicatedStorage.Remotes
 
@@ -42,8 +44,8 @@ local function getRace(player: Player, raceId: unknown): Race?
 	return if race and race.id == raceId then race else nil
 end
 
--- Dà le monete della corsa e aggiorna il record. nil se l'auto non è partita o se non si è potuto
--- registrare nulla.
+-- Dà le monete della corsa, scopre le zone e aggiorna il record. nil se l'auto non è partita o se non
+-- si è potuto registrare nulla.
 local function giveReward(
 	race: Race,
 	run: Types.Run,
@@ -61,11 +63,16 @@ local function giveReward(
 		distance,
 		RewardConfig.getResultFactor("Solo", 1, 1)
 	)
-	-- Va chiesto prima di registrare la corsa, che cambia il record.
+	-- Vanno chiesti prima di registrare la corsa, che cambia record e zone scoperte.
 	local data = DataService.getData(race.player)
 	local newRecord = if data then PlayerData.getNewRecord(data, eventId, distance) else nil
 	if newRecord == "Normal" then
 		reward.recordCoins = RewardConfig.getRecordCoins(distance)
+	end
+	if data then
+		for _, zoneIndex in PlayerData.getNewZones(data, eventId, distance) do
+			reward.zoneCoins += RewardConfig.getZoneCoins(ZoneConfig.getZoneStart(zoneIndex))
+		end
 	end
 	if not DataService.addRace(race.player, reward, eventId, distance) then
 		return nil, nil
@@ -91,6 +98,18 @@ local function finishRace(race: Race, racer: Types.Racer)
 			RaceMath.getBestHitShare(run)
 		)
 		else nil
+	-- Per ultimo: monete, zone e Album sono già quelli dopo la corsa.
+	local data = DataService.getData(race.player)
+	local nextGoal = if data
+			and luckResult
+			and reward
+		then NextGoal.getNextGoal(
+			data,
+			luckResult.eventId,
+			luckResult.distance,
+			reward.distanceCoins
+		)
+		else nil
 	local results: { Types.RacerResult } = {
 		{
 			userId = race.player.UserId,
@@ -100,6 +119,7 @@ local function finishRace(race: Race, racer: Types.Racer)
 			reward = reward,
 			newRecord = newRecord,
 			souvenir = souvenir,
+			nextGoal = nextGoal,
 		},
 	}
 	Remotes.RaceResult:FireClient(race.player, race.id, results)

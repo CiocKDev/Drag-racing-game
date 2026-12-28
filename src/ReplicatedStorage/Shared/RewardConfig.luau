@@ -28,6 +28,10 @@ local RewardConfig = {
 	FIRST_PLACE_FACTOR = 1.5, -- provvisorio
 	LAST_PAID_PLACE_FACTOR = 0.6, -- provvisorio
 	RARE_EVENT_POTENTIALS = RARE_EVENT_POTENTIALS,
+	-- Premio unico di una zona, per ogni metro dal via al suo inizio.
+	ZONE_COINS_PER_METER = 0.5, -- provvisorio
+	-- Per scegliere il traguardo più vicino: corse stimate per raddoppiare la distanza.
+	GOAL_RACES_PER_DOUBLING = 10, -- provvisorio
 }
 
 -- Per quanto si moltiplicano le monete. place è la posizione in classifica, da 1.
@@ -64,12 +68,13 @@ function RewardConfig.getRaceReward(
 	end
 	local eventPotentials = RARE_EVENT_POTENTIALS[eventId]
 	if not eventPotentials then
-		return { distanceCoins = toCoins(distance), eventCoins = 0, recordCoins = 0 }
+		return { distanceCoins = toCoins(distance), eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 	end
 	return {
 		distanceCoins = toCoins(normalDistance),
 		eventCoins = toCoins(car.potential * eventPotentials),
 		recordCoins = 0,
+		zoneCoins = 0,
 	}
 end
 
@@ -79,8 +84,13 @@ function RewardConfig.getRecordCoins(distance: number): number
 	return math.round(distance * RewardConfig.COINS_PER_METER * extraFactor)
 end
 
+-- Premio unico per la scoperta di una zona che inizia a zoneStart metri.
+function RewardConfig.getZoneCoins(zoneStart: number): number
+	return math.round(zoneStart * RewardConfig.ZONE_COINS_PER_METER)
+end
+
 function RewardConfig.getTotalCoins(reward: Types.RaceReward): number
-	return reward.distanceCoins + reward.eventCoins + reward.recordCoins
+	return reward.distanceCoins + reward.eventCoins + reward.recordCoins + reward.zoneCoins
 end
 
 return RewardConfig

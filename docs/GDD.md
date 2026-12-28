@@ -304,7 +304,7 @@ Ordine dei premi, dal più basso al più alto [P]:
 
 Sconfitta (niente) → Solo → nuovo record normale in Solo → pareggio → ultimo posto premiato nel Multiplayer → vittoria 1v1 → vittoria Multiplayer
 
-- **Scoperta zona:** premio unico la prima volta che si entra in una zona con una corsa normale. Con un evento raro la zona viene mostrata sulla mappa, ma il premio resta da conquistare.
+- **Scoperta zona:** premio unico la prima volta che si entra in una zona con una corsa normale. Con un evento raro la zona viene mostrata sulla mappa, ma il premio resta da conquistare. **[P]** Mezza moneta per ogni metro dal via all'inizio della zona; si ricevono anche i premi delle zone attraversate.
 - **Eventi rari:** premio speciale secondo la sezione 5.5.
 - **Classifiche in lobby:** record normale, vittorie totali e "Fortunati", cioè chi ha raggiunto la fine della mappa.
 
@@ -329,7 +329,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 
 ### 9.3 Obiettivi sempre visibili [N]
 
-- **Breve:** a fine corsa si mostra solo il traguardo più vicino, per esempio "Ti mancano 40 metri alla Zona del Ghiaccio" oppure "Ancora 2 corse per Zigzag".
+- **Breve:** a fine corsa si mostra solo il traguardo più vicino, per esempio "Ti mancano 40 metri alla Zona del Ghiaccio" oppure "Ancora 2 corse come questa per Zigzag". **[P]** Si sceglie tra zona, auto, record e pagina dell'Album quello che richiede meno corse, secondo una stima.
 - **Medio:** poche **missioni giornaliere** semplici ("Fai alcuni cambi precisi", "Corri con un amico"). Mai missioni che richiedono un evento fortunato.
 - **Lungo:** Album, tutte le auto, fine della mappa.
 - **Regalo giornaliero:** cresce con i giorni di gioco. Saltare un giorno non azzera i progressi.
@@ -476,6 +476,7 @@ ReplicatedStorage
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
 │   ├── RewardConfig      (monete, sezione 9)
 │   ├── PlayerData        (forma e valori iniziali dei dati salvati, sezione 13.7)
+│   ├── NextGoal          (il traguardo più vicino, sezione 9.3) [N]
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]
 │   ├── MissionConfig     (missioni e regalo, sezione 9.3) [N]
@@ -511,6 +512,7 @@ StarterPlayer/StarterPlayerScripts
     ├── GarageController  (auto sulle pedane)
     ├── UpgradeController (pannello dei potenziamenti)
     ├── AlbumController   (l'Album, una pagina per zona)
+    ├── MapController     (la mappa delle zone)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
     ├── MapStreamer
@@ -540,7 +542,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
 | `ClickResult` | Server → Client della gara | id gara, giocatore, numero, istante, nuova rarità (vuota se il click è rifiutato o l'auto non parte) |
 | `LuckReveal` | Server → Client della gara | id gara, giocatore, evento, rarità definitiva, punto di arrivo |
-| `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir **[N]** |
+| `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir e traguardo più vicino **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
 | `BuyUpgrade` | Client → Server (RemoteFunction) | id auto, id statistica → esito |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice, vuoto per il colore originale → esito |
