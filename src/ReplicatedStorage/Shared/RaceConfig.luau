@@ -69,6 +69,15 @@ local RaceConfig = {
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
 	BRAKE_SECONDS = 2, -- provvisorio
 	ROAD_LENGTH = 1600, -- provvisorio, fino a ZoneConfig (punto 1.4)
+
+	-- Quanto può metterci un click ad arrivare al server: oltre, non vale.
+	MAX_CLICK_DELAY_SECONDS = 1, -- provvisorio
+	-- Gli orologi di client e server non coincidono alla perfezione.
+	CLOCK_TOLERANCE_SECONDS = 0.1, -- provvisorio
+	-- Quanto il server aspetta un client che non ha finito di caricare.
+	READY_TIMEOUT_SECONDS = 10, -- provvisorio
+	-- Messaggi accettati ogni secondo da un giocatore: gli altri si ignorano.
+	MAX_MESSAGES_PER_SECOND = 20, -- provvisorio
 }
 
 return RaceConfig

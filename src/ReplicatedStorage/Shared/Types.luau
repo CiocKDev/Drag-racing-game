@@ -42,4 +42,45 @@ export type Run = {
 	distance: number,
 }
 
+-- La corsa di un giocatore vista dal server, che è quella ufficiale.
+export type Racer = {
+	car: CarData,
+	greenAt: number,
+	-- nil finché la partenza non è decisa.
+	run: Run?,
+	-- Istante in cui la corsa finisce; vale solo quando run esiste.
+	finishAt: number,
+}
+
+export type PredictedClick = {
+	number: number,
+	elapsedSeconds: number,
+	-- nil finché il server non risponde.
+	rarity: number?,
+}
+
+-- La propria corsa vista dal client, che non aspetta le risposte del server per animarla.
+export type Prediction = {
+	startResult: StartResult,
+	isStartConfirmed: boolean,
+	clicks: { PredictedClick },
+	run: Run,
+}
+
+export type RaceState = "Preparing" | "Lights" | "Racing" | "Finished"
+
+-- Contenuto dei remote RaceSetup e RaceResult: una voce per giocatore.
+export type RacerSetup = {
+	userId: number,
+	carId: string,
+	lane: number,
+}
+
+export type RacerResult = {
+	userId: number,
+	distance: number,
+	-- nil se l'auto non è partita.
+	rarity: number?,
+}
+
 return {}

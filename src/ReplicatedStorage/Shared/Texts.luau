@@ -6,6 +6,7 @@ local Texts = {
 	MISSED_START = "NON SEI PARTITO!",
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
+	REPLAY = "RIGIOCA",
 }
 
 function Texts.formatDistance(distance: number): string

@@ -1,8 +1,11 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza e tempo rimasto.
+-- A fine corsa, schermata del risultato con RIGIOCA.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -21,6 +24,10 @@ local CHARGE_FAR_COLOR = Color3.fromRGB(60, 70, 110)
 local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
+local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
+
+-- Contiene tutto ciò che si vede durante la corsa.
+local raceView: Frame
 local distanceLabel: TextLabel
 local timeLabel: TextLabel
 local rarityLabel: TextLabel
@@ -34,6 +41,12 @@ local revGauge: Frame
 local revNeedle: Frame
 local greenZone: Frame
 local gearLabel: TextLabel
+local resultView: Frame
+local resultTitleLabel: TextLabel
+local resultDistanceLabel: TextLabel
+local resultRarityLabel: TextLabel
+local replayButton: TextButton
+local replayHandler: (() -> ())? = nil
 
 local UIController = {}
 
@@ -186,6 +199,52 @@ local function createRevGauge(parent: Instance)
 	gearLabel = createLabel(revGauge, "Gear", UDim2.fromScale(0.5, -1.7), UDim2.fromScale(0.2, 1.5))
 end
 
+local function createView(parent: Instance, name: string): Frame
+	local view = Instance.new("Frame")
+	view.Name = name
+	view.Size = UDim2.fromScale(1, 1)
+	view.BackgroundTransparency = 1
+	view.Visible = false
+	view.Parent = parent
+	return view
+end
+
+local function onReplayActivated()
+	-- Nasconderla subito evita di chiedere due corse con un doppio click.
+	resultView.Visible = false
+	GuiService.SelectedObject = nil
+	if replayHandler then
+		replayHandler()
+	end
+end
+
+local function createResultView(parent: Instance)
+	resultView = createView(parent, "ResultView")
+	resultTitleLabel =
+		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.12), UDim2.fromScale(0.8, 0.1))
+	resultDistanceLabel =
+		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.24), UDim2.fromScale(0.8, 0.24))
+	resultRarityLabel =
+		createLabel(resultView, "Rarity", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.12))
+
+	replayButton = Instance.new("TextButton")
+	replayButton.Name = "Replay"
+	replayButton.AnchorPoint = Vector2.new(0.5, 0)
+	replayButton.Position = UDim2.fromScale(0.5, 0.7)
+	replayButton.Size = UDim2.fromScale(0.36, 0.17)
+	replayButton.BackgroundColor3 = REPLAY_COLOR
+	replayButton.Font = Enum.Font.FredokaOne
+	replayButton.TextScaled = true
+	replayButton.TextColor3 = TEXT_COLOR
+	replayButton.Text = Texts.REPLAY
+	replayButton.Parent = resultView
+	replayButton.Activated:Connect(onReplayActivated)
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.25, 0)
+	corner.Parent = replayButton
+end
+
 function UIController.setCharge(holdSeconds: number)
 	local fraction = math.clamp(holdSeconds / RaceConfig.BURN_HOLD_SECONDS, 0, 1)
 	chargeNeedle.Position = UDim2.fromScale(fraction, 0.5)
@@ -245,15 +304,46 @@ function UIController.setRevs(revs: number)
 	revGauge.BackgroundColor3 = if isOnLimiter then FAILED_COLOR else GAUGE_COLOR
 end
 
+-- La rarità della partenza si mostra a parte, quando la comunica il server.
 function UIController.showStartResult(startResult: Types.StartResult)
-	if startResult.hasStarted then
-		UIController.showRarity(startResult.rarity)
-		chargeBar.Visible = false
-		revGauge.Visible = true
-	else
+	chargeBar.Visible = not startResult.hasStarted
+	revGauge.Visible = startResult.hasStarted
+	if not startResult.hasStarted then
 		messageLabel.Text = if startResult.isBurned then Texts.BURNED_START else Texts.MISSED_START
 		messageLabel.TextColor3 = FAILED_COLOR
 	end
+end
+
+-- Riporta tutto com'era prima della partenza.
+function UIController.showRace()
+	resultView.Visible = false
+	raceView.Visible = true
+	revGauge.Visible = false
+	rarityLabel.Text = ""
+	UIController.setStartVisible(true)
+	UIController.setTrafficLight(0, false)
+	UIController.setCharge(0)
+	UIController.setDistance(0)
+	UIController.setTimeLeft(RaceConfig.DURATION_SECONDS)
+	UIController.showMessage(Texts.RACE_READY)
+end
+
+-- rarity è nil se l'auto non è partita.
+function UIController.showResult(title: string, distance: number, rarity: number?)
+	raceView.Visible = false
+	resultTitleLabel.Text = title
+	resultDistanceLabel.Text = Texts.formatDistance(distance)
+	resultRarityLabel.Text = if rarity then Texts.formatRarity(rarity) else ""
+	resultRarityLabel.TextColor3 = if rarity then getRarityColor(rarity) else TEXT_COLOR
+	resultView.Visible = true
+	-- Con il controller un pulsante si preme solo se è selezionato.
+	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
+		GuiService.SelectedObject = replayButton
+	end
+end
+
+function UIController.setReplayHandler(onReplay: () -> ())
+	replayHandler = onReplay
 end
 
 function UIController.init()
@@ -263,16 +353,19 @@ function UIController.init()
 	screen.Name = "RaceGui"
 	screen.ResetOnSpawn = false
 
+	raceView = createView(screen, "RaceView")
 	distanceLabel =
-		createLabel(screen, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
-	timeLabel = createLabel(screen, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
+		createLabel(raceView, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
+	timeLabel =
+		createLabel(raceView, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
 	rarityLabel =
-		createLabel(screen, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
+		createLabel(raceView, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
 	messageLabel =
-		createLabel(screen, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
-	createTrafficLight(screen)
-	createChargeBar(screen)
-	createRevGauge(screen)
+		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
+	createTrafficLight(raceView)
+	createChargeBar(raceView)
+	createRevGauge(raceView)
+	createResultView(screen)
 
 	screen.Parent = playerGui
 end

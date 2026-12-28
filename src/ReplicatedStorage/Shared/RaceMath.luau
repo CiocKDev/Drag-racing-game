@@ -54,10 +54,14 @@ local function getShiftPrecision(errorSeconds: number): number
 	return closeness ^ RaceConfig.SHIFT_SHARPNESS
 end
 
--- Inserisce la marcia successiva. score moltiplica la rarità di tutta la corsa: qui se ne applica
--- la parte che spetta a un solo cambio.
-local function enterNextGear(run: Types.Run, shiftSeconds: number, score: number, luck: number)
-	run.rarity = clampRarity(run.rarity * score ^ (1 / #run.car.gearSeconds) * luck)
+-- Rarità dopo un cambio. score moltiplica la rarità di tutta la corsa: qui se ne applica la parte
+-- che spetta a un solo cambio.
+local function getShiftedRarity(run: Types.Run, score: number, luck: number): number
+	return clampRarity(run.rarity * score ^ (1 / #run.car.gearSeconds) * luck)
+end
+
+local function enterNextGear(run: Types.Run, shiftSeconds: number, rarity: number)
+	run.rarity = rarity
 	run.gear += 1
 	run.gearStartSeconds = shiftSeconds
 	updateTargetSpeed(run)
@@ -136,7 +140,11 @@ function RaceMath.advance(run: Types.Run, elapsedSeconds: number)
 			break
 		end
 		advanceToStep(run, getStepCountAt(autoShiftSeconds))
-		enterNextGear(run, autoShiftSeconds, 1 / RaceConfig.SHIFTS_MAX_LOSS, 1)
+		enterNextGear(
+			run,
+			autoShiftSeconds,
+			getShiftedRarity(run, 1 / RaceConfig.SHIFTS_MAX_LOSS, 1)
+		)
 	end
 	if elapsedSeconds >= RaceConfig.DURATION_SECONDS then
 		advanceToStep(run, TOTAL_STEPS)
@@ -145,18 +153,22 @@ function RaceMath.advance(run: Types.Run, elapsedSeconds: number)
 	end
 end
 
--- Un click a elapsedSeconds dal verde. Restituisce false se non conta: marce finite, tempo scaduto
--- o troppo vicino al cambio precedente. randomValue è tra 0 compreso e 1 escluso.
-function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: number): boolean
+-- Porta la corsa all'istante di un click e dice se conta: non conta a marce finite, a tempo scaduto
+-- o troppo vicino al cambio precedente.
+local function reachClick(run: Types.Run, elapsedSeconds: number): boolean
 	RaceMath.advance(run, elapsedSeconds)
-	local gearElapsedSeconds = elapsedSeconds - run.gearStartSeconds
-	if
-		not RaceMath.canShift(run)
-		or elapsedSeconds >= RaceConfig.DURATION_SECONDS
-		or gearElapsedSeconds < RaceConfig.CLICK_LOCKOUT_SECONDS
-	then
+	return RaceMath.canShift(run)
+		and elapsedSeconds < RaceConfig.DURATION_SECONDS
+		and elapsedSeconds - run.gearStartSeconds >= RaceConfig.CLICK_LOCKOUT_SECONDS
+end
+
+-- Un click a elapsedSeconds dal verde. Restituisce false se non conta.
+-- randomValue è tra 0 compreso e 1 escluso.
+function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: number): boolean
+	if not reachClick(run, elapsedSeconds) then
 		return false
 	end
+	local gearElapsedSeconds = elapsedSeconds - run.gearStartSeconds
 	local idealSeconds = run.car.gearSeconds[run.gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 	local precision = getShiftPrecision(math.abs(gearElapsedSeconds - idealSeconds))
 	local score = RaceConfig.SHIFTS_MAX_GAIN ^ precision
@@ -164,7 +176,21 @@ function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: num
 	-- Di solito vale 1; in media un cambio per corsa è fortunato, e ogni tanto moltissimo. Dividere
 	-- per il numero dei cambi rende la fortuna totale uguale con poche o con molte marce.
 	local luck = math.max(1 / ((1 - randomValue) * #run.car.gearSeconds), 1)
-	enterNextGear(run, elapsedSeconds, score, luck ^ RaceConfig.RARITY_GROWTH)
+	enterNextGear(
+		run,
+		elapsedSeconds,
+		getShiftedRarity(run, score, luck ^ RaceConfig.RARITY_GROWTH)
+	)
+	return true
+end
+
+-- Come shift, ma con la rarità già decisa dal server. nil se il server non ha ancora risposto:
+-- la marcia cambia subito e la rarità per ora resta quella di prima.
+function RaceMath.replayShift(run: Types.Run, elapsedSeconds: number, rarity: number?): boolean
+	if not reachClick(run, elapsedSeconds) then
+		return false
+	end
+	enterNextGear(run, elapsedSeconds, rarity or run.rarity)
 	return true
 end
 
@@ -203,6 +229,11 @@ function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): num
 	end
 	local leftoverSeconds = elapsedSeconds - run.stepCount * STEP_SECONDS
 	return run.distance + run.speed * math.clamp(leftoverSeconds, 0, STEP_SECONDS)
+end
+
+-- Istante in cui si accende la prima luce: prima, tenere premuto non carica il motore.
+function RaceMath.getLightsAt(greenAt: number): number
+	return greenAt - RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
 end
 
 -- Quante luci gialle sono accese quando mancano secondsToGreen secondi al verde.

@@ -34,6 +34,9 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 ## Rete e sicurezza
 
+- (2026-12-28) **Il server non deve portare avanti la corsa a ogni istante.** Un click arriva in ritardo: se il server avesse già fatto il cambio automatico, lo rifiuterebbe. `RaceRules` avanza solo fino all'istante scritto nel click, o alla fine. File: src/ReplicatedStorage/Shared/RaceRules.luau
+- (2026-12-28) **Client e server danno gli stessi metri solo rifacendo gli stessi passi.** Alla risposta del server `RacePrediction` ricalcola la corsa dall'inizio con le rarità ufficiali; correggere solo la rarità attuale non basta. Se i metri differiscono, a fine corsa compare un `warn`. File: src/ReplicatedStorage/Shared/RacePrediction.luau
+
 ## Mappa, modelli e prestazioni
 
 ## Interfaccia, telecamera e suono

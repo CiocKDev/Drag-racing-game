@@ -433,6 +433,8 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 ReplicatedStorage
 ├── Shared
 │   ├── RaceMath          (formule, sezione 5.1)
+│   ├── RaceRules         (controllo di partenza e click, sezione 13.6)
+│   ├── RacePrediction    (la propria corsa sul client in attesa del server)
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
@@ -492,7 +494,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
-| `ClickResult` | Server → Client della gara | giocatore, numero, istante, nuova rarità |
+| `ClickResult` | Server → Client della gara | id gara, giocatore, numero, istante, nuova rarità (vuota se il click è rifiutato o l'auto non parte) |
 | `LuckReveal` | Server → Client della gara | giocatore, evento, punto di arrivo |
 | `RaceResult` | Server → Client | classifica, distanze, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
@@ -502,6 +504,8 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `Rematch` **[N]** | Client → Server | id gara |
 | `ServerEvent` **[N]** | Server → Client | evento, inizio, fine |
 | `DataUpdate` | Server → Client | monete, auto, record, Album, missioni **[N]** |
+
+Il numero del click è 0 per la partenza, poi la marcia che si sta lasciando. RIGIOCA in Solo manda `JoinQueue` con modalità `"Solo"`. Il cambio automatico non viene comunicato: ogni client lo calcola da sé.
 
 Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con anticipo sul verde, così tutti vedono lo stesso semaforo.
 
