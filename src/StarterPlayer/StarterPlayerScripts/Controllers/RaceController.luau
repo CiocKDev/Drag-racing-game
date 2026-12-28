@@ -1,5 +1,6 @@
 --!strict
--- Conduce la corsa sul client: semaforo, partenza, cambi marcia e arresto.
+-- Conduce la corsa sul client: semaforo, partenza, cambi marcia, arresto e risultato.
+-- Anima subito ciò che fa il giocatore; rarità e metri ufficiali arrivano dal server.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -14,18 +15,31 @@ local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
+local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
+local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
 
-local LIGHTS_SECONDS = RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
+local Remotes = ReplicatedStorage.Remotes
+
 -- Per quanto resta sullo schermo il semaforo dopo la partenza.
 local LIGHTS_DISPLAY_SECONDS = 1.5
 -- Per quanto la nuova rarità resta al centro dello schermo.
 local RARITY_DISPLAY_SECONDS = 1
+-- In quanto tempo l'auto recupera la posizione corretta dopo una risposta del server.
+local CORRECTION_SECONDS = 0.15
 
--- Provvisorio: dal punto 1.3 la fortuna viene estratta dal server.
-local random = Random.new()
+-- La corsa sullo schermo: riceve i messaggi del server che portano il suo id.
+type ActiveRace = {
+	id: number,
+	onRaceStart: (greenAt: number) -> (),
+	onClickResult: (clickNumber: number, rarity: number?) -> (),
+	onRaceResult: (result: Types.RacerResult) -> (),
+	destroy: () -> (),
+}
+
+local activeRace: ActiveRace? = nil
 
 local RaceController = {}
 
@@ -39,59 +53,60 @@ local function freezeCharacter(character: Model)
 	end
 end
 
-local function runRace(carData: Types.CarData)
+local function createRace(raceId: number, carData: Types.CarData): ActiveRace
 	local car = CarRenderer.create(carData)
-	local lightsAt = workspace:GetServerTimeNow() + RaceConfig.READY_SECONDS
-	local greenAt = lightsAt + LIGHTS_SECONDS
-	-- Una partenza mancata chiude la corsa in anticipo.
-	local finishAt = greenAt + RaceConfig.DURATION_SECONDS
+	-- nil finché il server non comunica l'istante del verde.
+	local greenAt: number? = nil
 	local pressedAt: number? = nil
-	local run: Types.Run? = nil
-	local hasStarted = false
+	local prediction: Types.Prediction? = nil
 	local isStartDisplayed = true
 	local shownGear = 0
+	-- Marcia a cui si riferisce la rarità sullo schermo; 0 se non è ancora comparsa.
+	local shownRarityGear = 0
 	-- Quando togliere la rarità dal centro; nil se non c'è.
 	local hideRarityAt: number? = nil
-	local isFinished = false
+	-- Metri tra l'auto disegnata e quella calcolata: evita lo scatto quando risponde il server.
+	local correction = 0
+	local isTimeUp = false
+	local result: Types.RacerResult? = nil
 	local frameConnection: RBXScriptConnection
 
 	local function onShiftPressed(inputAt: number)
-		if run then
-			RaceMath.shift(run, inputAt - greenAt, random:NextNumber())
+		if prediction and greenAt then
+			local clickNumber = RacePrediction.click(prediction, inputAt - greenAt)
+			if clickNumber then
+				Remotes.Click:FireServer(raceId, clickNumber, inputAt)
+			end
 		end
 	end
 
-	-- Mostra marcia e rarità quando cambiano, sia per un click sia per un cambio automatico.
-	local function updateGear(currentRun: Types.Run, now: number, elapsedSeconds: number)
-		if currentRun.gear ~= shownGear then
-			shownGear = currentRun.gear
-			UIController.setGear(shownGear, RaceMath.getGreenZone(currentRun))
-			UIController.showRarity(currentRun.rarity)
-			hideRarityAt = now + RARITY_DISPLAY_SECONDS
-		elseif hideRarityAt and now >= hideRarityAt then
-			hideRarityAt = nil
-			UIController.showMessage("")
-		end
-		UIController.setRevs(RaceMath.getRevs(currentRun, elapsedSeconds))
-	end
-
-	local function startRun(startResult: Types.StartResult)
+	local function showStart(startResult: Types.StartResult)
 		InputController.setHandlers(if startResult.hasStarted then onShiftPressed else nil, nil)
-		pressedAt = nil
-		run = RaceMath.newRun(carData, startResult)
-		hasStarted = startResult.hasStarted
 		UIController.showStartResult(startResult)
-		if not hasStarted then
-			finishAt = workspace:GetServerTimeNow() + RaceConfig.FAILED_START_SECONDS
-		end
 		if startResult.isBurned then
 			CarRenderer.playBurnedStart(car)
 		end
 	end
 
+	local function startRun(startResult: Types.StartResult)
+		pressedAt = nil
+		prediction = RacePrediction.new(carData, startResult)
+		showStart(startResult)
+	end
+
+	-- Manda la partenza al server e intanto la anima. La fortuna la mette il server: qui è 0.
+	local function submitStart(startGreenAt: number, startPressedAt: number, releasedAt: number?)
+		Remotes.Click:FireServer(raceId, 0, startPressedAt, releasedAt)
+		startRun((RaceRules.judgeHold(startGreenAt, startPressedAt, releasedAt, 0)))
+	end
+
+	-- Chi preme prima della prima luce inizia a caricare quando si accende.
+	local function getChargeStartAt(startGreenAt: number, startPressedAt: number): number
+		return math.max(startPressedAt, RaceMath.getLightsAt(startGreenAt))
+	end
+
 	local function onPressed(inputAt: number)
-		-- Chi preme prima della prima luce inizia a caricare quando si accende.
-		pressedAt = math.max(inputAt, lightsAt)
+		pressedAt = inputAt
 		UIController.showMessage("")
 	end
 
@@ -99,82 +114,210 @@ local function runRace(carData: Types.CarData)
 		if not pressedAt then
 			return
 		end
-		if inputAt < lightsAt then
+		if not greenAt or inputAt < RaceMath.getLightsAt(greenAt) then
 			-- Il semaforo non è ancora partito: questo click non conta.
 			pressedAt = nil
 			UIController.showMessage(Texts.RACE_READY)
 		elseif inputAt < greenAt then
-			startRun(RaceMath.getMissedStart())
+			submitStart(greenAt, getChargeStartAt(greenAt, pressedAt), inputAt)
 		end
 		-- Dopo il verde non conta: al prossimo fotogramma l'auto parte comunque.
 	end
 
 	-- Prima del verde controlla solo se il motore si brucia, al verde decide la partenza.
-	local function updateStart(now: number)
-		if pressedAt and pressedAt < greenAt then
-			local holdSeconds = math.min(now, greenAt) - pressedAt
+	local function updateStart(startGreenAt: number, now: number)
+		if pressedAt and pressedAt < startGreenAt then
+			local chargeStartAt = getChargeStartAt(startGreenAt, pressedAt)
+			local holdSeconds = math.min(now, startGreenAt) - chargeStartAt
 			UIController.setCharge(holdSeconds)
-			if now >= greenAt or RaceMath.isEngineBurned(holdSeconds) then
-				startRun(RaceMath.judgeStart(holdSeconds, random:NextNumber()))
+			if now >= startGreenAt or RaceMath.isEngineBurned(holdSeconds) then
+				submitStart(startGreenAt, chargeStartAt, nil)
 			end
-		elseif now >= greenAt then
+		elseif now >= startGreenAt then
+			-- Senza pressione non c'è nulla da mandare: il server se ne accorge da solo.
 			startRun(RaceMath.getMissedStart())
 		end
 	end
 
-	local function onFrame()
+	-- Mostra marcia e rarità quando cambiano, sia per un click sia per un cambio automatico.
+	-- La marcia cambia subito, la rarità solo quando è quella ufficiale.
+	local function updateGear(currentPrediction: Types.Prediction, now: number, elapsed: number)
+		local run = currentPrediction.run
+		if run.gear ~= shownGear then
+			shownGear = run.gear
+			UIController.setGear(shownGear, RaceMath.getGreenZone(run))
+		end
+		if run.gear ~= shownRarityGear and RacePrediction.isConfirmed(currentPrediction) then
+			shownRarityGear = run.gear
+			UIController.showRarity(run.rarity)
+			hideRarityAt = now + RARITY_DISPLAY_SECONDS
+		elseif hideRarityAt and now >= hideRarityAt then
+			hideRarityAt = nil
+			UIController.showMessage("")
+		end
+		UIController.setRevs(RaceMath.getRevs(run, elapsed))
+	end
+
+	local function updateRun(
+		currentPrediction: Types.Prediction,
+		now: number,
+		elapsedSeconds: number,
+		frameSeconds: number
+	)
+		local run = currentPrediction.run
+		RaceMath.advance(run, elapsedSeconds)
+		correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
+		CarRenderer.setDistance(car, RaceMath.getVisualDistance(run, elapsedSeconds) + correction)
+		UIController.setDistance(math.max(run.distance + correction, 0))
+		if not run.hasStarted or isTimeUp then
+			return
+		end
+		updateGear(currentPrediction, now, elapsedSeconds)
+		if elapsedSeconds >= RaceConfig.DURATION_SECONDS then
+			isTimeUp = true
+			InputController.setHandlers(nil, nil)
+			UIController.showMessage(Texts.RACE_FINISHED)
+		end
+	end
+
+	local function onFrame(frameSeconds: number)
+		CameraController.follow(car)
+		if not greenAt then
+			return
+		end
 		local now = workspace:GetServerTimeNow()
 		local elapsedSeconds = now - greenAt
 
-		if not run then
-			updateStart(now)
+		if not prediction then
+			updateStart(greenAt, now)
 		end
-
 		if isStartDisplayed then
 			UIController.setTrafficLight(
 				RaceMath.getLitYellowCount(-elapsedSeconds),
 				elapsedSeconds >= 0
 			)
-			if hasStarted and elapsedSeconds >= LIGHTS_DISPLAY_SECONDS then
+			if elapsedSeconds >= LIGHTS_DISPLAY_SECONDS then
 				isStartDisplayed = false
 				UIController.setStartVisible(false)
 			end
 		end
-
-		if run then
-			RaceMath.advance(run, elapsedSeconds)
-			CarRenderer.setDistance(car, RaceMath.getVisualDistance(run, elapsedSeconds))
-			UIController.setDistance(run.distance)
-			if hasStarted and not isFinished then
-				updateGear(run, now, elapsedSeconds)
-			end
+		if prediction then
+			updateRun(prediction, now, elapsedSeconds, frameSeconds)
 		end
 		UIController.setTimeLeft(
 			math.clamp(RaceConfig.DURATION_SECONDS - elapsedSeconds, 0, RaceConfig.DURATION_SECONDS)
 		)
-		CameraController.follow(car)
 
-		if not isFinished and now >= finishAt then
-			isFinished = true
-			InputController.setHandlers(nil, nil)
-			if hasStarted then
-				UIController.showMessage(Texts.RACE_FINISHED)
-			else
-				-- Il messaggio della partenza mancata resta: spiega gli 0 metri.
-				UIController.setStartVisible(false)
-				UIController.setTimeLeft(0)
-				frameConnection:Disconnect()
-			end
-		end
-		if elapsedSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS then
+		-- Dopo il risultato resta solo da finire la frenata.
+		local hasStopped = elapsedSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
+		if result and (hasStopped or not result.rarity) then
 			frameConnection:Disconnect()
 		end
 	end
 
-	UIController.setDistance(0)
-	UIController.showMessage(Texts.RACE_READY)
+	local function onClickResult(clickNumber: number, rarity: number?)
+		local startGreenAt = greenAt
+		if not prediction or not startGreenAt then
+			return
+		end
+		local elapsedSeconds = workspace:GetServerTimeNow() - startGreenAt
+		local hadStarted = prediction.run.hasStarted
+		RaceMath.advance(prediction.run, elapsedSeconds)
+		local shownDistance = RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
+		if clickNumber == 0 then
+			RacePrediction.confirmStart(prediction, rarity, elapsedSeconds)
+		else
+			RacePrediction.confirmClick(prediction, clickNumber, rarity, elapsedSeconds)
+		end
+		correction += shownDistance - RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
+		if prediction.run.hasStarted ~= hadStarted then
+			showStart(prediction.startResult)
+		end
+	end
+
+	local function onRaceResult(raceResult: Types.RacerResult)
+		result = raceResult
+		InputController.setHandlers(nil, nil)
+		local title = Texts.RACE_FINISHED
+		if prediction then
+			local startResult = prediction.startResult
+			if not raceResult.rarity then
+				title = if startResult.isBurned then Texts.BURNED_START else Texts.MISSED_START
+			end
+			RaceMath.advance(prediction.run, RaceConfig.DURATION_SECONDS)
+			if math.abs(prediction.run.distance - raceResult.distance) > 0.01 then
+				warn(
+					`Corsa {raceId}: metri diversi, client {prediction.run.distance}, server {raceResult.distance}`
+				)
+			end
+		end
+		UIController.showResult(title, raceResult.distance, raceResult.rarity)
+	end
+
+	UIController.showRace()
 	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
+
+	return {
+		id = raceId,
+		onRaceStart = function(startGreenAt: number)
+			greenAt = startGreenAt
+		end,
+		onClickResult = onClickResult,
+		onRaceResult = onRaceResult,
+		destroy = function()
+			InputController.setHandlers(nil, nil)
+			frameConnection:Disconnect()
+			car:Destroy()
+		end,
+	}
+end
+
+local function onRaceSetup(raceId: number, setups: { Types.RacerSetup })
+	if activeRace then
+		activeRace.destroy()
+		activeRace = nil
+	end
+	for _, setup in setups do
+		if setup.userId == Players.LocalPlayer.UserId then
+			activeRace = createRace(raceId, CarConfig.CARS[setup.carId])
+			Remotes.RaceReady:FireServer(raceId)
+		end
+	end
+end
+
+local function onRaceStart(raceId: number, greenAt: number)
+	if activeRace and activeRace.id == raceId then
+		activeRace.onRaceStart(greenAt)
+	end
+end
+
+-- L'istante del click serve per animare gli avversari, che arrivano con la fase 3.
+local function onClickResult(
+	raceId: number,
+	userId: number,
+	clickNumber: number,
+	_clickedAt: number,
+	rarity: number?
+)
+	if activeRace and activeRace.id == raceId and userId == Players.LocalPlayer.UserId then
+		activeRace.onClickResult(clickNumber, rarity)
+	end
+end
+
+local function onRaceResult(raceId: number, results: { Types.RacerResult })
+	if not activeRace or activeRace.id ~= raceId then
+		return
+	end
+	for _, result in results do
+		if result.userId == Players.LocalPlayer.UserId then
+			activeRace.onRaceResult(result)
+		end
+	end
+end
+
+local function requestRace()
+	Remotes.JoinQueue:FireServer("Solo")
 end
 
 function RaceController.start()
@@ -194,7 +337,12 @@ function RaceController.start()
 	GuiService.TouchControlsEnabled = false
 
 	MapStreamer.createRoad()
-	runRace(CarConfig.CARS[CarConfig.DEFAULT_CAR_ID])
+	Remotes.RaceSetup.OnClientEvent:Connect(onRaceSetup)
+	Remotes.RaceStart.OnClientEvent:Connect(onRaceStart)
+	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)
+	Remotes.RaceResult.OnClientEvent:Connect(onRaceResult)
+	UIController.setReplayHandler(requestRace)
+	requestRace()
 end
 
 return RaceController
