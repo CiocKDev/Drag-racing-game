@@ -63,4 +63,40 @@ function PlayerData.addRace(
 	data.coins += RewardConfig.getTotalCoins(reward)
 end
 
+function PlayerData.ownsCar(data: Types.PlayerData, carId: string): boolean
+	return table.find(data.ownedCars, carId) ~= nil
+end
+
+-- L'auto con cui si corre. Se quella salvata non esiste più, si torna alla prima.
+function PlayerData.getSelectedCar(data: Types.PlayerData): Types.CarData
+	return CarConfig.CARS[data.selectedCar] or CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
+end
+
+-- Compra un'auto e la sceglie subito. Controllo e pagamento stanno nella stessa funzione, senza
+-- attese in mezzo: una seconda richiesta rapida trova l'auto già comprata e non paga.
+function PlayerData.buyCar(data: Types.PlayerData, carId: string): Types.ShopResult
+	local car = CarConfig.CARS[carId]
+	if not car then
+		return "Unavailable"
+	elseif PlayerData.ownsCar(data, carId) then
+		return "AlreadyOwned"
+	elseif data.coins < car.price then
+		return "NotEnoughCoins"
+	end
+	data.coins -= car.price
+	table.insert(data.ownedCars, carId)
+	data.selectedCar = carId
+	return "Done"
+end
+
+function PlayerData.selectCar(data: Types.PlayerData, carId: string): Types.ShopResult
+	if not CarConfig.CARS[carId] then
+		return "Unavailable"
+	elseif not PlayerData.ownsCar(data, carId) then
+		return "NotOwned"
+	end
+	data.selectedCar = carId
+	return "Done"
+end
+
 return PlayerData

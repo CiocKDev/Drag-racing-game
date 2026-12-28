@@ -6,9 +6,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Types = require(ReplicatedStorage.Shared.Types)
 
-local ROOT_SIZE = Vector3.new(6, 2, 12)
-local ROOT_HEIGHT = 2
-local WHEEL_DIAMETER = 2.4
+local GLASS_COLOR = Color3.fromRGB(190, 215, 225)
+local WHEEL_COLOR = Color3.fromRGB(35, 35, 35)
+-- Quanto la carrozzeria a blocchi scende sotto il centro delle ruote.
+local WHEEL_ARCH_HEIGHT = 0.2
 local BURNED_SMOKE_SECONDS = 2
 
 local CarRenderer = {}
@@ -34,43 +35,84 @@ local function createPart(
 	return part
 end
 
--- Crea l'auto provvisoria a blocchi, con i nomi e il pivot descritti in AGENTS.md.
-function CarRenderer.create(carData: Types.CarData, lane: number): Model
-	local car = Instance.new("Model")
-	car.Name = carData.id
+local function createWheel(car: Model, name: string, position: Vector3, diameter: number)
+	local size = Vector3.new(1, diameter, diameter)
+	local wheel = createPart(car, name, size, position, WHEEL_COLOR)
+	-- Il cilindro di Roblox ha già l'asse su X, come una ruota.
+	wheel.Shape = Enum.PartType.Cylinder
+end
 
+-- L'auto provvisoria a blocchi, con i nomi e il pivot descritti in AGENTS.md.
+local function buildBlocks(carData: Types.CarData): Model
+	local blocks = carData.blocks
 	local bodyColor = Color3.fromHex(carData.colorHex)
-	local root = createPart(car, "Root", ROOT_SIZE, Vector3.new(0, ROOT_HEIGHT, 0), bodyColor)
+	local accentColor = Color3.fromHex(blocks.accentHex)
+	local wheelRadius = blocks.wheelDiameter / 2
+	local rootHeight = wheelRadius - WHEEL_ARCH_HEIGHT + blocks.height / 2
+	local roofHeight = rootHeight + blocks.height / 2
+
+	local car = Instance.new("Model")
+	local rootSize = Vector3.new(blocks.width, blocks.height, blocks.length)
+	local root = createPart(car, "Root", rootSize, Vector3.new(0, rootHeight, 0), bodyColor)
 	-- Pivot al centro, a livello dell'asfalto.
-	root.PivotOffset = CFrame.new(0, -ROOT_HEIGHT, 0)
+	root.PivotOffset = CFrame.new(0, -rootHeight, 0)
 	car.PrimaryPart = root
 
 	createPart(
 		car,
 		"Cabin",
-		Vector3.new(5, 1.8, 5.5),
-		Vector3.new(0, ROOT_HEIGHT + 1.9, 1),
-		Color3.fromRGB(190, 215, 225)
+		Vector3.new(blocks.width - 1, blocks.cabinHeight, blocks.cabinLength),
+		Vector3.new(0, roofHeight + blocks.cabinHeight / 2, blocks.cabinOffset),
+		GLASS_COLOR
 	)
-
-	local wheelPositions: { [string]: Vector3 } = {
-		WheelFL = Vector3.new(-3, WHEEL_DIAMETER / 2, -3.8),
-		WheelFR = Vector3.new(3, WHEEL_DIAMETER / 2, -3.8),
-		WheelRL = Vector3.new(-3, WHEEL_DIAMETER / 2, 3.8),
-		WheelRR = Vector3.new(3, WHEEL_DIAMETER / 2, 3.8),
-	}
-	for name, position in wheelPositions do
-		local wheel = createPart(
+	-- Striscia sul cofano, nel secondo colore dell'auto.
+	local hoodLength = blocks.length / 2 + blocks.cabinOffset - blocks.cabinLength / 2
+	createPart(
+		car,
+		"Stripe",
+		Vector3.new(blocks.width / 3, 0.1, hoodLength),
+		Vector3.new(0, roofHeight + 0.05, (hoodLength - blocks.length) / 2),
+		accentColor
+	)
+	if blocks.spoilerHeight > 0 then
+		local backZ = blocks.length / 2 - 0.8
+		local wingHeight = roofHeight + blocks.spoilerHeight
+		createPart(
 			car,
-			name,
-			Vector3.new(1, WHEEL_DIAMETER, WHEEL_DIAMETER),
-			position,
-			Color3.fromRGB(35, 35, 35)
+			"SpoilerWing",
+			Vector3.new(blocks.width, 0.3, 1.6),
+			Vector3.new(0, wingHeight, backZ),
+			accentColor
 		)
-		-- Il cilindro di Roblox ha già l'asse su X, come una ruota.
-		wheel.Shape = Enum.PartType.Cylinder
+		createPart(
+			car,
+			"SpoilerPost",
+			Vector3.new(blocks.width / 2, blocks.spoilerHeight, 0.4),
+			Vector3.new(0, roofHeight + blocks.spoilerHeight / 2, backZ),
+			bodyColor
+		)
 	end
 
+	local wheelX, wheelZ = blocks.width / 2, blocks.length * 0.32
+	createWheel(car, "WheelFL", Vector3.new(-wheelX, wheelRadius, -wheelZ), blocks.wheelDiameter)
+	createWheel(car, "WheelFR", Vector3.new(wheelX, wheelRadius, -wheelZ), blocks.wheelDiameter)
+	createWheel(car, "WheelRL", Vector3.new(-wheelX, wheelRadius, wheelZ), blocks.wheelDiameter)
+	createWheel(car, "WheelRR", Vector3.new(wheelX, wheelRadius, wheelZ), blocks.wheelDiameter)
+	return car
+end
+
+-- L'auto con il pivot all'origine, non ancora nel mondo: il suo modello, o i blocchi se non c'è.
+function CarRenderer.build(carData: Types.CarData): Model
+	local asset = ReplicatedStorage.Assets.Cars:FindFirstChild(carData.id)
+	local car = if asset and asset:IsA("Model") then asset:Clone() else buildBlocks(carData)
+	car.Name = carData.id
+	car:PivotTo(CFrame.identity)
+	return car
+end
+
+-- L'auto al via, nella sua corsia.
+function CarRenderer.create(carData: Types.CarData, lane: number): Model
+	local car = CarRenderer.build(carData)
 	car:PivotTo(CFrame.new(RaceMath.getLaneX(lane), 0, RaceMath.getRoadZ(0)))
 	car.Parent = workspace
 	return car
@@ -83,10 +125,14 @@ end
 
 -- Fumo dal cofano per la partenza bruciata.
 function CarRenderer.playBurnedStart(car: Model)
+	local root = car.PrimaryPart
+	if not root then
+		return
+	end
 	local hood = Instance.new("Attachment")
 	hood.Name = "HoodSmoke"
-	hood.Position = Vector3.new(0, ROOT_SIZE.Y / 2, -ROOT_SIZE.Z / 2 + 1.5)
-	hood.Parent = car.PrimaryPart
+	hood.Position = Vector3.new(0, root.Size.Y / 2, -root.Size.Z / 2 + 1.5)
+	hood.Parent = root
 
 	local smoke = Instance.new("ParticleEmitter")
 	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"

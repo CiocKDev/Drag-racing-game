@@ -5,9 +5,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
-local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local DataService = require(script.Parent.DataService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
+local MessageLimiter = require(script.Parent.MessageLimiter)
 local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
@@ -26,32 +26,14 @@ type Race = {
 	racer: Types.Racer?,
 }
 
-type MessageWindow = {
-	startedAt: number,
-	count: number,
-}
-
 -- Estratta solo quando arriva un click valido: nessun client può conoscerla prima.
 local random = Random.new()
 local races: { [Player]: Race } = {}
-local messageWindows: { [Player]: MessageWindow } = {}
 -- Solo in Studio: l'evento scelto con i tasti di prova per la prossima fortuna.
 local forcedEventIds: { [Player]: string } = {}
 local lastRaceId = 0
 
 local RaceService = {}
-
--- Chi manda troppi messaggi viene ignorato fino al secondo successivo.
-local function canSendMessage(player: Player): boolean
-	local now = os.clock()
-	local window = messageWindows[player]
-	if not window or now - window.startedAt >= 1 then
-		window = { startedAt = now, count = 0 }
-		messageWindows[player] = window
-	end
-	window.count += 1
-	return window.count <= RaceConfig.MAX_MESSAGES_PER_SECOND
-end
 
 local function getRace(player: Player, raceId: unknown): Race?
 	local race = races[player]
@@ -180,7 +162,7 @@ end
 
 -- Provvisorio: dal punto 2.4 le code, Solo compreso, passano a QueueService.
 local function onJoinQueue(player: Player, mode: unknown)
-	if not canSendMessage(player) or mode ~= "Solo" then
+	if not MessageLimiter.canSend(player) or mode ~= "Solo" then
 		return
 	end
 	-- Mentre si aspettano i dati può arrivare un'altra richiesta: le gare si controllano dopo.
@@ -195,7 +177,7 @@ local function onJoinQueue(player: Player, mode: unknown)
 	local race: Race = {
 		id = lastRaceId,
 		player = player,
-		car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID],
+		car = PlayerData.getSelectedCar(data),
 		state = "Preparing",
 		racer = nil,
 	}
@@ -213,7 +195,7 @@ local function onJoinQueue(player: Player, mode: unknown)
 end
 
 local function onRaceReady(player: Player, raceId: unknown)
-	local race = if canSendMessage(player) then getRace(player, raceId) else nil
+	local race = if MessageLimiter.canSend(player) then getRace(player, raceId) else nil
 	if race then
 		startLights(race)
 	end
@@ -227,7 +209,7 @@ local function onClickReceived(
 	clickedAt: unknown,
 	releasedAt: unknown
 )
-	local race = if canSendMessage(player) then getRace(player, raceId) else nil
+	local race = if MessageLimiter.canSend(player) then getRace(player, raceId) else nil
 	local racer = if race then race.racer else nil
 	if not race or not racer or type(clickNumber) ~= "number" or type(clickedAt) ~= "number" then
 		return
@@ -259,7 +241,11 @@ end
 
 -- Prova degli eventi, solo in Studio.
 local function onForceEvent(player: Player, eventId: unknown)
-	if canSendMessage(player) and type(eventId) == "string" and LuckConfig.getEvent(eventId) then
+	if
+		MessageLimiter.canSend(player)
+		and type(eventId) == "string"
+		and LuckConfig.getEvent(eventId)
+	then
 		forcedEventIds[player] = eventId
 		print(`Prova: il prossimo momento fortuna sarà {eventId}`)
 	end
@@ -271,7 +257,6 @@ local function onPlayerRemoving(player: Player)
 		race.state = "Finished"
 	end
 	races[player] = nil
-	messageWindows[player] = nil
 	forcedEventIds[player] = nil
 end
 

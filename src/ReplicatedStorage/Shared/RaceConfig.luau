@@ -100,6 +100,8 @@ local RaceConfig = {
 	ACCELERATION_SECONDS = 2.5, -- provvisorio
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
 	BRAKE_SECONDS = 2, -- provvisorio
+	-- Le auto più veloci frenano in meno tempo: oltre questi metri uscirebbero dalla strada.
+	MAX_BRAKE_DISTANCE = 500, -- provvisorio
 
 	-- Corsie affiancate. Dispari, così in Solo si corre in quella centrale.
 	LANE_COUNT = 5, -- provvisorio

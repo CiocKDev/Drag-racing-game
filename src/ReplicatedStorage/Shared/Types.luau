@@ -6,8 +6,27 @@ export type RarityTier = {
 	colorHex: string,
 }
 
+-- L'auto provvisoria fatta di blocchi: misure in studs.
+export type CarBlocks = {
+	accentHex: string,
+	width: number,
+	height: number,
+	length: number,
+	cabinHeight: number,
+	cabinLength: number,
+	-- Quanto l'abitacolo sta più indietro del centro.
+	cabinOffset: number,
+	wheelDiameter: number,
+	-- 0 per non avere l'alettone.
+	spoilerHeight: number,
+}
+
 export type CarData = {
 	id: string,
+	-- Monete; 0 per l'auto iniziale.
+	price: number,
+	-- La fascia, da 1 (Inizio) a 4 (Leggendaria): decide quali eventi rari possono capitare.
+	tier: number,
 	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL.
 	potential: number,
 	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Per chi è in ritardo si
@@ -16,6 +35,7 @@ export type CarData = {
 	gearSeconds: { number },
 	-- Colore del modello provvisorio a blocchi, in esadecimale: i Config non usano tipi di Roblox.
 	colorHex: string,
+	blocks: CarBlocks,
 }
 
 export type ZoneData = {
@@ -32,6 +52,8 @@ export type LuckEvent = {
 	minRarity: number,
 	-- Quota di cambi azzeccati (nella zona verde) che serve, da 0 a 1: con meno è impossibile.
 	minHitShare: number,
+	-- Fascia minima dell'auto: con le altre l'evento non può capitare.
+	minCarTier: number,
 	-- Quante volte la distanza normale.
 	distanceFactor: number,
 	-- Per quanto gira il numero dopo l'ultimo cambio, prima dell'accelerazione. Più lungo del ritardo
@@ -54,6 +76,8 @@ export type LuckResult = {
 export type LuckBoost = {
 	startSeconds: number,
 	finishSeconds: number,
+	-- Durata della frenata dopo lo scadere.
+	brakeSeconds: number,
 	-- Metri aggiunti alla corsa normale tra startSeconds e finishSeconds.
 	bonusDistance: number,
 }
@@ -167,6 +191,9 @@ export type RaceReward = {
 	-- In più per il nuovo record in Solo; 0 se non c'è stato.
 	recordCoins: number,
 }
+
+-- Risposta dei remote BuyCar e SelectCar.
+export type ShopResult = "Done" | "AlreadyOwned" | "NotEnoughCoins" | "NotOwned" | "Unavailable"
 
 -- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.
 export type PlayerData = {

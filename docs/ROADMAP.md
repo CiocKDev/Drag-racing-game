@@ -84,7 +84,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 3 (Solo), 5.5, 9, 11.2 (record superato), 12 · **File:** `RaceService`, `DataService`, `MapStreamer`, `VFXController`, `UIController`
 - **Dopo:** 2.1
 
-### [ ] 2.3 Il garage
+### [x] 2.3 Il garage
 - **Vedrai:** apri GARAGE, vedi le 12 auto, compri la seconda dopo poche corse e senti subito che va più lontano.
 - **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; schermata con anteprima, statistiche, compra e seleziona.
 - **Finito quando:** prezzo e possesso sono verificati dal server; due richieste rapide non fanno pagare due volte; ogni auto supera la precedente a parità di click; aggiungere un'auto di prova richiede solo configurazione e modello.

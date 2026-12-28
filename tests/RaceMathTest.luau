@@ -1,6 +1,7 @@
 -- Controlla partenza, cambi marcia, distanza e semaforo.
 
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
+local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
 local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
@@ -15,7 +16,8 @@ local function startWithRarity(rarity: number)
 end
 
 -- Auto senza cambi: la rarità resta quella della partenza.
-local gearlessCar = { id = "Gearless", potential = car.potential, gearSeconds = {}, colorHex = "" }
+local gearlessCar =
+	{ id = "Gearless", potential = car.potential, tier = 4, gearSeconds = {}, colorHex = "" }
 
 -- Corsa intera con lo stesso errore a ogni cambio, positivo se in ritardo.
 local function runWithShifts(shiftCar, startResult, errorSeconds: number, getLuck: () -> number)
@@ -467,6 +469,7 @@ return {
 			local testCar = {
 				id = "Test",
 				potential = 600,
+				tier = 4,
 				gearSeconds = gearSeconds,
 				colorHex = "",
 			}
@@ -507,14 +510,16 @@ return {
 		assert(previousDistance == RaceMath.getVisualDistance(run, stopSeconds))
 		assert(previousDistance < ZoneConfig.ROAD_LENGTH, "la strada è troppo corta")
 		-- Caso peggiore: tutta la fortuna all'ultimo cambio, con poco tempo per accelerare.
-		local count = 0
-		run = runWithShifts(car, startWithRarity(2), 0.03, function()
-			count += 1
-			return if count == #car.gearSeconds then 1 - 2 ^ -53 else 0
-		end)
-		assert(run.rarity == RaceConfig.MAX_CLICK_RARITY)
-		local lastDistance = RaceMath.getVisualDistance(run, stopSeconds)
-		assert(lastDistance < ZoneConfig.ROAD_LENGTH, `la strada è troppo corta: {lastDistance}`)
+		for _, data in CarConfig.CAR_LIST do
+			local count = 0
+			run = runWithShifts(data, startWithRarity(2), 0.03, function()
+				count += 1
+				return if count == #data.gearSeconds then 1 - 2 ^ -53 else 0
+			end)
+			assert(run.rarity == LuckConfig.getMaxRarity(1, data.tier))
+			local lastDistance = RaceMath.getVisualDistance(run, stopSeconds)
+			assert(lastDistance < ZoneConfig.ROAD_LENGTH, `{data.id}: arriva a {lastDistance}`)
+		end
 	end,
 
 	["le luci gialle si accendono a ritmo costante"] = function()

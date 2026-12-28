@@ -18,12 +18,8 @@ local WORLD_END = LuckConfig.WORLD_END
 local ROAD_LENGTH = ZoneConfig.ROAD_LENGTH
 
 local firstCar = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
-local strongCar = {
-	id = "Strong",
-	potential = firstCar.potential * 3,
-	gearSeconds = firstCar.gearSeconds,
-	colorHex = "",
-}
+-- La più forte: è l'unica fascia con tutti gli eventi.
+local bestCar = CarConfig.CAR_LIST[#CarConfig.CAR_LIST]
 
 -- Errore tipico, in secondi, a ogni comando.
 local SKILLS = {
@@ -157,12 +153,12 @@ return {
 			end
 			print(`  {label}: {table.concat(row, ", ")} ({counts.total} corse)`)
 		end
-		print("Frequenza degli eventi per giocatore")
+		print(`Frequenza degli eventi per giocatore, con {bestCar.id}`)
 		local previousShare = 0
 		for _, skill in SKILLS do
 			local counts = { total = 0 }
 			for _ = 1, RACES_PER_SKILL do
-				local racer = playRace(firstCar, skill.errorSeconds)
+				local racer = playRace(bestCar, skill.errorSeconds)
 				local luckResult = RaceRules.decideLuck(racer, math.random(), math.random())
 				if luckResult then
 					local hits = racer.run.hitCount
@@ -225,11 +221,11 @@ return {
 
 	["ogni cambio sbagliato abbassa il tetto della rarità"] = function()
 		local previousRarity = 0
-		for hits = 0, #firstCar.gearSeconds do
+		for hits = 0, #bestCar.gearSeconds do
 			local rarity =
-				finishShifts(firstCar, RaceConfig.MAX_CLICK_RARITY, false, hits).run.rarity
+				finishShifts(bestCar, RaceConfig.MAX_CLICK_RARITY, false, hits).run.rarity
 			-- Sotto la quota minima il tetto è uno solo.
-			local isBadRun = hits / #firstCar.gearSeconds < LuckConfig.BAD_RUN_HIT_SHARE
+			local isBadRun = hits / #bestCar.gearSeconds < LuckConfig.BAD_RUN_HIT_SHARE
 			assert(rarity > previousRarity or (isBadRun and hits > 0))
 			previousRarity = rarity
 		end
@@ -263,7 +259,7 @@ return {
 	end,
 
 	["ogni evento porta almeno alla distanza normale e più è raro più va lontano"] = function()
-		for _, car in { firstCar, strongCar } do
+		for _, car in CarConfig.CAR_LIST do
 			for _, isEarly in { true, false } do
 				local previousDistance = 0
 				for exponent = 1, 48 do
@@ -280,13 +276,29 @@ return {
 	end,
 
 	["gli eventi rari vanno più lontano con auto migliori"] = function()
-		for level = 1, 5 do
-			local event = LuckConfig.EVENTS[level + 1]
-			local function getDistance(car): number
-				local racer = finishShifts(car, event.minRarity, false)
-				return RaceRules.decideLuck(racer, 0.5, 0.5).distance
+		for _, event in LuckConfig.EVENTS do
+			local previousDistance = 0
+			for _, car in CarConfig.CAR_LIST do
+				if car.tier >= event.minCarTier then
+					local luckResult =
+						RaceRules.decideLuck(finishShifts(car, event.minRarity, false), 0.5, 0.5)
+					assert(luckResult.eventId == event.id, `{car.id} non riceve {event.id}`)
+					assert(luckResult.distance > previousDistance, `{event.id}: {car.id}`)
+					previousDistance = luckResult.distance
+				end
 			end
-			assert(getDistance(strongCar) > getDistance(firstCar) * 1.5, event.id)
+			assert(previousDistance > 0, `nessuna auto può avere {event.id}`)
+		end
+	end,
+
+	["gli eventi riservati non capitano alle auto di fascia più bassa"] = function()
+		for _, car in CarConfig.CAR_LIST do
+			local best = finishShifts(car, RaceConfig.MAX_CLICK_RARITY, false)
+			local event = LuckConfig.getEvent(RaceRules.decideLuck(best, 0.5, 0.5).eventId)
+			assert(event.minCarTier == car.tier, `{car.id}: {event.id}`)
+			-- FINE DEL MONDO invece è di tutti.
+			local lucky = finishShifts(car, RaceConfig.MIN_RARITY, false)
+			assert(RaceRules.decideLuck(lucky, 0, 0.5).eventId == WORLD_END.id, car.id)
 		end
 	end,
 
@@ -305,11 +317,11 @@ return {
 			return RaceRules.decideLuck(finishShifts(car, 50, false), 0, arrivalValue).distance
 		end
 		assert(getDistance(firstCar, 0.2) < getDistance(firstCar, 0.8))
-		assert(getDistance(firstCar, 0.5) == getDistance(strongCar, 0.5))
+		assert(getDistance(firstCar, 0.5) == getDistance(bestCar, 0.5))
 	end,
 
 	["l'accelerazione è fluida, non torna indietro e finisce ai metri esatti"] = function()
-		for _, car in { firstCar, strongCar } do
+		for _, car in { firstCar, bestCar } do
 			for _, event in getAllEvents() do
 				for _, isEarly in { true, false } do
 					local racer =
@@ -326,6 +338,7 @@ return {
 					local previousDistance =
 						RaceMath.getVisualDistance(replay, replay.stepCount / 60)
 					local previousSpeed = nil
+					local topSpeed = 0
 					for frame = replay.stepCount + 1, math.ceil(stopSeconds * 60) do
 						RaceMath.advance(replay, frame / 60)
 						local distance = RaceMath.getVisualDistance(replay, frame / 60)
@@ -337,10 +350,12 @@ return {
 						end
 						if previousSpeed then
 							-- Uno strappo sarebbe un salto di velocità in un solo fotogramma.
-							local limit = 40 + luckResult.distance / 50
+							-- Anche la frenata più brusca dura almeno dieci fotogrammi.
+							local limit = math.max(40 + luckResult.distance / 50, topSpeed / 10)
 							assert(math.abs(speed - previousSpeed) < limit, `{label}: strappo`)
 						end
 						previousDistance, previousSpeed = distance, speed
+						topSpeed = math.max(topSpeed, speed)
 					end
 					assert(previousDistance < ROAD_LENGTH, `{label}: esce dalla strada`)
 					local official = RaceMath.getVisualDistance(run, RaceMath.getFinishSeconds(run))

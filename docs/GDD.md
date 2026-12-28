@@ -152,8 +152,8 @@ Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostr
 
 - **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
 - **[R]** FINE DEL MONDO chiede tutti i cambi azzeccati ma ignora l'auto: anche con la prima si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
-- **[R]** Alcuni eventi possono capitare solo con alcune auto. Quali, si decide con le auto più potenti (punto 2.3 della ROADMAP).
-- **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale.
+- **[R]** Alcuni eventi possono capitare solo da una certa fascia di auto (sezione 8) in su: MEGA NITRO dalla Media, RAZZO IMPAZZITO dalla Alta, PORTALE COSMICO solo con le Leggendarie. Gli altri, FINE DEL MONDO compreso, capitano con tutte. Con le altre auto la rarità si ferma appena sotto l'evento che non possono avere.
+- **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale. Nella seconda metà della strada gli eventi rendono sempre meno: ci si avvicina alla fine senza raggiungerla, ma un'auto migliore va comunque più lontano.
 - **[P]** Fortuna e scintilla hanno le stesse probabilità con ogni auto e modalità, tranne gli eventi riservati ad alcune auto. A parità di fortuna conta la precisione: alza la rarità e apre gli eventi più potenti.
 - **[P]** Un evento non peggiora mai il risultato.
 - **[R]** Chi non parte (sezione 4.1) non ha una rarità e non riceve eventi.
@@ -252,6 +252,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 - Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova.
 - Un'auto migliore porta più lontano anche con gli eventi rari, tranne FINE DEL MONDO.
 - Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
+- **[P]** Comprare un'auto la sceglie anche. Il garage si apre dalla schermata del risultato (dal punto 2.4 anche dalla lobby).
 - Il conducente è l'avatar del giocatore, visibile nell'auto.
 
 **Idee, dalla più debole alla più forte (elenco aperto):**

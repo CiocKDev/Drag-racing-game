@@ -1,0 +1,63 @@
+--!strict
+-- Scritte e pulsanti con lo stile del gioco, usati da tutte le schermate.
+
+local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
+
+local UIElements = {}
+
+-- La posizione è il centro in alto della scritta.
+function UIElements.createLabel(
+	parent: Instance,
+	name: string,
+	position: UDim2,
+	size: UDim2
+): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.AnchorPoint = Vector2.new(0.5, 0)
+	label.Position = position
+	label.Size = size
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = TEXT_COLOR
+	label.Text = ""
+	label.Parent = parent
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Parent = label
+	return label
+end
+
+function UIElements.addCorner(parent: Instance, scale: number)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(scale, 0)
+	corner.Parent = parent
+end
+
+-- La posizione è il centro in alto del pulsante.
+function UIElements.createButton(
+	parent: Instance,
+	name: string,
+	position: UDim2,
+	size: UDim2,
+	color: Color3,
+	text: string
+): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.AnchorPoint = Vector2.new(0.5, 0)
+	button.Position = position
+	button.Size = size
+	button.BackgroundColor3 = color
+	button.Font = Enum.Font.FredokaOne
+	button.TextScaled = true
+	button.TextColor3 = TEXT_COLOR
+	button.Text = text
+	button.Parent = parent
+	UIElements.addCorner(button, 0.25)
+	return button
+end
+
+return UIElements

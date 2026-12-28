@@ -1,7 +1,7 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
 -- tempo rimasto.
--- A fine corsa, schermata del risultato con RIGIOCA. In alto a sinistra, sempre, le monete.
+-- A fine corsa, schermata del risultato con RIGIOCA e GARAGE. In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -15,9 +15,11 @@ local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
+local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local Remotes = ReplicatedStorage.Remotes
+local createLabel = UIElements.createLabel
 
 local LIGHT_OFF_COLOR = Color3.fromRGB(55, 55, 55)
 local YELLOW_COLOR = Color3.fromRGB(255, 200, 0)
@@ -33,6 +35,7 @@ local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
+local GARAGE_COLOR = Color3.fromRGB(70, 110, 230)
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
 local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
 
@@ -70,6 +73,10 @@ local shownCoins: number? = nil
 local coinsConnection: RBXScriptConnection? = nil
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
+local garageHandler: (() -> ())? = nil
+-- Gli ultimi dati arrivati dal server; nil finché non arrivano.
+local playerData: Types.PlayerData? = nil
+local dataHandler: ((data: Types.PlayerData) -> ())? = nil
 
 local messageScale: UIScale
 local rarityScale: UIScale
@@ -95,25 +102,6 @@ local function getRarityColor(rarity: number): Color3
 		end
 	end
 	return color
-end
-
-local function createLabel(parent: Instance, name: string, position: UDim2, size: UDim2): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = position
-	label.Size = size
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = TEXT_COLOR
-	label.Text = ""
-	label.Parent = parent
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Parent = label
-	return label
 end
 
 local function createScale(label: TextLabel): UIScale
@@ -324,10 +312,16 @@ end
 
 local function onReplayActivated()
 	-- Nasconderla subito evita di chiedere due corse con un doppio click.
-	resultView.Visible = false
-	GuiService.SelectedObject = nil
+	UIController.setResultVisible(false)
 	if replayHandler then
 		replayHandler()
+	end
+end
+
+local function onGarageActivated()
+	if garageHandler then
+		UIController.setResultVisible(false)
+		garageHandler()
 	end
 end
 
@@ -347,22 +341,24 @@ local function createResultView(parent: Instance)
 	resultDetailLabel =
 		createLabel(resultView, "Detail", UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.8, 0.05))
 
-	replayButton = Instance.new("TextButton")
-	replayButton.Name = "Replay"
-	replayButton.AnchorPoint = Vector2.new(0.5, 0)
-	replayButton.Position = UDim2.fromScale(0.5, 0.73)
-	replayButton.Size = UDim2.fromScale(0.36, 0.17)
-	replayButton.BackgroundColor3 = REPLAY_COLOR
-	replayButton.Font = Enum.Font.FredokaOne
-	replayButton.TextScaled = true
-	replayButton.TextColor3 = TEXT_COLOR
-	replayButton.Text = Texts.REPLAY
-	replayButton.Parent = resultView
+	replayButton = UIElements.createButton(
+		resultView,
+		"Replay",
+		UDim2.fromScale(0.5, 0.73),
+		UDim2.fromScale(0.36, 0.17),
+		REPLAY_COLOR,
+		Texts.REPLAY
+	)
 	replayButton.Activated:Connect(onReplayActivated)
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.25, 0)
-	corner.Parent = replayButton
+	local garageButton = UIElements.createButton(
+		resultView,
+		"Garage",
+		UDim2.fromScale(0.18, 0.755),
+		UDim2.fromScale(0.2, 0.12),
+		GARAGE_COLOR,
+		Texts.GARAGE
+	)
+	garageButton.Activated:Connect(onGarageActivated)
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -529,8 +525,12 @@ local function showCoins(coins: number)
 	coinsLabel.Text = Texts.formatCoins(coins)
 end
 
--- Al primo arrivo le monete compaiono e basta, poi salgono contando.
+-- Al primo arrivo le monete compaiono e basta, poi cambiano contando.
 local function onDataUpdate(data: Types.PlayerData)
+	playerData = data
+	if dataHandler then
+		dataHandler(data)
+	end
 	if coinsConnection then
 		coinsConnection:Disconnect()
 		coinsConnection = nil
@@ -573,15 +573,40 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 		then `+{Texts.formatCoins(RewardConfig.getTotalCoins(reward))}`
 		else ""
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
-	resultView.Visible = true
-	-- Con il controller un pulsante si preme solo se è selezionato.
+	UIController.setResultVisible(true)
+end
+
+-- Con il controller un pulsante si preme solo se è selezionato: all'apertura di una schermata.
+function UIController.selectForGamepad(button: GuiButton)
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
-		GuiService.SelectedObject = replayButton
+		GuiService.SelectedObject = button
+	end
+end
+
+-- Nasconde o rimostra l'ultimo risultato, senza cambiarlo.
+function UIController.setResultVisible(isVisible: boolean)
+	resultView.Visible = isVisible
+	if isVisible then
+		UIController.selectForGamepad(replayButton)
+	else
+		GuiService.SelectedObject = nil
 	end
 end
 
 function UIController.setReplayHandler(onReplay: () -> ())
 	replayHandler = onReplay
+end
+
+function UIController.setGarageHandler(onGarage: () -> ())
+	garageHandler = onGarage
+end
+
+-- Riceve i dati del giocatore ogni volta che cambiano, e subito quelli già arrivati.
+function UIController.setDataHandler(onData: (data: Types.PlayerData) -> ())
+	dataHandler = onData
+	if playerData then
+		onData(playerData)
+	end
 end
 
 function UIController.init()
