@@ -57,7 +57,7 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 - **GDD:** 4.3, 5.1–5.4, 13.1 (punto 6) · **File:** `Shared/LuckConfig`, `RaceMath`, `RaceService`, `RaceController`, `UIController`, `tests/LuckTest`
 - **Dopo:** 1.4
 
-### [ ] 1.6 Il click soddisfa
+### [x] 1.6 Il click soddisfa
 - **Vedrai:** ogni click ha un colpo visivo e sonoro. Il gioco, anche grigio, fa venire voglia di rifare una corsa.
 - **Da fare:** rarità che rimbalza e conta veloce fino al nuovo valore, piccolo scossone, suono del click con nota che sale con la rarità, motore semplice legato ai giri. Regolare finestre dei click, durata delle marce e della corsa.
 - **Finito quando:** è stato provato su PC e telefono emulato; l'autore ha fatto almeno venti corse e conferma che è divertente. Se non lo è, si resta qui.
