@@ -1,4 +1,4 @@
--- Controlla numero che conta, rimbalzo, note e tono del motore.
+-- Controlla numero che conta, rimbalzo, tono dei click e del motore.
 
 local FeedbackConfig = require("../src/ReplicatedStorage/Shared/FeedbackConfig")
 local FeedbackMath = require("../src/ReplicatedStorage/Shared/FeedbackMath")
@@ -40,27 +40,25 @@ return {
 		assert(FeedbackMath.getBounceScale(0, true) < 1, "se scende si restringe")
 	end,
 
-	["la nota sale con la rarità"] = function()
+	["il click sale di poco con la rarità, senza diventare acuto"] = function()
 		local previous = 0
 		local rarity = RaceConfig.MIN_RARITY
 		while rarity <= HIGHEST_RARITY do
-			local pitch = FeedbackMath.getNotePitch(rarity)
-			assert(pitch > previous, `la nota non sale a {rarity}`)
+			local pitch = FeedbackMath.getClickPitch(rarity)
+			assert(pitch > previous, `il tono non sale a {rarity}`)
 			previous = pitch
 			rarity *= 3
 		end
-		assert(previous <= FeedbackConfig.MAX_NOTE_PITCH)
+		assert(previous <= FeedbackConfig.MAX_CLICK_PITCH and previous < 1.5)
 	end,
 
-	["la prima nota dice se la rarità sale o scende"] = function()
-		assert(FeedbackMath.getLeadPitch(100, 110) < FeedbackMath.getNotePitch(110))
-		assert(FeedbackMath.getLeadPitch(110, 100) > FeedbackMath.getNotePitch(100))
-	end,
-
-	["il motore sale con i giri"] = function()
-		assert(FeedbackMath.getEnginePitch(0) == FeedbackConfig.MIN_ENGINE_PITCH)
-		assert(FeedbackMath.getEnginePitch(0.5) > FeedbackMath.getEnginePitch(0.2))
-		assert(math.abs(FeedbackMath.getEnginePitch(1) - FeedbackConfig.MAX_ENGINE_PITCH) < 1e-9)
+	["il motore sale mentre si carica e in corsa resta più basso"] = function()
+		local idleVolume, idlePitch = FeedbackMath.getChargeEngine(0)
+		local halfVolume, halfPitch = FeedbackMath.getChargeEngine(0.5)
+		local fullVolume, fullPitch = FeedbackMath.getChargeEngine(1)
+		assert(idleVolume < halfVolume and halfVolume < fullVolume)
+		assert(idlePitch < halfPitch and halfPitch < fullPitch)
+		assert(FeedbackConfig.CRUISE_ENGINE_VOLUME < halfVolume)
 	end,
 
 	["lo scossone si spegne"] = function()

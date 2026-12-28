@@ -5,8 +5,6 @@ local FeedbackConfig = require("./FeedbackConfig")
 local LuckConfig = require("./LuckConfig")
 local RaceConfig = require("./RaceConfig")
 
-local SEMITONES_PER_OCTAVE = 12
-
 local FeedbackMath = {}
 
 -- Il numero da mostrare countSeconds dopo il cambio: parte veloce e rallenta sul valore nuovo.
@@ -36,26 +34,22 @@ function FeedbackMath.getShakeStrength(shakeSeconds: number): number
 	return (1 - math.clamp(shakeSeconds / FeedbackConfig.SHAKE_SECONDS, 0, 1)) ^ 2
 end
 
--- Altezza della nota di una rarità. Ogni volta che la rarità si moltiplica per 10 sale dello stesso
--- intervallo.
-function FeedbackMath.getNotePitch(rarity: number): number
+-- Tono del click: sale di poco con la rarità, dello stesso intervallo ogni volta che si decuplica.
+function FeedbackMath.getClickPitch(rarity: number): number
 	local minRarity = RaceConfig.MIN_RARITY
 	local progress = math.log(rarity / minRarity)
 		/ math.log(LuckConfig.WORLD_END.minRarity / minRarity)
-	local lowest = FeedbackConfig.MIN_NOTE_PITCH
-	return lowest * (FeedbackConfig.MAX_NOTE_PITCH / lowest) ^ math.clamp(progress, 0, 1)
+	local lowest = FeedbackConfig.MIN_CLICK_PITCH
+	return lowest * (FeedbackConfig.MAX_CLICK_PITCH / lowest) ^ math.clamp(progress, 0, 1)
 end
 
--- Altezza della nota che precede quella nuova: più bassa se la rarità sale, più alta se scende.
-function FeedbackMath.getLeadPitch(fromRarity: number, toRarity: number): number
-	local semitones = FeedbackConfig.NOTE_LEAD_SEMITONES * (if toRarity < fromRarity then 1 else -1)
-	return FeedbackMath.getNotePitch(toRarity) * 2 ^ (semitones / SEMITONES_PER_OCTAVE)
-end
-
--- Tono del motore; revs va da 0 a 1 come nel contagiri.
-function FeedbackMath.getEnginePitch(revs: number): number
-	local lowest = FeedbackConfig.MIN_ENGINE_PITCH
-	return lowest + (FeedbackConfig.MAX_ENGINE_PITCH - lowest) * math.clamp(revs, 0, 1)
+-- Volume e tono del motore mentre si tiene premuto; charge va da 0 a 1, dove si brucia.
+function FeedbackMath.getChargeEngine(charge: number): (number, number)
+	local amount = math.clamp(charge, 0, 1)
+	local volume = FeedbackConfig.IDLE_ENGINE_VOLUME
+	local pitch = FeedbackConfig.IDLE_ENGINE_PITCH
+	return volume + (FeedbackConfig.CHARGED_ENGINE_VOLUME - volume) * amount,
+		pitch + (FeedbackConfig.CHARGED_ENGINE_PITCH - pitch) * amount
 end
 
 return FeedbackMath

@@ -214,7 +214,7 @@ local function createRevGauge(parent: Instance)
 	center.ZIndex = 2
 	center.AnchorPoint = Vector2.new(0.5, 0)
 	center.Position = UDim2.fromScale(0.5, 0)
-	center.Size = UDim2.fromScale(0.2, 1)
+	center.Size = UDim2.fromScale(RaceConfig.PERFECT_ZONE_SHARE, 1)
 	center.BackgroundColor3 = CHARGE_IDEAL_COLOR
 	center.BorderSizePixel = 0
 	center.Parent = greenZone

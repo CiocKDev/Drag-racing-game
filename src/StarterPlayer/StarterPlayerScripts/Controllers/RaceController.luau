@@ -72,8 +72,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	local shownZoneStart: number? = nil
 	-- Marcia a cui si riferisce la rarità sullo schermo; 0 se non è ancora comparsa.
 	local shownRarityGear = 0
-	-- L'ultima rarità ufficiale mostrata; nil prima della partenza.
-	local shownRarity: number? = nil
+	-- Com'è riuscita la partenza: si sente solo quando l'auto parte davvero.
+	local startQuality: Types.ClickQuality = "Miss"
 	-- Quando togliere la rarità dal centro; nil se non c'è.
 	local hideRarityAt: number? = nil
 	-- Rarità da cui è partito il numero che gira; nil se non sta girando.
@@ -91,9 +91,9 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			local clickNumber = RacePrediction.click(prediction, inputAt - greenAt)
 			if clickNumber then
 				-- Il colpo è immediato: la rarità arriva dopo, con la risposta del server.
-				local isHit = prediction.run.isLastShiftHit
-				SoundController.playShift(isHit)
-				VFXController.playShift(isHit)
+				local quality = prediction.run.lastShiftQuality
+				SoundController.playShift(quality, prediction.run.rarity)
+				VFXController.playShift(quality)
 				UIController.playShift()
 				Remotes.Click:FireServer(raceId, clickNumber, inputAt)
 			end
@@ -104,7 +104,10 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		InputController.setHandlers(if startResult.hasStarted then onShiftPressed else nil, nil)
 		UIController.showStartResult(startResult)
 		if startResult.hasStarted then
-			SoundController.startEngine()
+			SoundController.playLaunch(startQuality)
+			VFXController.playShift(startQuality)
+		elseif startResult.isBurned then
+			SoundController.playBurned()
 		else
 			SoundController.stopEngine()
 		end
@@ -122,6 +125,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	-- Manda la partenza al server e intanto la anima. La fortuna la mette il server: qui è 0.
 	local function submitStart(startGreenAt: number, startPressedAt: number, releasedAt: number?)
 		Remotes.Click:FireServer(raceId, 0, startPressedAt, releasedAt)
+		startQuality = RaceMath.getStartQuality(startGreenAt - startPressedAt)
 		startRun((RaceRules.judgeHold(startGreenAt, startPressedAt, releasedAt, 0)))
 	end
 
@@ -155,7 +159,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			local chargeStartAt = getChargeStartAt(startGreenAt, pressedAt)
 			local holdSeconds = math.min(now, startGreenAt) - chargeStartAt
 			UIController.setCharge(holdSeconds)
-			SoundController.setEngineRevs(holdSeconds / RaceConfig.BURN_HOLD_SECONDS)
+			SoundController.setCharge(holdSeconds / RaceConfig.BURN_HOLD_SECONDS)
 			if now >= startGreenAt or RaceMath.isEngineBurned(holdSeconds) then
 				submitStart(startGreenAt, chargeStartAt, nil)
 			end
@@ -175,7 +179,6 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			if not isLuckShown then
 				isLuckShown = true
 				UIController.showLuck(luckResult)
-				SoundController.playRarity(luckResult.rarity, shownRarity)
 			end
 			return
 		end
@@ -212,9 +215,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			shownZoneStart = zoneStart
 			UIController.setGear(shownGear, zoneStart, zoneEnd)
 		end
-		local revs = RaceMath.getRevs(run, elapsed)
-		UIController.setRevs(revs)
-		SoundController.setEngineRevs(revs)
+		UIController.setRevs(RaceMath.getRevs(run, elapsed))
 		if not RaceMath.canShift(run) then
 			updateLuck(currentPrediction, now, elapsed)
 			return
@@ -226,8 +227,6 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		if run.gear ~= shownRarityGear and RacePrediction.isConfirmed(currentPrediction) then
 			shownRarityGear = run.gear
 			UIController.showRarity(run.rarity)
-			SoundController.playRarity(run.rarity, shownRarity)
-			shownRarity = run.rarity
 			hideRarityAt = now + RARITY_DISPLAY_SECONDS
 		elseif hideRarityAt and now >= hideRarityAt then
 			hideRarityAt = nil

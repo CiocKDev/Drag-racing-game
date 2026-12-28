@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
+local Types = require(ReplicatedStorage.Shared.Types)
 
 local shakeSeconds = math.huge
 local shakeDegrees = 0
@@ -17,14 +18,11 @@ local function getRandomAngle(maxDegrees: number): number
 	return math.rad(maxDegrees * (2 * math.random() - 1))
 end
 
-function VFXController.playShift(isHit: boolean)
+function VFXController.playShift(quality: Types.ClickQuality)
 	shakeSeconds = 0
-	shakeDegrees = if isHit
-		then FeedbackConfig.HIT_SHAKE_DEGREES
-		else FeedbackConfig.MISS_SHAKE_DEGREES
-	zoomDegrees = if isHit
-		then FeedbackConfig.HIT_ZOOM_DEGREES
-		else FeedbackConfig.MISS_ZOOM_DEGREES
+	local kick = FeedbackConfig.SHIFT_KICKS[quality]
+	shakeDegrees = kick.shakeDegrees
+	zoomDegrees = kick.zoomDegrees
 end
 
 -- Va chiamata a ogni fotogramma dopo CameraController, che rimette la telecamera al suo posto.

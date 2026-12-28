@@ -48,7 +48,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 ## Interfaccia, telecamera e suono
 
-- (2026-12-28) **Audio liberi in ogni esperienza: quelli dell'account ufficiale Roblox.** Si cercano senza Studio con `https://apis.roblox.com/toolbox-service/v1/marketplace/3?creatorType=1&creatorTargetId=1&keyword=...` (nomi e durate da `/v1/items/details?assetIds=...`). Non c'è un vero motore d'auto: per ora si usa "UFO Idle". File: src/ReplicatedStorage/Shared/FeedbackConfig.luau
+- (2026-12-28) **Audio liberi in ogni esperienza: quelli dell'account ufficiale Roblox.** Si cercano senza Studio con `https://apis.roblox.com/toolbox-service/v1/marketplace/3?creatorType=1&creatorTargetId=1&keyword=...` (nomi e durate da `/v1/items/details?assetIds=...`). Motori d'auto: gruppo "Roblox Resources" (3529469). Per scegliere senza ascoltare: `AudioPlayer` + `Wire` + `AudioAnalyzer` in un place di prova danno volume e quota di acuti; quelli acuti o puri (ping) stancano l'autore. File: src/ReplicatedStorage/Shared/FeedbackConfig.luau
 - (2026-12-28) **La telecamera va mossa dopo l'auto, nello stesso fotogramma.** In FINE DEL MONDO l'auto fa decine di metri a fotogramma: con la telecamera aggiornata prima, l'auto spariva in lontananza. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 
 ## Salvataggi

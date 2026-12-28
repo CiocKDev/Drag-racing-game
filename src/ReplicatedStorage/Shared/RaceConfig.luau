@@ -28,6 +28,9 @@ local RaceConfig = {
 	BURN_HOLD_SECONDS = 1.6, -- provvisorio
 	-- Oltre questo errore rispetto all'ideale la precisione non aiuta più: resta solo la fortuna.
 	HOLD_RANGE_SECONDS = 0.4, -- provvisorio
+	-- Errore massimo di una partenza buona e di una perfetta: cambia solo il suono.
+	GOOD_START_SECONDS = 0.12, -- provvisorio
+	PERFECT_START_SECONDS = 0.045, -- provvisorio
 	-- Attesa tra una partenza mancata e la fine della corsa in Solo.
 	FAILED_START_SECONDS = 2, -- provvisorio
 
@@ -46,6 +49,8 @@ local RaceConfig = {
 	SHIFT_RANGE_SECONDS = 0.4, -- provvisorio
 	-- Più è alto, più la zona verde è stretta.
 	SHIFT_SHARPNESS = 2.5, -- provvisorio
+	-- Quota centrale della zona verde, in giallo, in cui il click suona perfetto.
+	PERFECT_ZONE_SHARE = 0.35, -- provvisorio
 	-- Dopo un cambio azzeccato il margine del successivo si stringe, dopo uno sbagliato si allarga un
 	-- po'. Gli effetti si sommano: azzeccarli tutti diventa sempre più difficile.
 	-- Questo è il margine dell'ultimo cambio per chi ha azzeccato tutti gli altri: così non dipende
@@ -53,8 +58,11 @@ local RaceConfig = {
 	LAST_SHIFT_EASE = 0.32, -- provvisorio
 	-- Quanta parte di un cambio azzeccato si recupera con uno sbagliato.
 	MISS_EASE_RECOVERY = 0.5, -- provvisorio
+	-- Lo stesso per chi non ne ha ancora azzeccato nessuno: le marce si allungano, e con meno la zona
+	-- verde sulla barra sembrerebbe restringersi.
+	ALL_MISSED_EASE_RECOVERY = 0.75, -- provvisorio
 	-- Il margine non diventa mai più largo di così: sbagliare apposta non deve convenire.
-	MAX_SHIFT_EASE = 1.15, -- provvisorio
+	MAX_SHIFT_EASE = 1.9, -- provvisorio
 	-- Quanto si moltiplica la rarità con tutti i cambi esatti, e quanto si divide con tutti sbagliati.
 	-- È il totale della corsa: ogni cambio ne vale una parte, così più marce non danno di più.
 	SHIFTS_MAX_GAIN = 1000, -- provvisorio

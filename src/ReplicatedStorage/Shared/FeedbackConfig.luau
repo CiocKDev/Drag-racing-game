@@ -1,8 +1,18 @@
 --!strict
--- Numeri e suoni di ciò che risponde a un click: rarità che rimbalza, scossone, note e motore.
+-- Numeri e suoni di ciò che risponde a un click: rarità che rimbalza, scossone, click e motore.
 -- Non cambiano il risultato della corsa.
 
+local Types = require("./Types")
+
+-- Colpo di telecamera a ogni cambio: scossone e quanto si allarga la visuale, in gradi.
+local SHIFT_KICKS: { [Types.ClickQuality]: Types.ShiftKick } = {
+	Miss = { shakeDegrees = 0.3, zoomDegrees = 1.5 }, -- provvisorio
+	Good = { shakeDegrees = 0.7, zoomDegrees = 5 }, -- provvisorio
+	Perfect = { shakeDegrees = 1.1, zoomDegrees = 9 }, -- provvisorio
+}
+
 local FeedbackConfig = {
+	SHIFT_KICKS = SHIFT_KICKS,
 	-- In quanto tempo il numero conta dalla vecchia alla nuova rarità.
 	COUNT_SECONDS = 0.35, -- provvisorio
 	-- Rimbalzo della scritta: di quanto si ingrandisce, per quanto dura, quante volte oscilla.
@@ -12,43 +22,44 @@ local FeedbackConfig = {
 	-- Se la rarità scende la scritta si restringe, meno di quanto cresce quando sale.
 	DROP_SCALE = -0.25, -- provvisorio
 
-	-- Scossone della telecamera, in gradi, dopo un cambio azzeccato e dopo uno sbagliato.
-	HIT_SHAKE_DEGREES = 0.9, -- provvisorio
-	MISS_SHAKE_DEGREES = 0.35, -- provvisorio
 	SHAKE_SECONDS = 0.25, -- provvisorio
-	-- Campo visivo della telecamera, in gradi, e quanto si allarga per un attimo a ogni cambio.
+	-- Campo visivo normale della telecamera, in gradi.
 	FIELD_OF_VIEW_DEGREES = 70,
-	HIT_ZOOM_DEGREES = 7, -- provvisorio
-	MISS_ZOOM_DEGREES = 2, -- provvisorio
 
-	-- Audio caricati dall'account ufficiale Roblox, liberi in ogni esperienza.
+	-- Audio di "Roblox" e "Roblox Resources", liberi in ogni esperienza.
 	-- Provvisori: quelli definitivi arrivano con il punto 4.5 della ROADMAP.
-	NOTE_SOUND_ID = "rbxassetid://12221990", -- electronicpingshort.wav
-	SHIFT_SOUND_ID = "rbxassetid://12222170", -- switch.wav
-	ENGINE_SOUND_ID = "rbxassetid://162670150", -- UFO Idle
+	ENGINE_SOUND_ID = "rbxassetid://80317022777602", -- Car-Engine-Loop
+	LAUNCH_SOUND_ID = "rbxassetid://124958986496512", -- Engine-Accelerate
+	BURNED_SOUND_ID = "rbxassetid://87646813759701", -- Engine-Stop
+	MISS_SOUND_ID = "rbxassetid://17208353912", -- Roblox GUI - Negative: tonfo sordo
+	HIT_SOUND_ID = "rbxassetid://16480567946", -- Pinball_Bumper_Weighted_Click_01: colpo caldo
+	PERFECT_SOUND_ID = "rbxassetid://16480570385", -- Pinball_Bumper_Low_Bells_05: campana morbida
 
-	-- Altezza della nota: 1 è il suono originale, 2 un'ottava sopra.
-	MIN_NOTE_PITCH = 0.6, -- provvisorio
-	MAX_NOTE_PITCH = 3, -- provvisorio
-	-- Prima della nota nuova se ne sente una più bassa se la rarità sale, più alta se scende:
-	-- così la direzione si riconosce anche quando il numero cambia poco.
-	NOTE_LEAD_SEMITONES = 5, -- provvisorio
-	NOTE_LEAD_SECONDS = 0.07, -- provvisorio
-	NOTE_VOLUME = 0.6, -- provvisorio
+	-- Volume di tutto insieme: è il primo numero da toccare se è troppo forte o troppo piano.
+	MASTER_VOLUME = 0.8, -- provvisorio
+	-- Attenua le frequenze acute, quelle che stancano. In decibel.
+	HIGH_GAIN_DECIBELS = -8, -- provvisorio
+	MISS_VOLUME = 0.4, -- provvisorio
+	HIT_VOLUME = 0.35, -- provvisorio
+	-- La campana si aggiunge al colpo dei click perfetti.
+	PERFECT_VOLUME = 0.2, -- provvisorio
+	-- Il click sale di tono con la rarità, di poco: 1 è il suono originale.
+	MIN_CLICK_PITCH = 0.9, -- provvisorio
+	MAX_CLICK_PITCH = 1.35, -- provvisorio
 
-	SHIFT_VOLUME = 0.8, -- provvisorio
-	HIT_SHIFT_PITCH = 1.2, -- provvisorio
-	MISS_SHIFT_PITCH = 0.7, -- provvisorio
-
-	-- Motore: tono al minimo e a fondo scala.
-	MIN_ENGINE_PITCH = 0.6, -- provvisorio
-	MAX_ENGINE_PITCH = 1.9, -- provvisorio
-	ENGINE_VOLUME = 0.35, -- provvisorio
-	-- Silenzio del motore a ogni cambio: lo stacco si sente.
-	SHIFT_CUT_SECONDS = 0.07, -- provvisorio
-	-- Sul limitatore il motore va a scatti, tante volte al secondo.
-	LIMITER_CUTS_PER_SECOND = 14, -- provvisorio
-	ENGINE_FADE_SECONDS = 0.8, -- provvisorio
+	-- Motore. Alla partenza è protagonista: più si carica, più sale. In corsa resta basso e costante.
+	IDLE_ENGINE_VOLUME = 0.25, -- provvisorio
+	IDLE_ENGINE_PITCH = 0.8, -- provvisorio
+	CHARGED_ENGINE_VOLUME = 0.9, -- provvisorio
+	CHARGED_ENGINE_PITCH = 1.8, -- provvisorio
+	CRUISE_ENGINE_VOLUME = 0.2, -- provvisorio
+	CRUISE_ENGINE_PITCH = 1.1, -- provvisorio
+	LAUNCH_VOLUME = 0.4, -- provvisorio
+	-- L'inizio dell'audio è quasi muto: si parte da qui.
+	LAUNCH_SKIP_SECONDS = 0.6,
+	BURNED_VOLUME = 0.5, -- provvisorio
+	-- In quanto tempo il motore passa da un tono e un volume all'altro: niente strappi.
+	ENGINE_SMOOTH_SECONDS = 0.12, -- provvisorio
 }
 
 return FeedbackConfig
