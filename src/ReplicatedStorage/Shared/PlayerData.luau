@@ -66,7 +66,26 @@ function PlayerData.addRace(
 	data.coins += RewardConfig.getTotalCoins(reward)
 end
 
--- Mette nell'Album un souvenir trovato con quest'auto. Se questa versione c'è già, dà monete.
+function PlayerData.ownsPaint(data: Types.PlayerData, paintId: string): boolean
+	return table.find(data.paints, paintId) ~= nil
+end
+
+-- Se la pagina di questo souvenir è completa ne sblocca la vernice; nil se manca qualcosa o c'era già.
+local function unlockPaint(data: Types.PlayerData, souvenirId: string): string?
+	local paint = SouvenirConfig.getSouvenirPaint(souvenirId)
+	if not paint or PlayerData.ownsPaint(data, paint.id) then
+		return nil
+	end
+	local foundCount = SouvenirConfig.countFound(paint.zoneId, data.souvenirs)
+	if foundCount < #SouvenirConfig.SOUVENIRS[paint.zoneId] then
+		return nil
+	end
+	table.insert(data.paints, paint.id)
+	return paint.id
+end
+
+-- Mette nell'Album un souvenir trovato con quest'auto. Se questa versione c'è già, dà monete. Se
+-- completa la pagina, sblocca la vernice.
 function PlayerData.addSouvenir(
 	data: Types.PlayerData,
 	souvenirId: string,
@@ -82,7 +101,12 @@ function PlayerData.addSouvenir(
 		table.insert(foundVersions, version)
 		data.souvenirs[souvenirId] = foundVersions
 	end
-	return { souvenirId = souvenirId, version = version, duplicateCoins = duplicateCoins }
+	return {
+		souvenirId = souvenirId,
+		version = version,
+		duplicateCoins = duplicateCoins,
+		unlockedPaintId = unlockPaint(data, souvenirId),
+	}
 end
 
 function PlayerData.ownsCar(data: Types.PlayerData, carId: string): boolean
@@ -149,6 +173,25 @@ function PlayerData.selectCar(data: Types.PlayerData, carId: string): Types.Shop
 		return "NotOwned"
 	end
 	data.selectedCar = carId
+	return "Done"
+end
+
+-- La vernice in uso, vuota per il colore originale. Vale per qualsiasi auto si guidi.
+function PlayerData.getSelectedPaint(data: Types.PlayerData): string
+	local paint = SouvenirConfig.getPaint(data.selectedPaint)
+	return if paint and PlayerData.ownsPaint(data, paint.id) then paint.id else ""
+end
+
+-- paintId vuoto rimette il colore originale.
+function PlayerData.selectPaint(data: Types.PlayerData, paintId: string): Types.ShopResult
+	if paintId ~= "" then
+		if not SouvenirConfig.getPaint(paintId) then
+			return "Unavailable"
+		elseif not PlayerData.ownsPaint(data, paintId) then
+			return "PaintLocked"
+		end
+	end
+	data.selectedPaint = paintId
 	return "Done"
 end
 

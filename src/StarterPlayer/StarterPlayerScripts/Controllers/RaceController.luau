@@ -53,7 +53,7 @@ local RaceController = {}
 
 local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 	local carData = UpgradeConfig.getUpgradedCar(CarConfig.CARS[setup.carId], setup.upgrades)
-	local car = CarRenderer.create(carData, setup.lane)
+	local car = CarRenderer.create(carData, setup.lane, setup.paintId)
 	local bestDistance = setup.bestDistance
 	MapStreamer.update(0)
 	MapStreamer.setRecord(bestDistance)

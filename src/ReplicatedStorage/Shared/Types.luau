@@ -74,12 +74,24 @@ export type SouvenirData = {
 	icon: string,
 }
 
+-- Una vernice: si sblocca completando la pagina dell'Album della sua zona. Colori in esadecimale.
+export type PaintData = {
+	id: string,
+	zoneId: string,
+	bodyHex: string,
+	accentHex: string,
+	-- true se i dettagli nel secondo colore si illuminano.
+	isGlowing: boolean,
+}
+
 -- Il souvenir trovato in una corsa.
 export type SouvenirDrop = {
 	souvenirId: string,
 	version: SouvenirVersion,
 	-- Monete date al suo posto se questa versione c'era già; 0 se è nuova.
 	duplicateCoins: number,
+	-- La vernice sbloccata completando la pagina; nil se non è successo.
+	unlockedPaintId: string?,
 }
 
 export type LuckEvent = {
@@ -203,6 +215,8 @@ export type RacerSetup = {
 	userId: number,
 	carId: string,
 	upgrades: CarUpgrades,
+	-- Vuoto per il colore originale.
+	paintId: string,
 	lane: number,
 	-- Record normale in metri; 0 se non ne ha ancora uno.
 	bestDistance: number,
@@ -231,13 +245,14 @@ export type RaceReward = {
 	recordCoins: number,
 }
 
--- Risposta dei remote BuyCar, SelectCar e BuyUpgrade.
+-- Risposta dei remote BuyCar, SelectCar, BuyUpgrade e SelectPaint.
 export type ShopResult =
 	"Done"
 	| "AlreadyOwned"
 	| "MaxLevel"
 	| "NotEnoughCoins"
 	| "NotOwned"
+	| "PaintLocked"
 	| "Unavailable"
 
 -- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.

@@ -195,6 +195,7 @@ function RaceService.startSolo(player: Player)
 			userId = player.UserId,
 			carId = car.id,
 			upgrades = upgrades,
+			paintId = PlayerData.getSelectedPaint(data),
 			lane = RaceMath.getCenterLane(),
 			bestDistance = data.bestDistance,
 		},

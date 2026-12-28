@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
+local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local GLASS_COLOR = Color3.fromRGB(190, 215, 225)
@@ -11,6 +12,10 @@ local WHEEL_COLOR = Color3.fromRGB(35, 35, 35)
 -- Quanto la carrozzeria a blocchi scende sotto il centro delle ruote.
 local WHEEL_ARCH_HEIGHT = 0.2
 local BURNED_SMOKE_SECONDS = 2
+-- Attributo delle parti che si verniciano: dice quale dei due colori della vernice prendono.
+local PAINT_ATTRIBUTE = "PaintSlot"
+local BODY_SLOT = "Body"
+local ACCENT_SLOT = "Accent"
 
 local CarRenderer = {}
 
@@ -57,6 +62,7 @@ local function buildBlocks(carData: Types.CarData): Model
 	-- Pivot al centro, a livello dell'asfalto.
 	root.PivotOffset = CFrame.new(0, -rootHeight, 0)
 	car.PrimaryPart = root
+	root:SetAttribute(PAINT_ATTRIBUTE, BODY_SLOT)
 
 	createPart(
 		car,
@@ -67,30 +73,33 @@ local function buildBlocks(carData: Types.CarData): Model
 	)
 	-- Striscia sul cofano, nel secondo colore dell'auto.
 	local hoodLength = blocks.length / 2 + blocks.cabinOffset - blocks.cabinLength / 2
-	createPart(
+	local stripe = createPart(
 		car,
 		"Stripe",
 		Vector3.new(blocks.width / 3, 0.1, hoodLength),
 		Vector3.new(0, roofHeight + 0.05, (hoodLength - blocks.length) / 2),
 		accentColor
 	)
+	stripe:SetAttribute(PAINT_ATTRIBUTE, ACCENT_SLOT)
 	if blocks.spoilerHeight > 0 then
 		local backZ = blocks.length / 2 - 0.8
 		local wingHeight = roofHeight + blocks.spoilerHeight
-		createPart(
+		local wing = createPart(
 			car,
 			"SpoilerWing",
 			Vector3.new(blocks.width, 0.3, 1.6),
 			Vector3.new(0, wingHeight, backZ),
 			accentColor
 		)
-		createPart(
+		wing:SetAttribute(PAINT_ATTRIBUTE, ACCENT_SLOT)
+		local post = createPart(
 			car,
 			"SpoilerPost",
 			Vector3.new(blocks.width / 2, blocks.spoilerHeight, 0.4),
 			Vector3.new(0, roofHeight + blocks.spoilerHeight / 2, backZ),
 			bodyColor
 		)
+		post:SetAttribute(PAINT_ATTRIBUTE, BODY_SLOT)
 	end
 
 	local wheelX, wheelZ = blocks.width / 2, blocks.length * 0.32
@@ -101,18 +110,39 @@ local function buildBlocks(carData: Types.CarData): Model
 	return car
 end
 
+local function applyPaint(car: Model, paint: Types.PaintData)
+	for _, descendant in car:GetDescendants() do
+		if descendant:IsA("BasePart") then
+			local slot = descendant:GetAttribute(PAINT_ATTRIBUTE)
+			if slot == BODY_SLOT then
+				descendant.Color = Color3.fromHex(paint.bodyHex)
+			elseif slot == ACCENT_SLOT then
+				descendant.Color = Color3.fromHex(paint.accentHex)
+				if paint.isGlowing then
+					descendant.Material = Enum.Material.Neon
+				end
+			end
+		end
+	end
+end
+
 -- L'auto con il pivot all'origine, non ancora nel mondo: il suo modello, o i blocchi se non c'è.
-function CarRenderer.build(carData: Types.CarData): Model
+-- paintId vuoto lascia il colore originale.
+function CarRenderer.build(carData: Types.CarData, paintId: string): Model
 	local asset = ReplicatedStorage.Assets.Cars:FindFirstChild(carData.id)
 	local car = if asset and asset:IsA("Model") then asset:Clone() else buildBlocks(carData)
 	car.Name = carData.id
+	local paint = SouvenirConfig.getPaint(paintId)
+	if paint then
+		applyPaint(car, paint)
+	end
 	car:PivotTo(CFrame.identity)
 	return car
 end
 
 -- L'auto al via, nella sua corsia.
-function CarRenderer.create(carData: Types.CarData, lane: number): Model
-	local car = CarRenderer.build(carData)
+function CarRenderer.create(carData: Types.CarData, lane: number, paintId: string): Model
+	local car = CarRenderer.build(carData, paintId)
 	car:PivotTo(CFrame.new(RaceMath.getLaneX(lane), 0, RaceMath.getRoadZ(0)))
 	car.Parent = workspace
 	return car

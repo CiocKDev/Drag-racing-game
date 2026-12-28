@@ -105,7 +105,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 9.1, 5.3 · **File:** `Shared/SouvenirConfig`, `Services/AlbumService`, `RaceService`, `UIController`, `tests/SouvenirTest`
 - **Dopo:** 2.4
 
-### [ ] 2.6 Vernici
+### [x] 2.6 Vernici
 - **Vedrai:** completi la pagina di una zona e sblocchi una vernice a tema, che puoi mettere su qualsiasi auto.
 - **Da fare:** una vernice per zona in `SouvenirConfig`; sblocco automatico con annuncio; scelta della vernice nel garage, compreso il colore originale; `SelectPaint`.
 - **Finito quando:** la vernice si vede in garage e in gara e resta dopo il riavvio; non cambia distanza o fortuna; una vernice non sbloccata è rifiutata dal server.

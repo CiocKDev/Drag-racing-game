@@ -36,18 +36,9 @@ local slots: { Slot } = {}
 local pageIndex = 1
 -- Id del souvenir -> versioni trovate.
 local foundSouvenirs: { [string]: { string } } = {}
+local ownedPaints: { string } = {}
 
 local AlbumController = {}
-
-local function countFound(souvenirs: { Types.SouvenirData }): number
-	local count = 0
-	for _, souvenir in souvenirs do
-		if foundSouvenirs[souvenir.id] then
-			count += 1
-		end
-	end
-	return count
-end
 
 local function showSlot(slot: Slot, souvenir: Types.SouvenirData)
 	local versions = foundSouvenirs[souvenir.id] or {}
@@ -62,8 +53,8 @@ end
 
 local function refresh()
 	local foundCount, totalCount = 0, 0
-	for _, souvenirs in SouvenirConfig.SOUVENIRS do
-		foundCount += countFound(souvenirs)
+	for zoneId, souvenirs in SouvenirConfig.SOUVENIRS do
+		foundCount += SouvenirConfig.countFound(zoneId, foundSouvenirs)
 		totalCount += #souvenirs
 	end
 	totalLabel.Text = Texts.formatAlbumTitle(foundCount, totalCount)
@@ -72,7 +63,16 @@ local function refresh()
 	local zoneSouvenirs = SouvenirConfig.SOUVENIRS[zone.id]
 	zoneHeader.BackgroundColor3 = Color3.fromHex(zone.colorHex)
 	zoneLabel.Text = Texts.ZONE_NAMES[zone.id]
-	zoneCountLabel.Text = Texts.formatFoundCount(countFound(zoneSouvenirs), #zoneSouvenirs)
+	local zoneFoundCount = SouvenirConfig.countFound(zone.id, foundSouvenirs)
+	local paint = SouvenirConfig.getZonePaint(zone.id)
+	zoneCountLabel.Text = if paint
+		then Texts.formatPageProgress(
+			zoneFoundCount,
+			#zoneSouvenirs,
+			paint.id,
+			table.find(ownedPaints, paint.id) ~= nil
+		)
+		else Texts.formatFoundCount(zoneFoundCount, #zoneSouvenirs)
 	for index, slot in slots do
 		local souvenir = zoneSouvenirs[index]
 		slot.tile.frame.Visible = souvenir ~= nil
@@ -208,7 +208,7 @@ local function createPanel(parent: Frame)
 		panel,
 		"ZoneCount",
 		UDim2.fromScale(0.5, 0.29),
-		UDim2.fromScale(0.5, 0.07)
+		UDim2.fromScale(0.9, 0.07)
 	)
 	createPageButton("Previous", "<", 0.08, -1)
 	nextButton = createPageButton("Next", ">", 0.92, 1)
@@ -221,6 +221,7 @@ function AlbumController.start()
 	lobbyView:GetPropertyChangedSignal("Visible"):Connect(close)
 	UIController.addDataHandler(function(data: Types.PlayerData)
 		foundSouvenirs = data.souvenirs
+		ownedPaints = data.paints
 		refresh()
 	end)
 	UIController.setAlbumHandler(toggle)

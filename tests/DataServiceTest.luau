@@ -258,6 +258,24 @@ return {
 		assert(saved.bestDistance == 120.5 and saved.bestLuckyDistance == 17000)
 	end,
 
+	["la vernice sbloccata e scelta resta dopo il riavvio"] = function()
+		local cloud = newCloud()
+		local server = newServer(cloud)
+		local player = server.join()
+		assert(server.dataService.waitForData(player))
+		server.dataService.changeData(player, function(data)
+			table.insert(data.paints, "PolarFrost")
+			return PlayerData.selectPaint(data, "PolarFrost")
+		end)
+		server.leave(player)
+		server.close()
+
+		local nextServer = newServer(cloud)
+		assert(nextServer.dataService.waitForData(nextServer.join()))
+		assert(PlayerData.getSelectedPaint(nextServer.updates[1]) == "PolarFrost")
+		nextServer.close()
+	end,
+
 	["alla chiusura del server si salva anche chi è ancora dentro"] = function()
 		local cloud = newCloud()
 		local server = newServer(cloud)

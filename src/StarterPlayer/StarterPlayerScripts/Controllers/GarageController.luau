@@ -1,7 +1,7 @@
 --!strict
 -- Il garage della lobby: ogni auto sta su una pedana. Ci si avvicina e si clicca per sceglierla, e di
--- nuovo per potenziarla; quelle da comprare sono sagome scure con il prezzo. Ognuno vede le sue. Prezzo
--- e possesso li controlla il server (ShopService).
+-- nuovo per potenziarla o verniciarla; quelle da comprare sono sagome scure con il prezzo. Ognuno vede
+-- le sue. Prezzo e possesso li controlla il server (ShopService, AlbumService).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -9,6 +9,7 @@ local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
+local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
@@ -20,6 +21,8 @@ local Remotes = ReplicatedStorage.Remotes
 
 local LOCKED_COLOR = Color3.fromRGB(38, 38, 50)
 local IN_USE_COLOR = Color3.fromRGB(40, 230, 80)
+-- L'aspetto di un'auto da comprare, al posto della vernice.
+local LOCKED_LOOK = "Locked"
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
 -- Un colore per fascia, da CarData.tier.
 local TIER_COLORS: { Color3 } = {
@@ -50,8 +53,8 @@ type Stand = {
 	prompt: ProximityPrompt,
 	clickDetector: ClickDetector,
 	model: Model?,
-	-- Com'è disegnata l'auto; nil finché non lo è.
-	isShownOwned: boolean?,
+	-- La vernice con cui è disegnata l'auto, o LOCKED_LOOK; nil finché non lo è.
+	shownLook: string?,
 }
 
 local stands: { Stand } = {}
@@ -78,7 +81,7 @@ local function sendRequest(
 	remote: RemoteFunction,
 	price: number,
 	doneText: string,
-	carId: string,
+	itemId: string,
 	statId: string?
 )
 	local data = playerData
@@ -91,10 +94,10 @@ local function sendRequest(
 	end
 	isWaiting = true
 	-- Se il server non risponde il garage deve restare utilizzabile.
-	local hasAnswer, answer = pcall(remote.InvokeServer, remote, carId, statId)
+	local hasAnswer, answer = pcall(remote.InvokeServer, remote, itemId, statId)
 	isWaiting = false
 	if not hasAnswer then
-		warn(`{remote.Name} per {carId} non riuscita: {answer}`)
+		warn(`{remote.Name} per {itemId} non riuscita: {answer}`)
 		answer = "Unavailable"
 	end
 	UIController.showLobbyMessage(
@@ -116,6 +119,19 @@ local function requestUpgrade(car: Types.CarData, statId: string)
 	end
 end
 
+local function requestPaint(paintId: string)
+	local data = playerData
+	if not data or paintId == PlayerData.getSelectedPaint(data) then
+		return
+	end
+	local paint = SouvenirConfig.getPaint(paintId)
+	if paint and not PlayerData.ownsPaint(data, paintId) then
+		UIController.showLobbyMessage(Texts.formatPaintLocked(paint.zoneId))
+		return
+	end
+	sendRequest(Remotes.SelectPaint, 0, Texts.formatPaintChosen(paintId), paintId)
+end
+
 -- Compra l'auto, la sceglie se è già del giocatore, o la potenzia se è quella in uso.
 local function useStand(car: Types.CarData, platform: Part)
 	local data = playerData
@@ -129,20 +145,20 @@ local function useStand(car: Types.CarData, platform: Part)
 	else
 		UpgradeController.open(car, data, platform.Position, function(statId: string)
 			requestUpgrade(car, statId)
-		end)
+		end, requestPaint)
 	end
 end
 
-local function drawCar(stand: Stand, isOwned: boolean)
-	if stand.isShownOwned == isOwned then
+local function drawCar(stand: Stand, look: string)
+	if stand.shownLook == look then
 		return
 	end
-	stand.isShownOwned = isOwned
+	stand.shownLook = look
 	if stand.model then
 		stand.model:Destroy()
 	end
-	local model = CarRenderer.build(stand.car)
-	if not isOwned then
+	local model = CarRenderer.build(stand.car, look)
+	if look == LOCKED_LOOK then
 		for _, descendant in model:GetDescendants() do
 			if descendant:IsA("BasePart") then
 				descendant.Color = LOCKED_COLOR
@@ -160,7 +176,14 @@ local function refresh(data: Types.PlayerData)
 		local car = stand.car
 		local isOwned = PlayerData.ownsCar(data, car.id)
 		local isSelected = car == selectedCar
-		drawCar(stand, isOwned)
+		-- La vernice sta sull'auto in uso: le altre restano riconoscibili dal loro colore.
+		drawCar(
+			stand,
+			if not isOwned
+				then LOCKED_LOOK
+				elseif isSelected then PlayerData.getSelectedPaint(data)
+				else ""
+		)
 		stand.platform.Color = if isSelected then IN_USE_COLOR else TIER_COLORS[car.tier]
 		stand.platform.Material = if isSelected
 			then Enum.Material.Neon
@@ -254,7 +277,7 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 		prompt = prompt,
 		clickDetector = clickDetector,
 		model = nil,
-		isShownOwned = nil,
+		shownLook = nil,
 	}
 end
 

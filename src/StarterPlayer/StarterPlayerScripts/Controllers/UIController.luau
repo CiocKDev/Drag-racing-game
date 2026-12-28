@@ -79,6 +79,9 @@ local resultDetailLabel: TextLabel
 local resultSouvenirTile: SouvenirTile.Tile
 local resultSouvenirLabel: TextLabel
 local resultSouvenirDetailLabel: TextLabel
+-- Compare solo quando la corsa ha sbloccato una vernice.
+local resultPaintFrame: Frame
+local resultPaintLabel: TextLabel
 local lobbyView: Frame
 local lobbyMessageLabel: TextLabel
 -- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
@@ -381,6 +384,33 @@ local function createResultView(parent: Instance)
 		UDim2.fromScale(0.25, 0.045)
 	)
 
+	-- In basso a destra, di fronte a VAI ALLA LOBBY.
+	resultPaintFrame = Instance.new("Frame")
+	resultPaintFrame.Name = "Paint"
+	resultPaintFrame.AnchorPoint = Vector2.new(0.5, 0)
+	resultPaintFrame.Position = UDim2.fromScale(0.84, 0.73)
+	resultPaintFrame.Size = UDim2.fromScale(0.27, 0.17)
+	resultPaintFrame.Parent = resultView
+	UIElements.addCorner(resultPaintFrame, 0.2)
+	local paintStroke = Instance.new("UIStroke")
+	paintStroke.Thickness = 4
+	paintStroke.Color = RECORD_COLOR
+	paintStroke.Parent = resultPaintFrame
+	local paintTitleLabel = createLabel(
+		resultPaintFrame,
+		"Title",
+		UDim2.fromScale(0.5, 0.1),
+		UDim2.fromScale(0.92, 0.38)
+	)
+	paintTitleLabel.Text = Texts.PAINT_UNLOCKED
+	paintTitleLabel.TextColor3 = RECORD_COLOR
+	resultPaintLabel = createLabel(
+		resultPaintFrame,
+		"PaintName",
+		UDim2.fromScale(0.5, 0.52),
+		UDim2.fromScale(0.92, 0.38)
+	)
+
 	replayButton = UIElements.createButton(
 		resultView,
 		"Replay",
@@ -655,6 +685,16 @@ local function showSouvenir(souvenir: Types.SouvenirDrop?)
 	resultSouvenirDetailLabel.TextColor3 = if isNew then RECORD_COLOR else COINS_COLOR
 end
 
+-- L'annuncio della vernice, sul suo colore; nil se non ne è stata sbloccata una.
+local function showUnlockedPaint(paintId: string?)
+	local paint = if paintId then SouvenirConfig.getPaint(paintId) else nil
+	resultPaintFrame.Visible = paint ~= nil
+	if paint then
+		resultPaintFrame.BackgroundColor3 = Color3.fromHex(paint.bodyHex)
+		resultPaintLabel.Text = Texts.getPaintName(paint.id)
+	end
+end
+
 function UIController.showResult(title: string, result: Types.RacerResult)
 	local rarity, eventId, reward = result.rarity, result.eventId, result.reward
 	raceView.Visible = false
@@ -677,6 +717,7 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 		else ""
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
 	showSouvenir(result.souvenir)
+	showUnlockedPaint(if result.souvenir then result.souvenir.unlockedPaintId else nil)
 	resultView.Visible = true
 	-- Con il controller un pulsante si preme solo se è selezionato.
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then

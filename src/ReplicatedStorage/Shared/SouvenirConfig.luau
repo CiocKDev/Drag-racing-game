@@ -1,6 +1,6 @@
 --!strict
--- I souvenir che si trovano a fine corsa, un gruppo per ogni zona. Per aggiungerne uno basta una voce
--- qui e il suo nome in Texts.SOUVENIR_NAMES. Modulo puro: i numeri casuali arrivano come parametri.
+-- I souvenir che si trovano a fine corsa, un gruppo per ogni zona, e le vernici che si sbloccano
+-- completandoli. Per aggiungerne basta una voce qui e il nome in Texts (SOUVENIR_NAMES, PAINT_NAMES). Modulo puro: i numeri casuali arrivano come parametri.
 
 local Types = require("./Types")
 local ZoneConfig = require("./ZoneConfig")
@@ -75,6 +75,87 @@ local SOUVENIRS: { [string]: { Types.SouvenirData } } = {
 	},
 }
 
+-- Una per zona, nell'ordine di ZoneConfig. Solo estetiche: qui non vanno mai numeri della corsa.
+local PAINTS: { Types.PaintData } = {
+	{
+		id = "NeonGlow",
+		zoneId = "NeonCity",
+		bodyHex = "#5B1FD6", -- provvisorio
+		accentHex = "#00F0FF", -- provvisorio
+		isGlowing = true,
+	},
+	{
+		id = "LagoonWave",
+		zoneId = "TropicalBeach",
+		bodyHex = "#12C7B5", -- provvisorio
+		accentHex = "#FFE27A", -- provvisorio
+		isGlowing = false,
+	},
+	{
+		id = "SunsetDune",
+		zoneId = "DesertCanyon",
+		bodyHex = "#E0762C", -- provvisorio
+		accentHex = "#5A2A14", -- provvisorio
+		isGlowing = false,
+	},
+	{
+		id = "PolarFrost",
+		zoneId = "IceZone",
+		bodyHex = "#CFEFFF", -- provvisorio
+		accentHex = "#2F8FE8", -- provvisorio
+		isGlowing = false,
+	},
+	{
+		id = "MoltenLava",
+		zoneId = "LavaZone",
+		bodyHex = "#2A1512", -- provvisorio
+		accentHex = "#FF5A1F", -- provvisorio
+		isGlowing = true,
+	},
+	{
+		id = "BubbleGum",
+		zoneId = "CandyWorld",
+		bodyHex = "#FF8CCB", -- provvisorio
+		accentHex = "#FFFFFF", -- provvisorio
+		isGlowing = false,
+	},
+	{
+		id = "DinoScales",
+		zoneId = "DinosaurJungle",
+		bodyHex = "#5E9E22", -- provvisorio
+		accentHex = "#F2D544", -- provvisorio
+		isGlowing = false,
+	},
+	{
+		id = "DeepAbyss",
+		zoneId = "UnderwaterAbyss",
+		bodyHex = "#0E3FA8", -- provvisorio
+		accentHex = "#37F5C8", -- provvisorio
+		isGlowing = true,
+	},
+	{
+		id = "CyberPulse",
+		zoneId = "CyberCity",
+		bodyHex = "#16161F", -- provvisorio
+		accentHex = "#FF2BD6", -- provvisorio
+		isGlowing = true,
+	},
+	{
+		id = "StarDust",
+		zoneId = "OuterSpace",
+		bodyHex = "#1E1B55", -- provvisorio
+		accentHex = "#C9B8FF", -- provvisorio
+		isGlowing = false,
+	},
+	{
+		id = "VoidPearl",
+		zoneId = "RainbowVoid",
+		bodyHex = "#FFF6DC", -- provvisorio
+		accentHex = "#FF4FA0", -- provvisorio
+		isGlowing = true,
+	},
+}
+
 -- Dalla più rara alla più comune. Le probabilità, da 0 a 1, valgono con tutti i cambi sbagliati e con
 -- tutti azzeccati; in mezzo crescono in proporzione. Ciò che resta è Normal.
 local RARE_VERSIONS: { Types.SouvenirVersionData } = {
@@ -83,6 +164,7 @@ local RARE_VERSIONS: { Types.SouvenirVersionData } = {
 }
 
 local SouvenirConfig = {
+	PAINTS = PAINTS,
 	SOUVENIRS = SOUVENIRS,
 	RARE_VERSIONS = RARE_VERSIONS,
 	-- Monete di un doppione, in parti del potenziale dell'auto: circa un ottavo di una buona corsa in Solo.
@@ -105,6 +187,48 @@ function SouvenirConfig.getIcon(souvenirId: string): string
 		end
 	end
 	return ""
+end
+
+-- nil se la vernice non esiste, o se paintId è vuoto (colore originale).
+function SouvenirConfig.getPaint(paintId: string): Types.PaintData?
+	for _, paint in PAINTS do
+		if paint.id == paintId then
+			return paint
+		end
+	end
+	return nil
+end
+
+function SouvenirConfig.getZonePaint(zoneId: string): Types.PaintData?
+	for _, paint in PAINTS do
+		if paint.zoneId == zoneId then
+			return paint
+		end
+	end
+	return nil
+end
+
+-- La vernice della pagina in cui sta questo souvenir.
+function SouvenirConfig.getSouvenirPaint(souvenirId: string): Types.PaintData?
+	for zoneId, souvenirs in SOUVENIRS do
+		for _, souvenir in souvenirs do
+			if souvenir.id == souvenirId then
+				return SouvenirConfig.getZonePaint(zoneId)
+			end
+		end
+	end
+	return nil
+end
+
+-- foundSouvenirs: id del souvenir -> versioni trovate. Per la pagina basta una versione qualsiasi.
+function SouvenirConfig.countFound(zoneId: string, foundSouvenirs: { [string]: { string } }): number
+	local count = 0
+	for _, souvenir in SOUVENIRS[zoneId] do
+		if foundSouvenirs[souvenir.id] then
+			count += 1
+		end
+	end
+	return count
 end
 
 -- hitShare è la quota di cambi azzeccati, da 0 a 1.
