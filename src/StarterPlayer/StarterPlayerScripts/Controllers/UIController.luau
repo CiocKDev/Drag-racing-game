@@ -16,6 +16,8 @@ local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
+local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
+local SouvenirTile = require(script.Parent.SouvenirTile)
 local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
@@ -41,6 +43,7 @@ local LOBBY_MESSAGE_SECONDS = 3
 -- Pulsanti delle altre schermate, in colonna sotto le monete.
 local MENU_TOP = 0.25
 local MENU_SPACING = 0.095
+local ALBUM_COLOR = Color3.fromRGB(150, 85, 225)
 local MENU_OFF_COLOR = Color3.fromRGB(70, 70, 85)
 local MENU_OFF_TEXT_COLOR = Color3.fromRGB(165, 165, 180)
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
@@ -73,6 +76,9 @@ local resultRarityLabel: TextLabel
 local resultEventLabel: TextLabel
 local resultCoinsLabel: TextLabel
 local resultDetailLabel: TextLabel
+local resultSouvenirTile: SouvenirTile.Tile
+local resultSouvenirLabel: TextLabel
+local resultSouvenirDetailLabel: TextLabel
 local lobbyView: Frame
 local lobbyMessageLabel: TextLabel
 -- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
@@ -87,7 +93,8 @@ local replayHandler: (() -> ())? = nil
 local lobbyHandler: (() -> ())? = nil
 -- Gli ultimi dati arrivati dal server; nil finché non arrivano.
 local playerData: Types.PlayerData? = nil
-local dataHandler: ((data: Types.PlayerData) -> ())? = nil
+local dataHandlers: { (data: Types.PlayerData) -> () } = {}
+local albumHandler: (() -> ())? = nil
 
 local messageScale: UIScale
 local rarityScale: UIScale
@@ -354,6 +361,26 @@ local function createResultView(parent: Instance)
 	resultDetailLabel =
 		createLabel(resultView, "Detail", UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.8, 0.05))
 
+	-- A destra, accanto alla distanza.
+	resultSouvenirTile = SouvenirTile.create(
+		resultView,
+		"Souvenir",
+		UDim2.fromScale(0.86, 0.2),
+		UDim2.fromScale(0.2, 0.24)
+	)
+	resultSouvenirLabel = createLabel(
+		resultView,
+		"SouvenirName",
+		UDim2.fromScale(0.86, 0.455),
+		UDim2.fromScale(0.25, 0.05)
+	)
+	resultSouvenirDetailLabel = createLabel(
+		resultView,
+		"SouvenirDetail",
+		UDim2.fromScale(0.86, 0.51),
+		UDim2.fromScale(0.25, 0.045)
+	)
+
 	replayButton = UIElements.createButton(
 		resultView,
 		"Replay",
@@ -374,16 +401,25 @@ local function createResultView(parent: Instance)
 	lobbyButton.Activated:Connect(onLobbyActivated)
 end
 
--- Una schermata che non esiste ancora: il pulsante è spento e premendolo dice solo che arriverà.
-local function createMenuButton(index: number, name: string, text: string)
-	local button = UIElements.createButton(
+local function createMenuButton(
+	index: number,
+	name: string,
+	text: string,
+	color: Color3
+): TextButton
+	return UIElements.createButton(
 		lobbyView,
 		name,
 		UDim2.fromScale(0.09, MENU_TOP + (index - 1) * MENU_SPACING),
 		UDim2.fromScale(0.14, 0.08),
-		MENU_OFF_COLOR,
+		color,
 		text
 	)
+end
+
+-- Una schermata che non esiste ancora: il pulsante è spento e premendolo dice solo che arriverà.
+local function createComingSoonButton(index: number, name: string, text: string)
+	local button = createMenuButton(index, name, text, MENU_OFF_COLOR)
 	button.TextColor3 = MENU_OFF_TEXT_COLOR
 	button.AutoButtonColor = false
 	button.Activated:Connect(function()
@@ -397,9 +433,13 @@ local function createLobbyView(parent: Instance)
 	lobbyView = createView(parent, "LobbyView")
 	lobbyMessageLabel =
 		createLabel(lobbyView, "Message", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.7, 0.08))
-	createMenuButton(1, "Album", Texts.ALBUM)
-	createMenuButton(2, "Map", Texts.MAP)
-	createMenuButton(3, "Settings", Texts.SETTINGS)
+	createMenuButton(1, "Album", Texts.ALBUM, ALBUM_COLOR).Activated:Connect(function()
+		if albumHandler then
+			albumHandler()
+		end
+	end)
+	createComingSoonButton(2, "Map", Texts.MAP)
+	createComingSoonButton(3, "Settings", Texts.SETTINGS)
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -570,8 +610,8 @@ end
 -- Al primo arrivo le monete compaiono e basta, poi cambiano contando.
 local function onDataUpdate(data: Types.PlayerData)
 	playerData = data
-	if dataHandler then
-		dataHandler(data)
+	for _, handler in dataHandlers do
+		handler(data)
 	end
 	if coinsConnection then
 		coinsConnection:Disconnect()
@@ -592,6 +632,27 @@ local function onDataUpdate(data: Types.PlayerData)
 		end
 	end)
 	coinsConnection = connection
+end
+
+-- Il souvenir trovato; nil se la corsa non ne ha dato uno.
+local function showSouvenir(souvenir: Types.SouvenirDrop?)
+	resultSouvenirTile.frame.Visible = souvenir ~= nil
+	resultSouvenirLabel.Text = ""
+	resultSouvenirDetailLabel.Text = ""
+	if not souvenir then
+		return
+	end
+	local isNew = souvenir.duplicateCoins == 0
+	SouvenirTile.show(
+		resultSouvenirTile,
+		SouvenirConfig.getIcon(souvenir.souvenirId),
+		souvenir.version
+	)
+	resultSouvenirLabel.Text = Texts.formatSouvenir(souvenir)
+	resultSouvenirDetailLabel.Text = if isNew
+		then Texts.SOUVENIR_NEW
+		else Texts.formatDuplicate(souvenir.duplicateCoins)
+	resultSouvenirDetailLabel.TextColor3 = if isNew then RECORD_COLOR else COINS_COLOR
 end
 
 function UIController.showResult(title: string, result: Types.RacerResult)
@@ -615,6 +676,7 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 		then `+{Texts.formatCoins(RewardConfig.getTotalCoins(reward))}`
 		else ""
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
+	showSouvenir(result.souvenir)
 	resultView.Visible = true
 	-- Con il controller un pulsante si preme solo se è selezionato.
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
@@ -649,9 +711,18 @@ function UIController.setLobbyHandler(onLobby: () -> ())
 	lobbyHandler = onLobby
 end
 
+function UIController.setAlbumHandler(onAlbum: () -> ())
+	albumHandler = onAlbum
+end
+
+-- Ciò che si mette qui dentro si vede solo in lobby.
+function UIController.getLobbyView(): Frame
+	return lobbyView
+end
+
 -- Riceve i dati del giocatore ogni volta che cambiano, e subito quelli già arrivati.
-function UIController.setDataHandler(onData: (data: Types.PlayerData) -> ())
-	dataHandler = onData
+function UIController.addDataHandler(onData: (data: Types.PlayerData) -> ())
+	table.insert(dataHandlers, onData)
 	if playerData then
 		onData(playerData)
 	end

@@ -277,7 +277,7 @@ function GarageController.start()
 		table.insert(stands, createStand(folder, car, position))
 	end
 	folder.Parent = workspace
-	UIController.setDataHandler(function(data: Types.PlayerData)
+	UIController.addDataHandler(function(data: Types.PlayerData)
 		playerData = data
 		refresh(data)
 		UpgradeController.refresh(data)

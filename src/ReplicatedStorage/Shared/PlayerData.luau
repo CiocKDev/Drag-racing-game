@@ -6,6 +6,7 @@
 local CarConfig = require("./CarConfig")
 local LuckConfig = require("./LuckConfig")
 local RewardConfig = require("./RewardConfig")
+local SouvenirConfig = require("./SouvenirConfig")
 local Types = require("./Types")
 local UpgradeConfig = require("./UpgradeConfig")
 
@@ -63,6 +64,25 @@ function PlayerData.addRace(
 	end
 	data.races += 1
 	data.coins += RewardConfig.getTotalCoins(reward)
+end
+
+-- Mette nell'Album un souvenir trovato con quest'auto. Se questa versione c'è già, dà monete.
+function PlayerData.addSouvenir(
+	data: Types.PlayerData,
+	souvenirId: string,
+	version: Types.SouvenirVersion,
+	car: Types.CarData
+): Types.SouvenirDrop
+	local foundVersions = data.souvenirs[souvenirId] or {}
+	local duplicateCoins = 0
+	if table.find(foundVersions, version) then
+		duplicateCoins = SouvenirConfig.getDuplicateCoins(car)
+		data.coins += duplicateCoins
+	else
+		table.insert(foundVersions, version)
+		data.souvenirs[souvenirId] = foundVersions
+	end
+	return { souvenirId = souvenirId, version = version, duplicateCoins = duplicateCoins }
 end
 
 function PlayerData.ownsCar(data: Types.PlayerData, carId: string): boolean

@@ -9,7 +9,10 @@ local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
 local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
 local RaceRules = require("../src/ReplicatedStorage/Shared/RaceRules")
 local RewardConfig = require("../src/ReplicatedStorage/Shared/RewardConfig")
+local SouvenirConfig = require("../src/ReplicatedStorage/Shared/SouvenirConfig")
 local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
+
+local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local SERVICES_PATH = "src/ServerScriptService/Services"
 
@@ -59,6 +62,7 @@ local function newServer()
 				RaceMath = RaceMath,
 				RaceRules = RaceRules,
 				RewardConfig = RewardConfig,
+				SouvenirConfig = SouvenirConfig,
 				Types = {},
 				UpgradeConfig = UpgradeConfig,
 			},
@@ -71,6 +75,9 @@ local function newServer()
 			end,
 			getData = function(player)
 				return if server.hasData then player.data else nil
+			end,
+			changeData = function(player, change)
+				return if server.hasData then change(player.data) else nil
 			end,
 			addRace = function()
 				return true
@@ -119,10 +126,12 @@ local function newServer()
 			return module
 		end,
 	}
-	for _, name in { "RaceService", "QueueService" } do
+	for _, name in { "AlbumService", "RaceService", "QueueService" } do
 		local source = fs.readFile(`{SERVICES_PATH}/{name}.luau`)
 		modules[name] = luau.load(source, { debugName = name, environment = environment })()
-		modules[name].init()
+		if modules[name].init then
+			modules[name].init()
+		end
 	end
 
 	-- Fa passare il tempo ed esegue nell'ordine giusto ciò che era in attesa.
@@ -152,6 +161,21 @@ local function newServer()
 		remotes[remoteName].OnServerEvent.fire(player, ...)
 	end
 
+	function server.leave(player)
+		players.PlayerRemoving.fire(player)
+	end
+
+	-- L'ultimo messaggio di questo tipo ricevuto dal giocatore.
+	function server.getLast(player, messageName)
+		local last = nil
+		for _, message in server.messages[player] do
+			if message.name == messageName then
+				last = message.arguments
+			end
+		end
+		return last
+	end
+
 	function server.count(player, messageName)
 		local count = 0
 		for _, message in server.messages[player] do
@@ -163,6 +187,16 @@ local function newServer()
 	end
 
 	return server
+end
+
+-- Fa partire una corsa con una partenza esatta; poi il giocatore non cambia più marcia.
+local function startRace(server, player)
+	server.send("JoinQueue", player, "Solo")
+	local raceId = server.getLast(player, "RaceSetup")[1]
+	server.send("RaceReady", player, raceId)
+	local greenAt = server.getLast(player, "RaceStart")[2]
+	server.advance(greenAt - server.now)
+	server.send("Click", player, raceId, 0, greenAt - RaceConfig.IDEAL_HOLD_SECONDS, nil)
 end
 
 return {
@@ -199,6 +233,39 @@ return {
 			local setups = server.messages[player][1].arguments[2]
 			assert(#setups == 1 and setups[1].userId == player.UserId, "Vede l'auto di un altro")
 		end
+	end,
+
+	["chi parte riceve un souvenir della zona in cui si ferma, e lo ritrova nell'Album"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		startRace(server, racer)
+		server.advance(60)
+		local result = server.getLast(racer, "RaceResult")[2][1]
+		assert(result.distance > 0, "L'auto non è partita")
+		local souvenir = assert(result.souvenir, "Nessun souvenir")
+		local isInZone = false
+		for _, candidate in SouvenirConfig.SOUVENIRS[ZoneConfig.getZoneAt(result.distance).id] do
+			isInZone = isInZone or candidate.id == souvenir.souvenirId
+		end
+		assert(isInZone, `{souvenir.souvenirId} non è della zona raggiunta`)
+		local versions = racer.data.souvenirs[souvenir.souvenirId]
+		assert(versions and versions[1] == souvenir.version, "Non è nell'Album")
+	end,
+
+	["senza click o uscendo a metà corsa non arriva nessun souvenir"] = function()
+		local server = newServer()
+		local idle, leaver = server.join(1), server.join(2)
+		server.send("JoinQueue", idle, "Solo")
+		server.advance(60)
+		assert(server.getLast(idle, "RaceResult")[2][1].souvenir == nil, "Souvenir senza click")
+		assert(next(idle.data.souvenirs) == nil)
+
+		startRace(server, leaver)
+		server.advance(5)
+		server.leave(leaver)
+		server.advance(60)
+		assert(server.count(leaver, "RaceResult") == 0, "La corsa è finita lo stesso")
+		assert(next(leaver.data.souvenirs) == nil, "Souvenir a chi è uscito")
 	end,
 
 	["modalità chiuse o inventate e dati mancanti non fanno partire nulla"] = function()

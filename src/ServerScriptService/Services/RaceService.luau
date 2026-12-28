@@ -5,6 +5,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local AlbumService = require(script.Parent.AlbumService)
 local DataService = require(script.Parent.DataService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local MessageLimiter = require(script.Parent.MessageLimiter)
@@ -81,6 +82,15 @@ local function finishRace(race: Race, racer: Types.Racer)
 	races[race.player] = nil
 	local luckResult = racer.luckResult
 	local reward, newRecord = giveReward(race, run, luckResult)
+	-- Senza momento fortuna l'auto non è partita: niente souvenir.
+	local souvenir = if luckResult
+		then AlbumService.giveSouvenir(
+			race.player,
+			race.car,
+			luckResult.distance,
+			RaceMath.getBestHitShare(run)
+		)
+		else nil
 	local results: { Types.RacerResult } = {
 		{
 			userId = race.player.UserId,
@@ -89,6 +99,7 @@ local function finishRace(race: Race, racer: Types.Racer)
 			eventId = if luckResult then luckResult.eventId else nil,
 			reward = reward,
 			newRecord = newRecord,
+			souvenir = souvenir,
 		},
 	}
 	Remotes.RaceResult:FireClient(race.player, race.id, results)

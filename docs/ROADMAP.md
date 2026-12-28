@@ -98,7 +98,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 10 · **File:** `Workspace/Lobby`, `Services/QueueService`, `RaceController`, `CameraController`, `UIController`
 - **Dopo:** 2.3
 
-### [ ] 2.5 Souvenir e Album
+### [x] 2.5 Souvenir e Album
 - **Vedrai:** ogni corsa ti lascia un oggetto della zona in cui ti sei fermato, a volte Oro o Arcobaleno. Nell'Album quelli mancanti sono sagome scure.
 - **Da fare:** `SouvenirConfig` con un gruppo per ogni zona; estrazione sul server, con versioni rare più facili se i click sono precisi; doppioni trasformati in poche monete secondo l'auto; souvenir a fine corsa; Album per zona.
 - **Finito quando:** ogni corsa con almeno un click dà un souvenir della zona giusta; senza click o uscendo non arriva nulla; i click precisi migliorano la versione; i test coprono probabilità e doppioni.

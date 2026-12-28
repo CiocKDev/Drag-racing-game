@@ -313,11 +313,11 @@ Sconfitta (niente) → Solo → nuovo record normale in Solo → pareggio → ul
 Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa si trova**. Qui succede lo stesso.
 
 - A fine corsa si riceve un **souvenir della zona in cui ci si è fermati**: un cactus in miniatura, un pinguino di gomma, un cristallo di lava... Anche una corsa andata male lascia qualcosa.
-- Ogni souvenir può uscire in versione **Normale, Oro o Arcobaleno**. Più i click sono precisi, più è facile ottenere le versioni rare.
+- Ogni souvenir può uscire in versione **Normale, Oro o Arcobaleno**. Più i click sono precisi, più è facile ottenere le versioni rare: conta la quota di cambi nella zona verde. **[P]** Oro dal 3% al 20%, Arcobaleno dallo 0,3% al 4%. Ogni zona ha 4 souvenir.
 - Un evento raro dà il souvenir della zona raggiunta, anche con la prima auto. L'ultimo tratto della mappa ha souvenir esclusivi.
 - L'**Album** mostra tutti i souvenir divisi per zona; quelli mancanti sono sagome scure.
 - Completare la pagina di una zona sblocca una **vernice** a tema, utilizzabile su tutte le auto. Le vernici sono solo estetiche.
-- I doppioni diventano poche monete, in base al livello dell'auto e non alla zona: così un colpo di fortuna non rompe l'economia.
+- I doppioni (stesso souvenir nella stessa versione) diventano poche monete, in base al livello dell'auto e non alla zona: così un colpo di fortuna non rompe l'economia.
 - Come per gli eventi, serve almeno un click. Chi si disconnette non riceve souvenir.
 
 ### 9.2 Il Box: monete anche da offline [N]
@@ -510,6 +510,8 @@ StarterPlayer/StarterPlayerScripts
     ├── LobbyController   (passaggio lobby-gara)
     ├── GarageController  (auto sulle pedane)
     ├── UpgradeController (pannello dei potenziamenti)
+    ├── AlbumController   (l'Album, una pagina per zona)
+    ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
     ├── MapStreamer
     ├── CameraController
@@ -579,7 +581,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 	races = 0,
 	zonesDiscovered = { 1 },
 	tutorialDone = false,
-	souvenirs = {},          -- [N] id souvenir -> versioni trovate
+	souvenirs = {},          -- [N] id souvenir -> versioni trovate (Normal, Gold, Rainbow)
 	paints = {},             -- [N] vernici sbloccate
 	selectedPaint = "",      -- [N] vuoto = colore originale
 	boxLastClaim = 0,        -- [N] ultimo ritiro dal Box
