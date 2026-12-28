@@ -12,6 +12,7 @@ local CAR_LIST: { Types.CarData } = {
 	{
 		id = "Rusty",
 		price = 0, -- la prima è gratuita
+		baseSpeedKmh = 8, -- provvisorio
 		potential = 800, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
@@ -31,7 +32,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "Bubble",
-		price = 300, -- provvisorio
+		price = 5000, -- provvisorio
+		baseSpeedKmh = 20, -- provvisorio
 		potential = 1000, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
@@ -51,7 +53,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "Bassline",
-		price = 900, -- provvisorio
+		price = 9000, -- provvisorio
+		baseSpeedKmh = 35, -- provvisorio
 		potential = 1200, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
@@ -71,7 +74,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "Zigzag",
-		price = 1800, -- provvisorio
+		price = 16000, -- provvisorio
+		baseSpeedKmh = 55, -- provvisorio
 		potential = 1450, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
@@ -91,7 +95,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "NeonKitsune",
-		price = 3500, -- provvisorio
+		price = 27000, -- provvisorio
+		baseSpeedKmh = 80, -- provvisorio
 		potential = 1750, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
@@ -111,7 +116,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "Frostbite",
-		price = 6000, -- provvisorio
+		price = 46000, -- provvisorio
+		baseSpeedKmh = 110, -- provvisorio
 		potential = 2150, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
@@ -131,7 +137,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "Hothead",
-		price = 16000, -- provvisorio
+		price = 80000, -- provvisorio
+		baseSpeedKmh = 150, -- provvisorio
 		potential = 2600, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
@@ -151,7 +158,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "SugarRush",
-		price = 36000, -- provvisorio
+		price = 140000, -- provvisorio
+		baseSpeedKmh = 195, -- provvisorio
 		potential = 3200, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
@@ -171,7 +179,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "RaptorX",
-		price = 80000, -- provvisorio
+		price = 250000, -- provvisorio
+		baseSpeedKmh = 250, -- provvisorio
 		potential = 3900, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
@@ -191,7 +200,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "DeepDrift",
-		price = 250000, -- provvisorio
+		price = 480000, -- provvisorio
+		baseSpeedKmh = 320, -- provvisorio
 		potential = 4700, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
@@ -211,7 +221,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "Glitch",
-		price = 600000, -- provvisorio
+		price = 1000000, -- provvisorio
+		baseSpeedKmh = 410, -- provvisorio
 		potential = 5700, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
@@ -231,7 +242,8 @@ local CAR_LIST: { Types.CarData } = {
 	},
 	{
 		id = "NovaPrime",
-		price = 1500000, -- provvisorio
+		price = 2000000, -- provvisorio
+		baseSpeedKmh = 520, -- provvisorio
 		potential = 7000, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,

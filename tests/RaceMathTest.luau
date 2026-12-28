@@ -16,8 +16,14 @@ local function startWithRarity(rarity: number)
 end
 
 -- Auto senza cambi: la rarità resta quella della partenza.
-local gearlessCar =
-	{ id = "Gearless", potential = car.potential, tier = 4, gearSeconds = {}, colorHex = "" }
+local gearlessCar = {
+	id = "Gearless",
+	potential = car.potential,
+	baseSpeedKmh = car.baseSpeedKmh,
+	tier = 4,
+	gearSeconds = {},
+	colorHex = "",
+}
 
 -- Corsa intera con lo stesso errore a ogni cambio, positivo se in ritardo.
 local function runWithShifts(shiftCar, startResult, errorSeconds: number, getLuck: () -> number)
@@ -400,7 +406,7 @@ return {
 			for _, errorSeconds in { 0, 0.1, 0.35 } do
 				local start = startWithRarity(startRarity)
 				local run = runWithShifts(car, start, errorSeconds, getLuck)
-				local expected = car.potential * RaceMath.getSpeedFactor(run.rarity)
+				local expected = RaceMath.getRarityDistance(car, run.rarity)
 				-- Se la rarità crolla dopo tanta strada l'auto smette di spingere, ma non torna indietro.
 				local hasOvershot = run.targetSpeed == 0 and run.distance > expected
 				assert(
@@ -469,6 +475,7 @@ return {
 			local testCar = {
 				id = "Test",
 				potential = 600,
+				baseSpeedKmh = 8,
 				tier = 4,
 				gearSeconds = gearSeconds,
 				colorHex = "",

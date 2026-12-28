@@ -25,6 +25,15 @@ local function getDistance(car, startRarity: number, errorSeconds: number): numb
 	return RaceRules.decideLuck(racer, 0.5, 0.5).distance
 end
 
+-- Monete medie di chi vince un 1v1 tra due giocatori medi: simulando 5.000 gare con la prima auto e un
+-- errore tipico di 0,08 s sono 656, cioè questa parte del potenziale.
+local DUEL_WIN_POTENTIAL_SHARE = 0.82
+
+local function getDuelWinCoins(car): number
+	local meters = car.potential * DUEL_WIN_POTENTIAL_SHARE
+	return meters * RewardConfig.COINS_PER_METER * RewardConfig.getResultFactor("Duel", 1, 2)
+end
+
 local function getSoloCoins(car, eventId: string): number
 	local potential = car.potential
 	return RewardConfig.getTotalCoins(
@@ -67,23 +76,26 @@ return {
 		end
 	end,
 
-	["la seconda auto si compra dopo poche corse, poi l'attesa cresce"] = function()
-		local previousRaces = 0
-		for index = 2, #CARS do
-			-- Buone corse in Solo con l'auto di prima.
-			local races = CARS[index].price / getSoloCoins(CARS[index - 1], "NoEvent")
-			assert(races > previousRaces, `{CARS[index].id}: {races} corse`)
-			previousRaces = races
+	["ogni auto ha una velocità base più alta, tenuta anche sbagliando tutto"] = function()
+		for index, car in CARS do
+			local baseDistance = RaceMath.getBaseDistance(car)
+			assert(math.abs(getDistance(car, 2, 0.4) - baseDistance) < 1, car.id)
+			assert(baseDistance < car.potential / 2, `{car.id}: cliccare bene conta troppo poco`)
+			if index > 1 then
+				assert(car.baseSpeedKmh > CARS[index - 1].baseSpeedKmh, car.id)
+			end
 		end
-		assert(CARS[2].price / getSoloCoins(CARS[1], "NoEvent") <= 3)
 	end,
 
-	["le auto leggendarie chiedono centinaia di buone corse"] = function()
+	["la seconda auto costa 7 o 8 vittorie 1v1, poi l'attesa cresce"] = function()
+		local previousWins = 0
 		for index = 2, #CARS do
-			local races = CARS[index].price / getSoloCoins(CARS[index - 1], "NoEvent")
-			if CARS[index].tier == 4 then
-				assert(races > 200, `{CARS[index].id}: solo {races} corse`)
-			end
+			local car, previousCar = CARS[index], CARS[index - 1]
+			local wins = car.price / getDuelWinCoins(previousCar)
+			assert(wins > previousWins, `{car.id}: {wins} vittorie`)
+			assert(index > 2 or (wins >= 7 and wins <= 8), `{car.id}: {wins} vittorie`)
+			assert(car.tier < 4 or wins > 140, `{car.id}: solo {wins} vittorie`)
+			previousWins = wins
 		end
 	end,
 

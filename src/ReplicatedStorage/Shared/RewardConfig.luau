@@ -19,9 +19,9 @@ local RARE_EVENT_POTENTIALS: { [string]: number } = {
 local RewardConfig = {
 	COINS_PER_METER = 1, -- provvisorio
 	-- Quanto vale ogni risultato rispetto a una vittoria 1v1. Chi perde l'1v1 non prende nulla.
-	SOLO_FACTOR = 0.25, -- provvisorio
+	SOLO_FACTOR = 0.15, -- provvisorio
 	-- Il Solo quando si batte il record normale.
-	SOLO_RECORD_FACTOR = 0.35, -- provvisorio
+	SOLO_RECORD_FACTOR = 0.2, -- provvisorio
 	DUEL_WIN_FACTOR = 1, -- provvisorio
 	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per difetto).
 	PAID_PLACES_SHARE = 0.5, -- provvisorio

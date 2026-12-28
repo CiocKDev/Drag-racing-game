@@ -7,6 +7,7 @@ local Types = require("./Types")
 local ZoneConfig = require("./ZoneConfig")
 
 local STEP_SECONDS = 1 / 60
+local KMH_PER_METER_PER_SECOND = 3.6
 local TOTAL_STEPS = math.round(RaceConfig.DURATION_SECONDS / STEP_SECONDS)
 
 local RaceMath = {
@@ -41,7 +42,7 @@ local function updateTargetSpeed(run: Types.Run)
 	end
 	local stepsLeft = TOTAL_STEPS - run.stepCount
 	local coastSeconds = getCoastSeconds(stepsLeft)
-	local finalDistance = run.car.potential * RaceMath.getSpeedFactor(run.rarity)
+	local finalDistance = RaceMath.getRarityDistance(run.car, run.rarity)
 	if RaceMath.canShift(run) then
 		finalDistance *= RaceConfig.PACE_BEFORE_LAST_SHIFT
 	end
@@ -190,18 +191,23 @@ function RaceMath.getMissedStart(): Types.StartResult
 	return { rarity = RaceConfig.MIN_RARITY, hasStarted = false, isBurned = false }
 end
 
--- Quota del potenziale che si raggiunge con questa rarità. Sotto 1 crolla in fretta, così una corsa
--- quasi tutta sbagliata si ferma presto; oltre cresce della stessa quantità ogni volta che la rarità
--- si moltiplica per 10.
-function RaceMath.getSpeedFactor(rarity: number): number
+-- Metri che l'auto fa anche con la rarità più bassa, alla sua velocità base.
+function RaceMath.getBaseDistance(car: Types.CarData): number
+	return car.baseSpeedKmh / KMH_PER_METER_PER_SECOND * RaceConfig.DURATION_SECONDS
+end
+
+-- Metri a cui porta questa rarità, senza eventi. Sotto il potenziale crolla in fretta verso la distanza
+-- base, così una corsa quasi tutta sbagliata si ferma presto; oltre cresce della stessa quantità ogni
+-- volta che la rarità si moltiplica per 10.
+function RaceMath.getRarityDistance(car: Types.CarData, rarity: number): number
 	local minRarity = RaceConfig.MIN_RARITY
 	local progress = math.log(rarity / minRarity)
 		/ math.log(RaceConfig.RARITY_AT_POTENTIAL / minRarity)
 	if progress >= 1 then
-		return progress
+		return car.potential * progress
 	end
-	return RaceConfig.MIN_SPEED_FACTOR
-		+ (1 - RaceConfig.MIN_SPEED_FACTOR) * progress ^ RaceConfig.BAD_RUN_SHARPNESS
+	local baseDistance = RaceMath.getBaseDistance(car)
+	return baseDistance + (car.potential - baseDistance) * progress ^ RaceConfig.BAD_RUN_SHARPNESS
 end
 
 function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Types.Run
@@ -353,7 +359,7 @@ function RaceMath.getEventDistance(
 		local extraShare = (LuckConfig.WORLD_END_MAX_SHARE - minShare) * randomValue
 		return farthest + ZoneConfig.ROAD_LENGTH * extraShare
 	end
-	local distance = car.potential * RaceMath.getSpeedFactor(rarity) * event.distanceFactor
+	local distance = RaceMath.getRarityDistance(car, rarity) * event.distanceFactor
 	local slowdownStart = ZoneConfig.ROAD_LENGTH * LuckConfig.SLOWDOWN_SHARE
 	if distance > slowdownStart then
 		-- Si avvicina a farthest senza arrivarci: un tetto secco darebbe gli stessi metri a più auto.

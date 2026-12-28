@@ -75,7 +75,6 @@ local Texts = {
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	RECORD = "RECORD",
-	PLAY = "GIOCA",
 	REPLAY = "RIGIOCA",
 	SOLO = "SOLO",
 	TO_LOBBY = "VAI ALLA LOBBY",
@@ -123,6 +122,10 @@ end
 
 function Texts.formatMissingCoins(coins: number): string
 	return `Ti mancano {Texts.formatCoins(coins)}`
+end
+
+function Texts.formatBaseSpeed(baseSpeedKmh: number): string
+	return `Velocità base: {formatInteger(baseSpeedKmh)} km/h`
 end
 
 -- I metri di una buona corsa con quest'auto.

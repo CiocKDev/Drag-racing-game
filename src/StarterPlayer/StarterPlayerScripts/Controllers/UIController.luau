@@ -1,7 +1,7 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
 -- tempo rimasto.
--- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY. In lobby, GIOCA.
+-- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY.
 -- In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
@@ -369,24 +369,11 @@ local function createResultView(parent: Instance)
 	lobbyButton.Activated:Connect(onLobbyActivated)
 end
 
--- In lobby: GIOCA e un messaggio che dura poco.
+-- In lobby solo un messaggio che dura poco: per correre si attraversa un arco.
 local function createLobbyView(parent: Instance)
 	lobbyView = createView(parent, "LobbyView")
 	lobbyMessageLabel =
 		createLabel(lobbyView, "Message", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.7, 0.08))
-	local playButton = UIElements.createButton(
-		lobbyView,
-		"Play",
-		UDim2.fromScale(0.5, 0.84),
-		UDim2.fromScale(0.2, 0.12),
-		REPLAY_COLOR,
-		Texts.PLAY
-	)
-	playButton.Activated:Connect(function()
-		if replayHandler then
-			replayHandler()
-		end
-	end)
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -628,7 +615,6 @@ function UIController.showLobbyMessage(text: string)
 	end)
 end
 
--- RIGIOCA dopo una corsa e GIOCA in lobby.
 function UIController.setReplayHandler(onReplay: () -> ())
 	replayHandler = onReplay
 end

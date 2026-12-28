@@ -120,7 +120,9 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 1. **Auto:** stabilisce il **potenziale**, cioè dove si arriva con una rarità di riferimento, tipica di una corsa molto precisa.
 2. **Rarità:** unisce tempismo e fortuna (sezione 4.3). Sotto il riferimento si resta sotto il potenziale; sopra, lo si supera.
 
-`distanza = potenziale dell'auto × effetto della rarità`
+3. **[R] Velocità base:** ogni auto ha la sua, sempre più alta della precedente. È la velocità media che tiene anche chi sbaglia tutto: a parità di click un'auto più avanti è sempre più veloce.
+
+`distanza = distanza alla velocità base + (potenziale − distanza alla velocità base) × effetto della rarità`
 
 **[P]** Oltre il riferimento l'effetto cresce della stessa quantità ogni volta che N si moltiplica per 10: numeri enormi premiano senza far esplodere le distanze. Sotto, invece, crolla in fretta.
 
@@ -249,7 +251,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 - **[R]** Le auto si comprano con le monete. La prima è gratuita.
 - Ogni auto ha un potenziale maggiore della precedente. Il salto deve notarsi subito.
-- Le prime si comprano dopo poche corse; poi l'attesa cresce. **[R]** Le ultime devono essere molto difficili da sbloccare: le Leggendarie chiedono centinaia di buone corse ciascuna.
+- **[R]** La seconda si compra dopo circa 7–8 vittorie 1v1; poi l'attesa cresce. Le ultime devono essere molto difficili da sbloccare: le Leggendarie chiedono da circa 150 a oltre 400 vittorie ciascuna **[P]**.
 - Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova.
 - Un'auto migliore porta più lontano anche con gli eventi rari, tranne FINE DEL MONDO.
 - Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
@@ -276,7 +278,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 ## 9. Monete e progressione
 
 - Le monete dipendono dalla distanza raggiunta, con un moltiplicatore per modalità e risultato.
-- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora un quarto di una vittoria 1v1 **[P]**.
+- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora circa un settimo di una vittoria 1v1 **[P]**.
 - **[R]** Chi perde l'1v1 non riceve monete.
 - **[R]** Nel Multiplayer si ricevono monete solo da un certo posto in su: per ora la prima metà della classifica, di più verso il primo posto **[P]**.
 
@@ -329,7 +331,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 | **Maxischermo** | Gara in corso vista dall'alto, con i segnalini dei giocatori |
 | **Modellino della mappa** | Tutte le zone; quelle non raggiunte sono in ombra con "?", la fine è un punto luminoso misterioso |
 
-Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, ALBUM **[N]**, MAPPA, IMPOSTAZIONI), per chi non vuole camminare.
+Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). **[R]** Niente pulsante GIOCA: per correre si attraversa un arco.
 
 **Primo accesso:** il giocatore va direttamente a una corsa Solo guidata, con "CLICCA ORA!" al momento giusto e contagiri più lento. Dopo la corsa arriva in lobby. La corsa guidata dà un piccolo premio fisso, non ha eventi rari e non vale come record.
 
@@ -337,7 +339,7 @@ Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, ALBUM **[N]**, M
 
 - Il primo click arriva entro pochi secondi dall'ingresso: niente menu né testi lunghi prima.
 - La corsa guidata termina con un souvenir fisso e il primo spazio dell'Album riempito.
-- La seconda auto si compra già nella prima sessione, dopo pochissime corse.
+- La seconda auto si compra dopo circa 7–8 vittorie 1v1 **[R]**: un obiettivo vicino, ma da guadagnare.
 - Missioni, Box e amici compaiono uno alla volta nelle corse successive, non tutti insieme.
 
 ### 10.1 Eventi del server [N]
@@ -615,7 +617,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 - [ ] **[N]** Ogni corsa valida lascia un souvenir della zona di arrivo.
 - [ ] **[N]** Correre rende molto più del Box, a parità di tempo.
 - [ ] **[N]** Nessuna novità cambia distanza, rarità o probabilità degli eventi.
-- [ ] **[N]** Un nuovo giocatore clicca entro pochi secondi e compra la seconda auto nella prima sessione.
+- [ ] **[N]** Un nuovo giocatore clicca entro pochi secondi e compra la seconda auto dopo circa 7–8 vittorie 1v1.
 
 ## 16. Decisioni aperte per l'autore
 

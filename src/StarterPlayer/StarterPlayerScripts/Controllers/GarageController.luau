@@ -31,7 +31,7 @@ local TIER_COLORS: { Color3 } = {
 local ROW_OFFSET = 34
 local STAND_SIZE = Vector3.new(12, 0.6, 22)
 local HITBOX_SIZE = Vector3.new(8, 7, 19)
-local LABEL_SIZE = UDim2.fromScale(16, 8)
+local LABEL_SIZE = UDim2.fromScale(16, 9)
 local LABEL_HEIGHT = 11
 local LABEL_VISIBLE_STUDS = 150
 local PROMPT_STUDS = 13
@@ -197,11 +197,12 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 			UDim2.fromScale(1, height)
 		)
 	end
-	createLine("CarName", 0, 0.34).Text = Texts.getCarName(car.id)
-	local stateLabel = createLine("State", 0.34, 0.28)
+	createLine("CarName", 0, 0.3).Text = Texts.getCarName(car.id)
+	local stateLabel = createLine("State", 0.3, 0.24)
 	stateLabel.TextColor3 = COINS_COLOR
-	createLine("Potential", 0.63, 0.18).Text = Texts.formatPotential(car.potential)
-	createLine("Events", 0.82, 0.18).Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
+	createLine("BaseSpeed", 0.55, 0.15).Text = Texts.formatBaseSpeed(car.baseSpeedKmh)
+	createLine("Potential", 0.7, 0.15).Text = Texts.formatPotential(car.potential)
+	createLine("Events", 0.85, 0.15).Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
 	return {
 		car = car,
 		platform = platform,

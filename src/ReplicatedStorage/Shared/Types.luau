@@ -27,6 +27,8 @@ export type CarData = {
 	price: number,
 	-- La fascia, da 1 (Inizio) a 4 (Leggendaria): decide quali eventi rari possono capitare.
 	tier: number,
+	-- Velocità media, in km/h, che l'auto tiene anche se si sbaglia tutto.
+	baseSpeedKmh: number,
 	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL.
 	potential: number,
 	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Per chi è in ritardo si
