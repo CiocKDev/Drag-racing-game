@@ -96,6 +96,7 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 
 - **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
 - **[P]** La zona verde è esatta: dentro la rarità sale, fuori scende (salvo un colpo di fortuna). Il momento migliore è al centro.
+- **[R]** Azzeccare un cambio (click nella zona verde) stringe la zona verde del successivo; sbagliarlo la allarga un po'. Gli effetti si sommano: azzeccare tutti i cambi è molto difficile. **[P]** La stretta totale è la stessa con poche o con molte marce, e sbagliare apposta non conviene mai.
 - A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola e la rarità scende.
 - Cliccare a raffica non deve mai convenire.
 - Le finestre devono essere impegnative ma leali anche su telefono.
@@ -138,7 +139,7 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 | 5 | **Portale Cosmico** | 1 su 100.000.000.000 | Almeno 4 su 5 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
 | ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **Tutti** | **La fine della mappa, o quasi** | **Non dall'auto** |
 
-Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, regolate al punto 1.5 guardando quanto spesso scattano davvero: con la prima auto un giocatore medio ha un evento in circa 1 corsa su 5.
+Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, regolate al punto 1.5 guardando quanto spesso scattano davvero: con la prima auto un giocatore medio ha un evento in circa 1 corsa su 8.
 
 **[R] La bravura apre gli eventi.** Un cambio è azzeccato se il click cade nella zona verde. Più cambi si azzeccano, più eventi diventano possibili; quelli sopra la propria fascia sono impossibili. Dentro ogni fascia, più un evento è potente, più è raro. Il numero della rarità rispetta la stessa regola: a ogni cambio sbagliato il suo tetto scende sotto la soglia del primo evento ormai impossibile. Le quote sono [P].
 

@@ -31,7 +31,7 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 
 ### [x] 1.2 Il cambio marcia
 - **Vedrai:** il contagiri si riempie, clicchi nella zona verde e la rarità "1 su N" sale o scende. La velocità cambia di conseguenza.
-- **Da fare:** contagiri con zona verde e numero della marcia; ogni cambio, un solo click, aggiorna l'unica rarità della corsa con precisione e fortuna; colore e velocità seguono il numero; la scala resta quella del GDD 4.3 anche con molte marce; marce alte più lunghe; limitatore e cambio automatico che abbassa la rarità; blocco dopo ogni click. Spazio, click, tocco, `A` e `R2`.
+- **Da fare:** contagiri con zona verde e numero della marcia; ogni cambio, un solo click, aggiorna l'unica rarità della corsa con precisione e fortuna; colore e velocità seguono il numero; la scala resta quella del GDD 4.3 anche con molte marce; marce alte più lunghe; zona verde più stretta dopo un cambio azzeccato e più larga dopo uno sbagliato; limitatore e cambio automatico che abbassa la rarità; blocco dopo ogni click. Spazio, click, tocco, `A` e `R2`.
 - **Finito quando:** a parità di fortuna una corsa precisa batte una mediocre, che batte una sbagliata; il numero non scende mai sotto 1 su 2 e i soli click non arrivano a 1 su 1.000.000.000.000; nei test cliccare a raffica rende meno che giocare male a tempo; i tre tipi di comando funzionano.
 - **GDD:** 4, 12 · **File:** `RaceMath`, `RaceConfig`, `CarConfig`, `InputController`, `RaceController`, `UIController`, `tests/RaceMathTest`
 - **Dopo:** 1.1

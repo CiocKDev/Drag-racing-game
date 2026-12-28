@@ -46,6 +46,15 @@ local RaceConfig = {
 	SHIFT_RANGE_SECONDS = 0.4, -- provvisorio
 	-- Più è alto, più la zona verde è stretta.
 	SHIFT_SHARPNESS = 2.5, -- provvisorio
+	-- Dopo un cambio azzeccato il margine del successivo si stringe, dopo uno sbagliato si allarga un
+	-- po'. Gli effetti si sommano: azzeccarli tutti diventa sempre più difficile.
+	-- Questo è il margine dell'ultimo cambio per chi ha azzeccato tutti gli altri: così non dipende
+	-- dal numero di marce.
+	LAST_SHIFT_EASE = 0.32, -- provvisorio
+	-- Quanta parte di un cambio azzeccato si recupera con uno sbagliato.
+	MISS_EASE_RECOVERY = 0.5, -- provvisorio
+	-- Il margine non diventa mai più largo di così: sbagliare apposta non deve convenire.
+	MAX_SHIFT_EASE = 1.15, -- provvisorio
 	-- Quanto si moltiplica la rarità con tutti i cambi esatti, e quanto si divide con tutti sbagliati.
 	-- È il totale della corsa: ogni cambio ne vale una parte, così più marce non danno di più.
 	SHIFTS_MAX_GAIN = 1000, -- provvisorio

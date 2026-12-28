@@ -229,6 +229,65 @@ return {
 		assert(getRarityAt(zoneStart - 0.002) < 500 and getRarityAt(zoneEnd + 0.002) < 500)
 	end,
 
+	["un cambio azzeccato stringe la zona verde dopo, uno sbagliato la allarga un po'"] = function()
+		-- Larghezza in secondi della zona verde dopo questi cambi: true è azzeccato.
+		local function getZoneSeconds(shifts: { boolean }): number
+			local run = RaceMath.newRun(car, startWithRarity(500))
+			for gear, isHit in shifts do
+				local ideal = car.gearSeconds[gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+				local errorSeconds = if isHit then 0 else 0.3
+				assert(RaceMath.shift(run, run.gearStartSeconds + ideal + errorSeconds, 0))
+			end
+			local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
+			assert(zoneStart and zoneEnd and zoneStart > 0 and zoneEnd < 1)
+			return (zoneEnd - zoneStart) * car.gearSeconds[run.gear]
+		end
+		local first = getZoneSeconds({})
+		local afterHit = getZoneSeconds({ true })
+		local afterMiss = getZoneSeconds({ false })
+		assert(afterHit < first and first < afterMiss)
+		assert(
+			first - afterHit > afterMiss - first,
+			"sbagliare aiuta più di quanto pesi azzeccare"
+		)
+		assert(getZoneSeconds({ true, true }) < afterHit)
+		local afterHitThenMiss = getZoneSeconds({ true, false })
+		assert(afterHitThenMiss > afterHit and afterHitThenMiss < first)
+		-- Sbagliare ancora non allarga all'infinito.
+		local limit = first * RaceConfig.MAX_SHIFT_EASE + 1e-9
+		assert(getZoneSeconds({ false, false, false }) <= limit)
+		-- Anche l'ultima zona, dopo soli cambi azzeccati, resta cliccabile da una persona.
+		local shifts = table.create(#car.gearSeconds - 1, true)
+		assert(getZoneSeconds(shifts) > 0.06, `troppo stretta: {getZoneSeconds(shifts)} s`)
+	end,
+
+	["sbagliare apposta un cambio non conviene mai"] = function()
+		math.randomseed(4)
+		-- Mediana della rarità finale di chi sbaglia apposta il cambio missedGear (0: nessuno).
+		local function getMedian(missedGear: number, skillSeconds: number): number
+			local rarities = {}
+			for index = 1, 4001 do
+				local run = RaceMath.newRun(car, startWithRarity(5000))
+				for gear, gearSeconds in car.gearSeconds do
+					local ideal = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+					local errorSeconds = if gear == missedGear
+						then 0.3
+						else (math.random() + math.random() - 1) * 2.45 * skillSeconds
+					RaceMath.shift(run, run.gearStartSeconds + ideal + errorSeconds, math.random())
+				end
+				rarities[index] = run.rarity
+			end
+			table.sort(rarities)
+			return rarities[2001]
+		end
+		for _, skillSeconds in { 0.04, 0.08, 0.12 } do
+			local honest = getMedian(0, skillSeconds)
+			for gear = 1, #car.gearSeconds do
+				assert(getMedian(gear, skillSeconds) < honest, `{skillSeconds} s, marcia {gear}`)
+			end
+		end
+	end,
+
 	["la velocità segue la rarità"] = function()
 		local function getTargetSpeed(errorSeconds: number): (number, number)
 			local run = RaceMath.newRun(car, startWithRarity(500))
@@ -323,7 +382,8 @@ return {
 		local fewMedian, fewRare = getSpread(3)
 		local manyMedian, manyRare = getSpread(12)
 		assert(math.abs(math.log10(manyMedian / fewMedian)) < 0.5, `{fewMedian}, {manyMedian}`)
-		assert(math.abs(math.log10(manyRare / fewRare)) < 0.5, `{fewRare}, {manyRare}`)
+		-- Con lo stesso errore a ogni click, il margine che si stringe pesa un po' diversamente.
+		assert(math.abs(math.log10(manyRare / fewRare)) < 0.7, `{fewRare}, {manyRare}`)
 	end,
 
 	["la distanza non cambia dopo lo scadere"] = function()
@@ -349,7 +409,7 @@ return {
 		assert(previousDistance < ZoneConfig.ROAD_LENGTH, "la strada è troppo corta")
 		-- Caso peggiore: tutta la fortuna all'ultimo cambio, con poco tempo per accelerare.
 		local count = 0
-		run = runWithShifts(car, startWithRarity(2), 0.1, function()
+		run = runWithShifts(car, startWithRarity(2), 0.03, function()
 			count += 1
 			return if count == #car.gearSeconds then 1 - 2 ^ -53 else 0
 		end)
