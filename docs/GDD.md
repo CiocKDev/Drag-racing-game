@@ -11,7 +11,7 @@ Questo file è la fonte di verità del progetto. Per un punto della ROADMAP bast
 - **[N]** = novità della versione 2.1, ricavata dall'analisi dei giochi Roblox popolari (sezione 17). Vale come una [P]: l'autore può cambiarla o toglierla.
 - Se una richiesta dell'autore in chat contraddice il file, vale la chat: segnala la differenza.
 - **[R] I numeri non sono fissati**, soprattutto quelli di zone e auto (quantità, lunghezze, velocità, prezzi). Il file descrive relazioni e sensazioni. Quando servono valori per il codice, proponi valori di prova, dichiarali provvisori e mettili nei moduli di configurazione, mai sparsi nel codice.
-- **Numeri decisi:** l'evento più raro capita davvero a circa **1 corsa su 1000**, ma sullo schermo si legge **1 su 1.000.000.000.000**. La rarità mostrata è scenica (sezione 4.3) e parte da **1 su 2**.
+- **Numeri decisi:** l'evento più raro capita davvero a circa **1 corsa su 1000 tra quelle con tutti i cambi azzeccati**, ma sullo schermo si legge **1 su 1.000.000.000.000**. La rarità mostrata è scenica (sezione 4.3) e parte da **1 su 2**.
 - Aggiungere, togliere o riordinare auto, zone ed eventi deve richiedere solo una modifica alla configurazione.
 - Non aggiungere sistemi non descritti qui (pet, rebirth, clan, officina...) senza chiedere.
 - Scrivi codice in **Luau**, con i nomi di cartelle, moduli e remote della sezione 13.
@@ -19,7 +19,7 @@ Questo file è la fonte di verità del progetto. Per un punto della ROADMAP bast
 
 ## 1. Il gioco in breve
 
-Gioco di drag racing cartoon con **un solo tasto**. Il giocatore parte al verde e cambia marcia al momento giusto. **Vince chi arriva più lontano**, non chi taglia un traguardo. Con le monete si comprano auto più potenti, che portano in zone nuove e sempre più spettacolari. In ogni corsa, però, un evento fortunato può ribaltare tutto e, molto raramente, portare **chiunque** in fondo alla mappa.
+Gioco di drag racing cartoon con **un solo tasto**. Il giocatore parte al verde e cambia marcia al momento giusto. **Vince chi arriva più lontano**, non chi taglia un traguardo. Con le monete si comprano auto più potenti, che portano in zone nuove e sempre più spettacolari. In ogni corsa, però, un evento fortunato può ribaltare tutto e, molto raramente, portare in fondo alla mappa chi azzecca tutti i cambi, **con qualsiasi auto**.
 
 **Riferimento di genere [R]:** i giochi Roblox "Throw a ...": un'azione semplice basata sul tempismo, un lancio spettacolare, una distanza, monete, potenziamento, si ripete. Qui il "lancio" è la corsa dell'auto.
 
@@ -128,26 +128,28 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 
 **[R]** Non c'è un'estrazione separata a fine corsa: gli eventi scattano quando la rarità finale supera una soglia. Più la soglia è alta, più l'evento porta lontano.
 
-| Livello | Evento | Soglia di rarità | Dove porta | Dipende da |
-|---|---|---|---|---|
-| 0 | **Nessun evento** | Sotto la prima | Distanza normale | Auto e rarità |
-| 1 | **Vento a favore** | 1 su 10.000 | Un po' oltre il normale | Auto e rarità |
-| 2 | **Super Turbo** | 1 su 1.000.000 | Nettamente oltre il normale | Auto e rarità |
-| 3 | **Mega Nitro** | 1 su 100.000.000 | Ben oltre il potenziale dell'auto | Soprattutto auto |
-| 4 | **Razzo Impazzito** | 1 su 10.000.000.000 | Molto lontano, più zone avanti | Soprattutto auto |
-| 5 | **Portale Cosmico** | 1 su 500.000.000.000 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
-| ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
+| Livello | Evento | Soglia di rarità | Cambi azzeccati **[R]** | Dove porta | Dipende da |
+|---|---|---|---|---|---|
+| 0 | **Nessun evento** | Sotto la prima | Qualsiasi | Distanza normale | Auto e rarità |
+| 1 | **Vento a favore** | 1 su 1.000.000 | Anche nessuno | Un po' oltre il normale | Auto e rarità |
+| 2 | **Super Turbo** | 1 su 10.000.000 | Almeno 1 su 5 | Nettamente oltre il normale | Auto e rarità |
+| 3 | **Mega Nitro** | 1 su 200.000.000 | Almeno 2 su 5 | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 4 | **Razzo Impazzito** | 1 su 5.000.000.000 | Almeno 3 su 5 | Molto lontano, più zone avanti | Soprattutto auto |
+| 5 | **Portale Cosmico** | 1 su 100.000.000.000 | Almeno 4 su 5 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
+| ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **Tutti** | **La fine della mappa, o quasi** | **Non dall'auto** |
 
-Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, da regolare al punto 1.5 guardando quanto spesso scattano davvero.
+Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, regolate al punto 1.5 guardando quanto spesso scattano davvero: con la prima auto un giocatore medio ha un evento in circa 1 corsa su 5.
 
-**[P] La scintilla.** FINE DEL MONDO deve capitare davvero a **circa 1 corsa su 1000**, a chiunque e con qualsiasi click. Per questo i click da soli non superano mai la penultima fascia. In ogni corsa c'è una possibilità su 1000, uguale per tutti, che dopo l'ultimo cambio il numero schizzi a 1 su 1.000.000.000.000.
+**[R] La bravura apre gli eventi.** Un cambio è azzeccato se il click cade nella zona verde. Più cambi si azzeccano, più eventi diventano possibili; quelli sopra la propria fascia sono impossibili. Dentro ogni fascia, più un evento è potente, più è raro. Il numero della rarità rispetta la stessa regola: a ogni cambio sbagliato il suo tetto scende sotto la soglia del primo evento ormai impossibile. Le quote sono [P].
+
+**[P] La scintilla.** I click da soli non superano mai la penultima fascia. Chi azzecca **tutti i cambi** ha una possibilità su 1000, uguale con ogni auto, che dopo l'ultimo cambio il numero schizzi a 1 su 1.000.000.000.000.
 
 ### 5.3 Regole degli eventi
 
 - **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
-- **[R]** FINE DEL MONDO ignora auto e abilità. Anche con la prima auto e click pessimi si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
+- **[R]** FINE DEL MONDO chiede tutti i cambi azzeccati ma ignora l'auto: anche con la prima si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
 - **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale.
-- **[P]** Fortuna e scintilla hanno le stesse probabilità per tutti e non dipendono da auto o modalità. Sugli eventi da 1 a 5 conta anche la precisione, perché alza la rarità.
+- **[P]** Fortuna e scintilla hanno le stesse probabilità con ogni auto e modalità. A parità di fortuna conta la precisione: alza la rarità e apre gli eventi più potenti.
 - **[P]** Un evento non peggiora mai il risultato.
 - **[R]** Chi non parte (sezione 4.1) non ha una rarità e non riceve eventi.
 - **[P]** Se due avversari ottengono FINE DEL MONDO nella stessa gara, vince comunque chi arriva più lontano.
@@ -334,7 +336,7 @@ Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, GARAGE, ALBUM **
 
 - **Notte del Raduno:** appuntamento settimanale breve, a orario fisso e uguale in tutti i server, con conto alla rovescia sul maxischermo. Lobby in festa, più monete e una versione speciale dei souvenir.
 - **Meteo a sorpresa:** ogni tanto una zona cambia per qualche minuto (tempesta di neve, eruzione, pioggia di meteore) e i suoi souvenir hanno una versione a tema.
-- Gli eventi valgono per tutti i presenti e **non cambiano le probabilità della fortuna**: FINE DEL MONDO esce sempre circa 1 volta su 1000.
+- Gli eventi valgono per tutti i presenti e **non cambiano le probabilità della fortuna**: FINE DEL MONDO esce sempre circa 1 volta su 1000 tra le corse con tutti i cambi azzeccati.
 - Le versioni speciali possono tornare: niente contenuti persi per sempre.
 
 ## 11. Telecamera, animazioni e suono
@@ -474,7 +476,7 @@ StarterPlayer/StarterPlayerScripts
     ├── CameraController
     ├── VFXController
     ├── SoundController
-    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada)
+    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-6 forzano un evento)
     └── UIController
 Workspace
 └── Lobby
@@ -496,14 +498,15 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
 | `ClickResult` | Server → Client della gara | id gara, giocatore, numero, istante, nuova rarità (vuota se il click è rifiutato o l'auto non parte) |
-| `LuckReveal` | Server → Client della gara | giocatore, evento, punto di arrivo |
-| `RaceResult` | Server → Client | classifica, distanze, monete, record, souvenir **[N]** |
+| `LuckReveal` | Server → Client della gara | id gara, giocatore, evento, rarità definitiva, punto di arrivo |
+| `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
 | `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
 | `Rematch` **[N]** | Client → Server | id gara |
 | `ServerEvent` **[N]** | Server → Client | evento, inizio, fine |
+| `ForceEvent` | Client → Server | id evento da forzare; ascoltato solo in Studio, per le prove |
 | `DataUpdate` | Server → Client | monete, auto, record, Album, missioni **[N]** |
 
 Il numero del click è 0 per la partenza, poi la marcia che si sta lasciando. RIGIOCA in Solo manda `JoinQueue` con modalità `"Solo"`. Il cambio automatico non viene comunicato: ogni client lo calcola da sé.
@@ -585,8 +588,8 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 - [ ] Vince sempre chi ha la distanza maggiore.
 - [ ] Server e client mostrano la stessa distanza finale.
 - [ ] Senza click la corsa finisce comunque, con un risultato basso.
-- [ ] FINE DEL MONDO esce davvero circa 1 volta su 1000 in una simulazione di moltissime corse, e mostra 1 su 1.000.000.000.000.
-- [ ] FINE DEL MONDO porta in fondo alla mappa anche con la prima auto e click pessimi.
+- [ ] FINE DEL MONDO esce davvero circa 1 volta su 1000 in una simulazione di moltissime corse con tutti i cambi azzeccati, mai se ne manca uno, e mostra 1 su 1.000.000.000.000.
+- [ ] FINE DEL MONDO porta in fondo alla mappa anche con la prima auto.
 - [ ] Gli altri eventi rari portano più lontano con auto migliori.
 - [ ] Dopo un evento raro il record normale e la progressione restano sensati.
 - [ ] Si può aggiungere un'auto, una zona o un evento cambiando solo la configurazione.
@@ -608,7 +611,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 | Durata della corsa | Fissa e breve, da provare |
 | Numero di auto e zone | Aperto |
 | Velocità, prezzi e lunghezze | Da bilanciare con i test |
-| Frequenza degli eventi intermedi | Da bilanciare; il più raro esce 1 volta su 1000 e mostra 1 su 1.000.000.000.000 |
+| Frequenza degli eventi intermedi | Da bilanciare; il più raro esce 1 volta su 1000 tra le corse con tutti i cambi azzeccati e mostra 1 su 1.000.000.000.000 |
 | Record normale e fortunato separati? | Sì |
 | Numero massimo di giocatori | Piccolo gruppo, da definire |
 | Si può potenziare un'auto? | No, si comprano solo auto nuove |

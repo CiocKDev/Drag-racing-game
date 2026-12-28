@@ -349,7 +349,7 @@ return {
 		assert(previousDistance < ZoneConfig.ROAD_LENGTH, "la strada è troppo corta")
 		-- Caso peggiore: tutta la fortuna all'ultimo cambio, con poco tempo per accelerare.
 		local count = 0
-		run = runWithShifts(car, startWithRarity(2), 0.39, function()
+		run = runWithShifts(car, startWithRarity(2), 0.1, function()
 			count += 1
 			return if count == #car.gearSeconds then 1 - 2 ^ -53 else 0
 		end)

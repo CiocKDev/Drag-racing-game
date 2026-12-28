@@ -34,6 +34,7 @@ local zoneLabel: TextLabel
 local timeLabel: TextLabel
 local rarityLabel: TextLabel
 local messageLabel: TextLabel
+local eventLabel: TextLabel
 local trafficLight: Frame
 local yellowLights: { Frame } = {}
 local greenLight: Frame
@@ -47,6 +48,7 @@ local resultView: Frame
 local resultTitleLabel: TextLabel
 local resultDistanceLabel: TextLabel
 local resultRarityLabel: TextLabel
+local resultEventLabel: TextLabel
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
 
@@ -225,9 +227,11 @@ local function createResultView(parent: Instance)
 	resultTitleLabel =
 		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.12), UDim2.fromScale(0.8, 0.1))
 	resultDistanceLabel =
-		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.24), UDim2.fromScale(0.8, 0.24))
+		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.23), UDim2.fromScale(0.8, 0.23))
 	resultRarityLabel =
-		createLabel(resultView, "Rarity", UDim2.fromScale(0.5, 0.5), UDim2.fromScale(0.8, 0.12))
+		createLabel(resultView, "Rarity", UDim2.fromScale(0.5, 0.47), UDim2.fromScale(0.8, 0.1))
+	resultEventLabel =
+		createLabel(resultView, "Event", UDim2.fromScale(0.5, 0.575), UDim2.fromScale(0.8, 0.1))
 
 	replayButton = Instance.new("TextButton")
 	replayButton.Name = "Replay"
@@ -290,6 +294,19 @@ function UIController.showRarity(rarity: number)
 	rarityLabel.TextColor3 = color
 end
 
+-- Il numero che gira al momento fortuna: solo al centro, perché non è ancora quello vero.
+function UIController.showSpinningRarity(rarity: number)
+	messageLabel.Text = Texts.formatRarity(rarity)
+	messageLabel.TextColor3 = getRarityColor(rarity)
+end
+
+-- Rarità definitiva e nome dell'evento, se c'è.
+function UIController.showLuck(luckResult: Types.LuckResult)
+	UIController.showRarity(luckResult.rarity)
+	eventLabel.Text = Texts.EVENT_NAMES[luckResult.eventId] or ""
+	eventLabel.TextColor3 = getRarityColor(luckResult.rarity)
+end
+
 -- Numero della marcia e sua zona verde, da 0 a 1 del contagiri; nil se non si cambia più.
 function UIController.setGear(gear: number, zoneStart: number?, zoneEnd: number?)
 	gearLabel.Text = tostring(gear)
@@ -324,6 +341,7 @@ function UIController.showRace()
 	raceView.Visible = true
 	revGauge.Visible = false
 	rarityLabel.Text = ""
+	eventLabel.Text = ""
 	UIController.setStartVisible(true)
 	UIController.setTrafficLight(0, false)
 	UIController.setCharge(0)
@@ -332,13 +350,15 @@ function UIController.showRace()
 	UIController.showMessage(Texts.RACE_READY)
 end
 
--- rarity è nil se l'auto non è partita.
-function UIController.showResult(title: string, distance: number, rarity: number?)
+-- rarity ed eventId sono nil se l'auto non è partita.
+function UIController.showResult(title: string, distance: number, rarity: number?, eventId: string?)
 	raceView.Visible = false
 	resultTitleLabel.Text = title
 	resultDistanceLabel.Text = Texts.formatDistance(distance)
 	resultRarityLabel.Text = if rarity then Texts.formatRarity(rarity) else ""
 	resultRarityLabel.TextColor3 = if rarity then getRarityColor(rarity) else TEXT_COLOR
+	resultEventLabel.Text = if eventId then Texts.EVENT_NAMES[eventId] or "" else ""
+	resultEventLabel.TextColor3 = resultRarityLabel.TextColor3
 	resultView.Visible = true
 	-- Con il controller un pulsante si preme solo se è selezionato.
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
@@ -368,6 +388,8 @@ function UIController.init()
 		createLabel(raceView, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
 	messageLabel =
 		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.365), UDim2.fromScale(0.8, 0.12))
+	eventLabel =
+		createLabel(raceView, "Event", UDim2.fromScale(0.5, 0.485), UDim2.fromScale(0.8, 0.1))
 	createTrafficLight(raceView)
 	createChargeBar(raceView)
 	createRevGauge(raceView)

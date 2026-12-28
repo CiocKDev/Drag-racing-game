@@ -25,6 +25,38 @@ export type ZoneData = {
 	colorHex: string,
 }
 
+export type LuckEvent = {
+	id: string,
+	-- Rarità da cui scatta l'evento.
+	minRarity: number,
+	-- Quota di cambi azzeccati (nella zona verde) che serve, da 0 a 1: con meno è impossibile.
+	minHitShare: number,
+	-- Quante volte la distanza normale.
+	distanceFactor: number,
+	-- Per quanto gira il numero dopo l'ultimo cambio, prima dell'accelerazione. Più lungo del ritardo
+	-- massimo di un click: se l'ultimo cambio è automatico il server lo sa solo dopo.
+	suspenseSeconds: number,
+	-- Durata minima dell'accelerazione: se non ci sta, la corsa finisce un po' più tardi.
+	sceneSeconds: number,
+}
+
+-- Esito del momento fortuna deciso dal server, contenuto del remote LuckReveal.
+export type LuckResult = {
+	eventId: string,
+	-- La rarità definitiva: con la scintilla non è quella dei click.
+	rarity: number,
+	-- Metri a cui finisce la corsa.
+	distance: number,
+}
+
+-- L'accelerazione dell'evento, in secondi dal verde.
+export type LuckBoost = {
+	startSeconds: number,
+	finishSeconds: number,
+	-- Metri aggiunti alla corsa normale tra startSeconds e finishSeconds.
+	bonusDistance: number,
+}
+
 export type StartResult = {
 	-- La N di "1 su N": più è alta, più l'auto è veloce.
 	rarity: number,
@@ -41,13 +73,18 @@ export type Run = {
 	rarity: number,
 	-- Marcia inserita, a partire da 1.
 	gear: number,
+	-- Cambi fatti nella zona verde.
+	hitCount: number,
 	-- Secondi dal verde a cui è entrata la marcia.
 	gearStartSeconds: number,
 	targetSpeed: number,
 	-- Passi fissi già calcolati dal verde.
 	stepCount: number,
 	speed: number,
+	-- Metri della corsa normale, senza quelli dell'evento.
 	distance: number,
+	-- nil prima del momento fortuna.
+	luckBoost: LuckBoost?,
 }
 
 -- La corsa di un giocatore vista dal server, che è quella ufficiale.
@@ -58,6 +95,8 @@ export type Racer = {
 	run: Run?,
 	-- Istante in cui la corsa finisce; vale solo quando run esiste.
 	finishAt: number,
+	-- nil prima del momento fortuna, e sempre se l'auto non parte.
+	luckResult: LuckResult?,
 }
 
 export type PredictedClick = {
@@ -72,10 +111,12 @@ export type Prediction = {
 	startResult: StartResult,
 	isStartConfirmed: boolean,
 	clicks: { PredictedClick },
+	-- nil finché il server non lo rivela.
+	luckResult: LuckResult?,
 	run: Run,
 }
 
-export type RaceState = "Preparing" | "Lights" | "Racing" | "Finished"
+export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
 
 -- Contenuto dei remote RaceSetup e RaceResult: una voce per giocatore.
 export type RacerSetup = {
@@ -87,8 +128,9 @@ export type RacerSetup = {
 export type RacerResult = {
 	userId: number,
 	distance: number,
-	-- nil se l'auto non è partita.
+	-- nil se l'auto non è partita, come eventId.
 	rarity: number?,
+	eventId: string?,
 }
 
 return {}

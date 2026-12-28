@@ -3,8 +3,10 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
+local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
@@ -30,6 +32,8 @@ type MessageWindow = {
 local random = Random.new()
 local races: { [Player]: Race } = {}
 local messageWindows: { [Player]: MessageWindow } = {}
+-- Solo in Studio: l'evento scelto con i tasti di prova per la prossima fortuna.
+local forcedEventIds: { [Player]: string } = {}
 local lastRaceId = 0
 
 local RaceService = {}
@@ -58,23 +62,57 @@ local function finishRace(race: Race, racer: Types.Racer)
 	end
 	race.state = "Finished"
 	races[race.player] = nil
-	RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
+	local luckResult = racer.luckResult
 	local results: { Types.RacerResult } = {
 		{
 			userId = race.player.UserId,
-			distance = run.distance,
-			rarity = if run.hasStarted then run.rarity else nil,
+			distance = if luckResult then luckResult.distance else 0,
+			rarity = if luckResult then luckResult.rarity else nil,
+			eventId = if luckResult then luckResult.eventId else nil,
 		},
 	}
 	Remotes.RaceResult:FireClient(race.player, race.id, results)
 end
 
--- La partenza è decisa: la comunica e fissa la fine della corsa.
+local function scheduleFinish(race: Race, racer: Types.Racer)
+	task.delay(racer.finishAt - workspace:GetServerTimeNow(), finishRace, race, racer)
+end
+
+-- Estrae la fortuna solo adesso, a cambi finiti: prima nessuno può conoscerla.
+local function revealLuck(race: Race, racer: Types.Racer)
+	local forcedEventId = forcedEventIds[race.player]
+	local luckResult =
+		RaceRules.decideLuck(racer, random:NextNumber(), random:NextNumber(), forcedEventId)
+	if not luckResult then
+		return
+	end
+	forcedEventIds[race.player] = nil
+	race.state = "Luck"
+	Remotes.LuckReveal:FireClient(race.player, race.id, race.player.UserId, luckResult)
+	scheduleFinish(race, racer)
+end
+
+-- Va richiamata a ogni cambio: se la marcia è ancora la stessa quando la rarità diventa definitiva,
+-- non sono arrivati altri click.
+local function scheduleLuck(race: Race, racer: Types.Racer, run: Types.Run)
+	local gear = run.gear
+	task.delay(RaceRules.getLuckDueAt(racer) - workspace:GetServerTimeNow(), function()
+		if race.state ~= "Finished" and run.gear == gear then
+			revealLuck(race, racer)
+		end
+	end)
+end
+
+-- La partenza è decisa: la comunica. Chi non parte finisce subito, gli altri dopo la fortuna.
 local function onStartDecided(race: Race, racer: Types.Racer, pressedAt: number)
 	local run = racer.run
 	local rarity = if run and run.hasStarted then run.rarity else nil
 	Remotes.ClickResult:FireClient(race.player, race.id, race.player.UserId, 0, pressedAt, rarity)
-	task.delay(racer.finishAt - workspace:GetServerTimeNow(), finishRace, race, racer)
+	if run and run.hasStarted then
+		scheduleLuck(race, racer, run)
+	else
+		scheduleFinish(race, racer)
+	end
 end
 
 local function startLights(race: Race)
@@ -151,8 +189,9 @@ local function onClickReceived(
 		end
 		return
 	end
-	local isValid = RaceRules.submitShift(racer, clickNumber, clickedAt, now, random:NextNumber())
 	local run = racer.run
+	local previousGear = if run then run.gear else 0
+	local isValid = RaceRules.submitShift(racer, clickNumber, clickedAt, now, random:NextNumber())
 	-- Anche il rifiuto va detto: il client ha già cambiato marcia e deve tornare indietro.
 	Remotes.ClickResult:FireClient(
 		player,
@@ -162,6 +201,18 @@ local function onClickReceived(
 		clickedAt,
 		if isValid and run then run.rarity else nil
 	)
+	-- Anche un click rifiutato può aver fatto scattare un cambio automatico.
+	if run and run.gear ~= previousGear then
+		scheduleLuck(race, racer, run)
+	end
+end
+
+-- Prova degli eventi, solo in Studio.
+local function onForceEvent(player: Player, eventId: unknown)
+	if canSendMessage(player) and type(eventId) == "string" and LuckConfig.getEvent(eventId) then
+		forcedEventIds[player] = eventId
+		print(`Prova: il prossimo momento fortuna sarà {eventId}`)
+	end
 end
 
 local function onPlayerRemoving(player: Player)
@@ -171,12 +222,16 @@ local function onPlayerRemoving(player: Player)
 	end
 	races[player] = nil
 	messageWindows[player] = nil
+	forcedEventIds[player] = nil
 end
 
 function RaceService.init()
 	Remotes.JoinQueue.OnServerEvent:Connect(onJoinQueue)
 	Remotes.RaceReady.OnServerEvent:Connect(onRaceReady)
 	Remotes.Click.OnServerEvent:Connect(onClickReceived)
+	if RunService:IsStudio() then
+		Remotes.ForceEvent.OnServerEvent:Connect(onForceEvent)
+	end
 	Players.PlayerRemoving:Connect(onPlayerRemoving)
 end
 

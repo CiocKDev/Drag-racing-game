@@ -29,12 +29,16 @@ local LIGHTS_DISPLAY_SECONDS = 1.5
 local RARITY_DISPLAY_SECONDS = 1
 -- In quanto tempo l'auto recupera la posizione corretta dopo una risposta del server.
 local CORRECTION_SECONDS = 0.15
+-- Ogni quanto cambia il numero che gira al momento fortuna: veloce all'inizio, lento alla fine.
+local FAST_SPIN_SECONDS = 0.04
+local SLOW_SPIN_SECONDS = 0.3
 
 -- La corsa sullo schermo: riceve i messaggi del server che portano il suo id.
 type ActiveRace = {
 	id: number,
 	onRaceStart: (greenAt: number) -> (),
 	onClickResult: (clickNumber: number, rarity: number?) -> (),
+	onLuckReveal: (luckResult: Types.LuckResult) -> (),
 	onRaceResult: (result: Types.RacerResult) -> (),
 	destroy: () -> (),
 }
@@ -66,6 +70,10 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	local shownRarityGear = 0
 	-- Quando togliere la rarità dal centro; nil se non c'è.
 	local hideRarityAt: number? = nil
+	-- Rarità da cui è partito il numero che gira; nil se non sta girando.
+	local spinFromRarity: number? = nil
+	local nextSpinAt = 0
+	local isLuckShown = false
 	-- Metri tra l'auto disegnata e quella calcolata: evita lo scatto quando risponde il server.
 	local correction = 0
 	local isTimeUp = false
@@ -140,6 +148,41 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		end
 	end
 
+	-- Dopo l'ultimo cambio il numero gira, rallenta verso la rarità definitiva e si ferma quando
+	-- parte l'accelerazione. Finché il server non risponde gira e basta: copre il ritardo di rete.
+	local function updateLuck(currentPrediction: Types.Prediction, now: number, elapsed: number)
+		local run = currentPrediction.run
+		local boost = run.luckBoost
+		local luckResult = currentPrediction.luckResult
+		if boost and luckResult and elapsed >= boost.startSeconds then
+			if not isLuckShown then
+				isLuckShown = true
+				UIController.showLuck(luckResult)
+			end
+			return
+		end
+		local fromRarity = spinFromRarity or run.rarity
+		spinFromRarity = fromRarity
+		if now < nextSpinAt then
+			return
+		end
+		local progress = 0
+		local rarity = fromRarity
+		if boost and luckResult then
+			local spinSeconds = boost.startSeconds - run.gearStartSeconds
+			progress = math.clamp((elapsed - run.gearStartSeconds) / spinSeconds, 0, 1)
+			rarity = fromRarity * (luckResult.rarity / fromRarity) ^ progress
+		end
+		-- Le cifre sono a caso, la grandezza no: così il numero si allunga poco alla volta.
+		local shownRarity = rarity * (0.3 + 2 * math.random())
+		UIController.showSpinningRarity(
+			math.clamp(shownRarity, RaceConfig.MIN_RARITY, RaceConfig.MAX_CLICK_RARITY)
+		)
+		nextSpinAt = now
+			+ FAST_SPIN_SECONDS
+			+ (SLOW_SPIN_SECONDS - FAST_SPIN_SECONDS) * progress ^ 2
+	end
+
 	-- Mostra marcia e rarità quando cambiano, sia per un click sia per un cambio automatico.
 	-- La marcia cambia subito, la rarità solo quando è quella ufficiale.
 	local function updateGear(currentPrediction: Types.Prediction, now: number, elapsed: number)
@@ -147,6 +190,15 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		if run.gear ~= shownGear then
 			shownGear = run.gear
 			UIController.setGear(shownGear, RaceMath.getGreenZone(run))
+		end
+		UIController.setRevs(RaceMath.getRevs(run, elapsed))
+		if not RaceMath.canShift(run) then
+			updateLuck(currentPrediction, now, elapsed)
+			return
+		elseif spinFromRarity then
+			-- Il server ha rifiutato l'ultimo click: si torna alla marcia di prima.
+			spinFromRarity = nil
+			hideRarityAt = now
 		end
 		if run.gear ~= shownRarityGear and RacePrediction.isConfirmed(currentPrediction) then
 			shownRarityGear = run.gear
@@ -156,7 +208,6 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			hideRarityAt = nil
 			UIController.showMessage("")
 		end
-		UIController.setRevs(RaceMath.getRevs(run, elapsed))
 	end
 
 	local function updateRun(
@@ -171,12 +222,15 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		local visualDistance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
 		CarRenderer.setDistance(car, visualDistance)
 		MapStreamer.update(visualDistance)
-		UIController.setDistance(math.max(run.distance + correction, 0))
+		local finishSeconds = RaceMath.getFinishSeconds(run)
+		local raceDistance =
+			RaceMath.getVisualDistance(run, math.min(elapsedSeconds, finishSeconds))
+		UIController.setDistance(math.max(raceDistance + correction, 0))
 		if not run.hasStarted or isTimeUp then
 			return
 		end
 		updateGear(currentPrediction, now, elapsedSeconds)
-		if elapsedSeconds >= RaceConfig.DURATION_SECONDS then
+		if elapsedSeconds >= finishSeconds then
 			isTimeUp = true
 			InputController.setHandlers(nil, nil)
 			UIController.showMessage(Texts.RACE_FINISHED)
@@ -184,8 +238,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	end
 
 	local function onFrame(frameSeconds: number)
-		CameraController.follow(car)
 		if not greenAt then
+			CameraController.follow(car)
 			return
 		end
 		local now = workspace:GetServerTimeNow()
@@ -207,12 +261,18 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		if prediction then
 			updateRun(prediction, now, elapsedSeconds, frameSeconds)
 		end
+		-- Dopo aver spostato l'auto: negli eventi rari un fotogramma vale decine di metri.
+		CameraController.follow(car)
 		UIController.setTimeLeft(
 			math.clamp(RaceConfig.DURATION_SECONDS - elapsedSeconds, 0, RaceConfig.DURATION_SECONDS)
 		)
 
 		-- Dopo il risultato resta solo da finire la frenata.
-		local hasStopped = elapsedSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
+		local stopSeconds = RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
+		if prediction then
+			stopSeconds = math.max(stopSeconds, RaceMath.getFinishSeconds(prediction.run))
+		end
+		local hasStopped = elapsedSeconds >= stopSeconds
 		if result and (hasStopped or not result.rarity) then
 			frameConnection:Disconnect()
 		end
@@ -238,6 +298,18 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		end
 	end
 
+	local function onLuckReveal(luckResult: Types.LuckResult)
+		local startGreenAt = greenAt
+		if not prediction or not startGreenAt then
+			return
+		end
+		local elapsedSeconds = workspace:GetServerTimeNow() - startGreenAt
+		RaceMath.advance(prediction.run, elapsedSeconds)
+		local shownDistance = RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
+		RacePrediction.revealLuck(prediction, luckResult, elapsedSeconds)
+		correction += shownDistance - RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
+	end
+
 	local function onRaceResult(raceResult: Types.RacerResult)
 		result = raceResult
 		InputController.setHandlers(nil, nil)
@@ -248,13 +320,15 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 				title = if startResult.isBurned then Texts.BURNED_START else Texts.MISSED_START
 			end
 			RaceMath.advance(prediction.run, RaceConfig.DURATION_SECONDS)
-			if math.abs(prediction.run.distance - raceResult.distance) > 0.01 then
+			local run = prediction.run
+			local distance = RaceMath.getVisualDistance(run, RaceMath.getFinishSeconds(run))
+			if math.abs(distance - raceResult.distance) > 0.01 then
 				warn(
-					`Corsa {raceId}: metri diversi, client {prediction.run.distance}, server {raceResult.distance}`
+					`Corsa {raceId}: metri diversi, client {distance}, server {raceResult.distance}`
 				)
 			end
 		end
-		UIController.showResult(title, raceResult.distance, raceResult.rarity)
+		UIController.showResult(title, raceResult.distance, raceResult.rarity, raceResult.eventId)
 	end
 
 	UIController.showRace()
@@ -267,6 +341,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			greenAt = startGreenAt
 		end,
 		onClickResult = onClickResult,
+		onLuckReveal = onLuckReveal,
 		onRaceResult = onRaceResult,
 		destroy = function()
 			InputController.setHandlers(nil, nil)
@@ -315,6 +390,12 @@ local function onClickResult(
 	end
 end
 
+local function onLuckReveal(raceId: number, userId: number, luckResult: Types.LuckResult)
+	if activeRace and activeRace.id == raceId and userId == Players.LocalPlayer.UserId then
+		activeRace.onLuckReveal(luckResult)
+	end
+end
+
 local function onRaceResult(raceId: number, results: { Types.RacerResult })
 	if not activeRace or activeRace.id ~= raceId then
 		return
@@ -349,6 +430,7 @@ function RaceController.start()
 	Remotes.RaceSetup.OnClientEvent:Connect(onRaceSetup)
 	Remotes.RaceStart.OnClientEvent:Connect(onRaceStart)
 	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)
+	Remotes.LuckReveal.OnClientEvent:Connect(onLuckReveal)
 	Remotes.RaceResult.OnClientEvent:Connect(onRaceResult)
 	UIController.setReplayHandler(requestRace)
 	requestRace()

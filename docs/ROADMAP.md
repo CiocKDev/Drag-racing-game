@@ -50,10 +50,10 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 - **GDD:** 6.1, 6.2, 13.2 · **File:** `Shared/ZoneConfig`, `MapStreamer`, `CarRenderer`, `UIController`
 - **Dopo:** 1.3
 
-### [ ] 1.5 Il momento fortuna
+### [x] 1.5 Il momento fortuna
 - **Vedrai:** dopo l'ultimo cambio il numero della rarità gira e si ferma. Se supera una soglia scatta Vento a favore, Super Turbo o di più; rarissimamente schizza a 1 su 1.000.000.000.000: FINE DEL MONDO, che ti porta in fondo alla mappa.
-- **Da fare:** `LuckConfig` con le soglie di rarità dei livelli da 1 a 5 e la scintilla di FINE DEL MONDO (esce davvero 1 volta su 1000, mostra 1 su 1.000.000.000.000); fortuna e scintilla estratte dal server; tetto alla rarità dei soli click; `LuckReveal` inviato solo al momento giusto; accelerazione fluida fino al punto deciso; evento nella schermata finale. Comando di prova, solo in Studio, per forzare un evento.
-- **Finito quando:** una tabella mostra quanto spesso scatta ogni evento per giocatori scarsi, medi e bravi; in una simulazione di almeno un milione di corse FINE DEL MONDO esce circa 1 volta su 1000, con click ottimi o pessimi; ogni evento porta almeno alla distanza normale; gli eventi rari vanno più lontano con auto migliori; FINE DEL MONDO arriva in fondo anche con click pessimi, gli altri no con la prima auto.
+- **Da fare:** `LuckConfig` con le soglie di rarità dei livelli da 1 a 5 e la scintilla di FINE DEL MONDO (esce davvero 1 volta su 1000 a chi azzecca tutti i cambi, mostra 1 su 1.000.000.000.000); fortuna e scintilla estratte dal server; tetto alla rarità dei soli click; `LuckReveal` inviato solo al momento giusto; accelerazione fluida fino al punto deciso; evento nella schermata finale. Comando di prova, solo in Studio, per forzare un evento.
+- **Finito quando:** una tabella mostra quanto spesso scatta ogni evento per giocatori scarsi, medi e bravi; in una simulazione di almeno un milione di corse FINE DEL MONDO esce circa 1 volta su 1000 con tutti i cambi azzeccati e mai se ne manca uno; ogni evento chiede la sua bravura minima; ogni evento porta almeno alla distanza normale; gli eventi rari vanno più lontano con auto migliori; FINE DEL MONDO arriva in fondo anche con la prima auto, gli altri no.
 - **GDD:** 4.3, 5.1–5.4, 13.1 (punto 6) · **File:** `Shared/LuckConfig`, `RaceMath`, `RaceService`, `RaceController`, `UIController`, `tests/LuckTest`
 - **Dopo:** 1.4
 

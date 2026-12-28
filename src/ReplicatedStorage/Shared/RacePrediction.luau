@@ -13,6 +13,9 @@ local function rebuild(prediction: Types.Prediction, elapsedSeconds: number)
 		RaceMath.replayShift(run, click.elapsedSeconds, click.rarity)
 	end
 	RaceMath.advance(run, elapsedSeconds)
+	if prediction.luckResult then
+		RaceMath.applyLuck(run, prediction.luckResult)
+	end
 	prediction.run = run
 end
 
@@ -21,6 +24,7 @@ function RacePrediction.new(car: Types.CarData, startResult: Types.StartResult):
 		startResult = startResult,
 		isStartConfirmed = false,
 		clicks = {},
+		luckResult = nil,
 		run = RaceMath.newRun(car, startResult),
 	}
 end
@@ -77,6 +81,16 @@ function RacePrediction.confirmClick(
 			return
 		end
 	end
+end
+
+-- Il momento fortuna rivelato dal server.
+function RacePrediction.revealLuck(
+	prediction: Types.Prediction,
+	luckResult: Types.LuckResult,
+	elapsedSeconds: number
+)
+	prediction.luckResult = luckResult
+	rebuild(prediction, elapsedSeconds)
 end
 
 -- true se la rarità attuale è quella ufficiale, cioè il server ha risposto a tutto.
