@@ -470,8 +470,8 @@ local function onRaceResult(raceId: number, results: { Types.RacerResult })
 	end
 end
 
-local function requestRace()
-	Remotes.JoinQueue:FireServer("Solo")
+local function requestRace(mode: Types.RaceMode)
+	Remotes.JoinQueue:FireServer(mode)
 end
 
 local function goToLobby()
@@ -493,7 +493,9 @@ function RaceController.start()
 	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)
 	Remotes.LuckReveal.OnClientEvent:Connect(onLuckReveal)
 	Remotes.RaceResult.OnClientEvent:Connect(onRaceResult)
-	UIController.setReplayHandler(requestRace)
+	UIController.setReplayHandler(function()
+		requestRace("Solo")
+	end)
 	UIController.setLobbyHandler(goToLobby)
 	LobbyController.setPlayHandler(requestRace)
 	goToLobby()

@@ -38,6 +38,11 @@ local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
 local LOBBY_MESSAGE_SECONDS = 3
+-- Pulsanti delle altre schermate, in colonna sotto le monete.
+local MENU_TOP = 0.25
+local MENU_SPACING = 0.095
+local MENU_OFF_COLOR = Color3.fromRGB(70, 70, 85)
+local MENU_OFF_TEXT_COLOR = Color3.fromRGB(165, 165, 180)
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
 local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
 
@@ -369,11 +374,32 @@ local function createResultView(parent: Instance)
 	lobbyButton.Activated:Connect(onLobbyActivated)
 end
 
--- In lobby solo un messaggio che dura poco: per correre si attraversa un arco.
+-- Una schermata che non esiste ancora: il pulsante è spento e premendolo dice solo che arriverà.
+local function createMenuButton(index: number, name: string, text: string)
+	local button = UIElements.createButton(
+		lobbyView,
+		name,
+		UDim2.fromScale(0.09, MENU_TOP + (index - 1) * MENU_SPACING),
+		UDim2.fromScale(0.14, 0.08),
+		MENU_OFF_COLOR,
+		text
+	)
+	button.TextColor3 = MENU_OFF_TEXT_COLOR
+	button.AutoButtonColor = false
+	button.Activated:Connect(function()
+		UIController.showLobbyMessage(Texts.formatComingSoon(text))
+	end)
+end
+
+-- In lobby un messaggio che dura poco e i pulsanti delle altre schermate: per correre si attraversa
+-- un arco.
 local function createLobbyView(parent: Instance)
 	lobbyView = createView(parent, "LobbyView")
 	lobbyMessageLabel =
 		createLabel(lobbyView, "Message", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.7, 0.08))
+	createMenuButton(1, "Album", Texts.ALBUM)
+	createMenuButton(2, "Map", Texts.MAP)
+	createMenuButton(3, "Settings", Texts.SETTINGS)
 end
 
 function UIController.setCharge(holdSeconds: number)

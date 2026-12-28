@@ -91,7 +91,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 5.3, 8, 10, 13.6 · **File:** `Shared/CarConfig`, `Shared/UpgradeConfig`, `Shared/LuckConfig`, `Services/ShopService`, `Workspace/Lobby`, `LobbyController`, `GarageController`, `UpgradeController`, `CarRenderer`
 - **Dopo:** 2.2
 
-### [ ] 2.4 La lobby
+### [x] 2.4 La lobby
 - **Vedrai:** nel piazzale del punto 2.3 trovi anche gli archi 1v1 e MULTIPLAYER e i pulsanti delle altre schermate.
 - **Da fare:** ci sono già piazzale, garage, arco SOLO e passaggio lobby–gara–lobby (punto 2.3). Mancano: archi 1v1 e MULTIPLAYER con "Presto"; pulsanti ALBUM, MAPPA, IMPOSTAZIONI, spenti finché non esistono; code in `QueueService`; aspetto più curato.
 - **Finito quando:** si gioca attraversando gli archi, senza pulsante GIOCA; dopo ogni gara personaggio, telecamera e comandi tornano normali; chi è in lobby non vede le auto delle gare altrui.

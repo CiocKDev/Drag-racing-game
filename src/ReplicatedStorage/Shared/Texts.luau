@@ -66,7 +66,15 @@ local EVENT_NAMES: { [string]: string } = {
 	WorldEnd = "FINE DEL MONDO!",
 }
 
+-- La chiave è Types.RaceMode.
+local MODE_NAMES: { [string]: string } = {
+	Solo = "SOLO",
+	Duel = "1v1",
+	Multiplayer = "MULTIPLAYER",
+}
+
 local Texts = {
+	ALBUM = "ALBUM",
 	BURNED_START = "MOTORE BRUCIATO!",
 	MAX_LEVEL = "MASSIMO",
 	MISSED_START = "NON SEI PARTITO!",
@@ -74,18 +82,21 @@ local Texts = {
 	CAR_NAMES = CAR_NAMES,
 	CAR_IN_USE = "IN USO",
 	CAR_OWNED = "TUA",
+	COMING_SOON = "PRESTO",
 	DATA_LOADING = "Carico i tuoi dati...",
 	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
 	DATA_SESSION_ENDED = "Il gioco è stato aperto da un'altra parte o il server si è chiuso. Rientra per continuare!",
 	EVENT_NAMES = EVENT_NAMES,
 	GARAGE = "GARAGE",
+	MAP = "MAPPA",
+	MODE_NAMES = MODE_NAMES,
 	NEW_RECORD = "NUOVO RECORD!",
 	NEW_LUCKY_RECORD = "NUOVO RECORD FORTUNATO!",
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	RECORD = "RECORD",
 	REPLAY = "RIGIOCA",
-	SOLO = "SOLO",
+	SETTINGS = "IMPOSTAZIONI",
 	TO_LOBBY = "VAI ALLA LOBBY",
 	SELECT = "SCEGLI",
 	SHOP_MESSAGES = SHOP_MESSAGES,
@@ -99,6 +110,11 @@ local Texts = {
 -- Un'auto di prova può non avere ancora un nome.
 function Texts.getCarName(carId: string): string
 	return CAR_NAMES[carId] or carId
+end
+
+-- Per un arco o una schermata che non c'è ancora.
+function Texts.formatComingSoon(name: string): string
+	return `{name}: arriva presto!`
 end
 
 function Texts.formatDistance(distance: number): string

@@ -60,8 +60,8 @@ function UIElements.createButton(
 	return button
 end
 
--- Scritta grande su una faccia di un blocco della lobby.
-function UIElements.createSign(part: BasePart, face: Enum.NormalId, text: string)
+-- Scritta grande su una faccia di un blocco della lobby; subtitle, se c'è, sta sotto in piccolo.
+function UIElements.createSign(part: BasePart, face: Enum.NormalId, text: string, subtitle: string?)
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Sign"
 	gui.Face = face
@@ -69,9 +69,23 @@ function UIElements.createSign(part: BasePart, face: Enum.NormalId, text: string
 	gui.PixelsPerStud = 20
 	gui.LightInfluence = 0
 	gui.Parent = part
-	local label =
-		UIElements.createLabel(gui, "Text", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.96, 0.9))
+	local textHeight = if subtitle then 0.55 else 0.9
+	local label = UIElements.createLabel(
+		gui,
+		"Text",
+		UDim2.fromScale(0.5, 0.05),
+		UDim2.fromScale(0.96, textHeight)
+	)
 	label.Text = text
+	if subtitle then
+		UIElements.createLabel(
+			gui,
+			"Subtitle",
+			UDim2.fromScale(0.5, 0.62),
+			UDim2.fromScale(0.96, 0.32)
+		).Text =
+			subtitle
+	end
 end
 
 return UIElements
