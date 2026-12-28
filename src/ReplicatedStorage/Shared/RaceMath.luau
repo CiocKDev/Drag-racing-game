@@ -1,6 +1,7 @@
 --!strict
 -- Formule della gara, uguali su server e client. Modulo puro: tempi e click arrivano come parametri.
 
+local LuckConfig = require("./LuckConfig")
 local RaceConfig = require("./RaceConfig")
 local Types = require("./Types")
 local ZoneConfig = require("./ZoneConfig")
@@ -120,6 +121,7 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		stepCount = 0,
 		speed = 0,
 		distance = 0,
+		luckBoost = nil,
 	}
 	updateTargetSpeed(run)
 	return run
@@ -219,9 +221,36 @@ function RaceMath.getGreenZone(run: Types.Run): (number?, number?)
 	return (idealSeconds - halfSeconds) / gearSeconds, (idealSeconds + halfSeconds) / gearSeconds
 end
 
--- Distanza da disegnare: aggiunge il pezzo tra un passo e l'altro e la frenata scenica finale.
--- Quella ufficiale è sempre run.distance.
-function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
+-- Istante, dal verde, dell'ultimo cambio se da qui in poi il giocatore non clicca più.
+function RaceMath.getLastAutoShiftSeconds(run: Types.Run): number
+	local shiftSeconds = run.gearStartSeconds
+	for gear = run.gear, #run.car.gearSeconds do
+		shiftSeconds += run.car.gearSeconds[gear] + RaceConfig.LIMITER_SECONDS
+	end
+	return shiftSeconds
+end
+
+-- Dove porta un evento. normalDistance sono i metri della corsa senza evento; randomValue, tra 0
+-- compreso e 1 escluso, sposta un po' l'arrivo di FINE DEL MONDO.
+function RaceMath.getEventDistance(
+	event: Types.LuckEvent,
+	car: Types.CarData,
+	rarity: number,
+	normalDistance: number,
+	randomValue: number
+): number
+	local minShare = LuckConfig.WORLD_END_MIN_SHARE
+	local farthest = ZoneConfig.ROAD_LENGTH * minShare
+	if event == LuckConfig.WORLD_END then
+		local extraShare = (LuckConfig.WORLD_END_MAX_SHARE - minShare) * randomValue
+		return farthest + ZoneConfig.ROAD_LENGTH * extraShare
+	end
+	local distance = car.potential * RaceMath.getSpeedFactor(rarity) * event.distanceFactor
+	return math.max(math.min(distance, farthest), normalDistance)
+end
+
+-- Distanza senza evento: aggiunge il pezzo tra un passo e l'altro e la frenata scenica finale.
+local function getNormalDistance(run: Types.Run, elapsedSeconds: number): number
 	local secondsAfterFinish = elapsedSeconds - RaceConfig.DURATION_SECONDS
 	if secondsAfterFinish >= 0 then
 		local brakeSeconds = RaceConfig.BRAKE_SECONDS
@@ -230,6 +259,44 @@ function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): num
 	end
 	local leftoverSeconds = elapsedSeconds - run.stepCount * STEP_SECONDS
 	return run.distance + run.speed * math.clamp(leftoverSeconds, 0, STEP_SECONDS)
+end
+
+-- Aggiunge alla corsa l'accelerazione che la porta esattamente ai metri decisi dal server.
+function RaceMath.applyLuck(run: Types.Run, luckResult: Types.LuckResult)
+	local event = LuckConfig.getEvent(luckResult.eventId)
+	if not event or not run.hasStarted then
+		return
+	end
+	local finishedRun = table.clone(run)
+	RaceMath.advance(finishedRun, RaceConfig.DURATION_SECONDS)
+	local startSeconds = finishedRun.gearStartSeconds + event.suspenseSeconds
+	local finishSeconds = math.max(startSeconds + event.sceneSeconds, RaceConfig.DURATION_SECONDS)
+	run.luckBoost = {
+		startSeconds = startSeconds,
+		finishSeconds = finishSeconds,
+		bonusDistance = luckResult.distance - getNormalDistance(finishedRun, finishSeconds),
+	}
+end
+
+-- Secondi dal verde a cui la corsa finisce: gli eventi più rari possono allungarla.
+function RaceMath.getFinishSeconds(run: Types.Run): number
+	return if run.luckBoost then run.luckBoost.finishSeconds else RaceConfig.DURATION_SECONDS
+end
+
+-- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.
+function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
+	local normalDistance = getNormalDistance(run, elapsedSeconds)
+	local boost = run.luckBoost
+	if not boost then
+		return normalDistance
+	end
+	local progress = math.clamp(
+		(elapsedSeconds - boost.startSeconds) / (boost.finishSeconds - boost.startSeconds),
+		0,
+		1
+	)
+	-- La spinta parte e finisce da zero: niente strappi.
+	return normalDistance + boost.bonusDistance * progress ^ 2 * (3 - 2 * progress)
 end
 
 -- Istante in cui si accende la prima luce: prima, tenere premuto non carica il motore.

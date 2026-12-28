@@ -16,9 +16,20 @@ local ZONE_NAMES: { [string]: string } = {
 	RainbowVoid = "VUOTO ARCOBALENO",
 }
 
+-- La chiave è l'id in LuckConfig. Senza evento non si scrive nulla.
+local EVENT_NAMES: { [string]: string } = {
+	Tailwind = "VENTO A FAVORE!",
+	SuperTurbo = "SUPER TURBO!",
+	MegaNitro = "MEGA NITRO!",
+	CrazyRocket = "RAZZO IMPAZZITO!",
+	CosmicPortal = "PORTALE COSMICO!",
+	WorldEnd = "FINE DEL MONDO!",
+}
+
 local Texts = {
 	BURNED_START = "MOTORE BRUCIATO!",
 	MISSED_START = "NON SEI PARTITO!",
+	EVENT_NAMES = EVENT_NAMES,
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	REPLAY = "RIGIOCA",

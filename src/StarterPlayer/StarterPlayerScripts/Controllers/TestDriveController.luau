@@ -1,6 +1,7 @@
 --!strict
--- Prova della strada, solo in Studio: il tasto T porta l'auto fino in fondo, poi scrive l'esito
--- nella Output.
+-- Prove, solo in Studio. Il tasto T porta l'auto fino in fondo alla strada, poi scrive l'esito nella
+-- Output. I numeri scelgono l'evento del prossimo momento fortuna: da 1 a 5 i livelli, 6 FINE DEL
+-- MONDO, 0 nessun evento.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -9,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local CameraController = require(script.Parent.CameraController)
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
+local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local MapStreamer = require(script.Parent.MapStreamer)
 local RaceController = require(script.Parent.RaceController)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
@@ -17,6 +19,15 @@ local UIController = require(script.Parent.UIController)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local TEST_KEY = Enum.KeyCode.T
+local EVENT_KEYS: { [Enum.KeyCode]: string } = {
+	[Enum.KeyCode.Zero] = LuckConfig.EVENTS[1].id,
+	[Enum.KeyCode.One] = LuckConfig.EVENTS[2].id,
+	[Enum.KeyCode.Two] = LuckConfig.EVENTS[3].id,
+	[Enum.KeyCode.Three] = LuckConfig.EVENTS[4].id,
+	[Enum.KeyCode.Four] = LuckConfig.EVENTS[5].id,
+	[Enum.KeyCode.Five] = LuckConfig.EVENTS[6].id,
+	[Enum.KeyCode.Six] = LuckConfig.WORLD_END.id,
+}
 -- Più lunga di una gara intera: alla fine il server ha già chiuso quella interrotta.
 local DRIVE_SECONDS = 30
 
@@ -63,7 +74,7 @@ local function startDrive()
 					longestFrameSeconds * 1000
 				)} ms`
 			)
-			UIController.showResult(Texts.TEST_DRIVE_FINISHED, distance, nil)
+			UIController.showResult(Texts.TEST_DRIVE_FINISHED, distance, nil, nil)
 		end
 	end)
 end
@@ -73,8 +84,14 @@ function TestDriveController.start()
 		return
 	end
 	UserInputService.InputBegan:Connect(function(input: InputObject, isHandledByInterface: boolean)
-		if input.KeyCode == TEST_KEY and not isHandledByInterface then
+		if isHandledByInterface then
+			return
+		end
+		local eventId = EVENT_KEYS[input.KeyCode]
+		if input.KeyCode == TEST_KEY then
 			startDrive()
+		elseif eventId then
+			ReplicatedStorage.Remotes.ForceEvent:FireServer(eventId)
 		end
 	end)
 end

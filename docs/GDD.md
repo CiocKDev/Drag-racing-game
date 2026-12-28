@@ -131,14 +131,14 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 | Livello | Evento | Soglia di rarità | Dove porta | Dipende da |
 |---|---|---|---|---|
 | 0 | **Nessun evento** | Sotto la prima | Distanza normale | Auto e rarità |
-| 1 | **Vento a favore** | 1 su 10.000 | Un po' oltre il normale | Auto e rarità |
-| 2 | **Super Turbo** | 1 su 1.000.000 | Nettamente oltre il normale | Auto e rarità |
-| 3 | **Mega Nitro** | 1 su 100.000.000 | Ben oltre il potenziale dell'auto | Soprattutto auto |
-| 4 | **Razzo Impazzito** | 1 su 10.000.000.000 | Molto lontano, più zone avanti | Soprattutto auto |
-| 5 | **Portale Cosmico** | 1 su 500.000.000.000 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
+| 1 | **Vento a favore** | 1 su 1.000.000 | Un po' oltre il normale | Auto e rarità |
+| 2 | **Super Turbo** | 1 su 10.000.000 | Nettamente oltre il normale | Auto e rarità |
+| 3 | **Mega Nitro** | 1 su 200.000.000 | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 4 | **Razzo Impazzito** | 1 su 5.000.000.000 | Molto lontano, più zone avanti | Soprattutto auto |
+| 5 | **Portale Cosmico** | 1 su 100.000.000.000 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
 | ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **La fine della mappa, o quasi** | **Nulla: né auto né click** |
 
-Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, da regolare al punto 1.5 guardando quanto spesso scattano davvero.
+Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, regolate al punto 1.5 guardando quanto spesso scattano davvero: con la prima auto un giocatore medio ha un evento in circa 1 corsa su 5.
 
 **[P] La scintilla.** FINE DEL MONDO deve capitare davvero a **circa 1 corsa su 1000**, a chiunque e con qualsiasi click. Per questo i click da soli non superano mai la penultima fascia. In ogni corsa c'è una possibilità su 1000, uguale per tutti, che dopo l'ultimo cambio il numero schizzi a 1 su 1.000.000.000.000.
 
@@ -474,7 +474,7 @@ StarterPlayer/StarterPlayerScripts
     ├── CameraController
     ├── VFXController
     ├── SoundController
-    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada)
+    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-6 forzano un evento)
     └── UIController
 Workspace
 └── Lobby
@@ -496,14 +496,15 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
 | `ClickResult` | Server → Client della gara | id gara, giocatore, numero, istante, nuova rarità (vuota se il click è rifiutato o l'auto non parte) |
-| `LuckReveal` | Server → Client della gara | giocatore, evento, punto di arrivo |
-| `RaceResult` | Server → Client | classifica, distanze, monete, record, souvenir **[N]** |
+| `LuckReveal` | Server → Client della gara | id gara, giocatore, evento, rarità definitiva, punto di arrivo |
+| `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
 | `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
 | `Rematch` **[N]** | Client → Server | id gara |
 | `ServerEvent` **[N]** | Server → Client | evento, inizio, fine |
+| `ForceEvent` | Client → Server | id evento da forzare; ascoltato solo in Studio, per le prove |
 | `DataUpdate` | Server → Client | monete, auto, record, Album, missioni **[N]** |
 
 Il numero del click è 0 per la partenza, poi la marcia che si sta lasciando. RIGIOCA in Solo manda `JoinQueue` con modalità `"Solo"`. Il cambio automatico non viene comunicato: ogni client lo calcola da sé.
