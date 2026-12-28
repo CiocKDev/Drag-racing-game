@@ -52,3 +52,6 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **La telecamera va mossa dopo l'auto, nello stesso fotogramma.** In FINE DEL MONDO l'auto fa decine di metri a fotogramma: con la telecamera aggiornata prima, l'auto spariva in lontananza. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 
 ## Salvataggi
+
+- (2026-12-28) **In Studio i dati restano solo se il place è pubblicato e ha l'accesso alle API.** Altrimenti ProfileStore usa una memoria finta che riparte da zero a ogni Play e scrive nell'Output `Roblox API services unavailable`. I guasti si provano senza Studio: `tests/DataServiceTest.luau` fa girare il vero ProfileStore con un DataStore finto. File: src/ServerScriptService/Services/DataService.luau
+- (2026-12-28) **FINE DEL MONDO con la prima auto vale circa 6.800 monete**, una corsa buona circa 600. Al punto 2.3 le auto migliori devono costare molto di più: aggiungere quel controllo in `tests/RewardConfigTest.luau`. File: src/ReplicatedStorage/Shared/RewardConfig.luau

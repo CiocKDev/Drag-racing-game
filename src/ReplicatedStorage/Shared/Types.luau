@@ -143,6 +143,42 @@ export type RacerResult = {
 	-- nil se l'auto non è partita, come eventId.
 	rarity: number?,
 	eventId: string?,
+	-- nil anche se le monete non sono state registrate.
+	reward: RaceReward?,
+}
+
+-- Monete di una corsa, divise per motivo.
+export type RaceReward = {
+	distanceCoins: number,
+	-- Premio dell'evento raro; 0 se non c'è stato.
+	eventCoins: number,
+}
+
+-- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.
+export type PlayerData = {
+	version: number,
+	coins: number,
+	ownedCars: { string },
+	selectedCar: string,
+	-- Record delle corse senza eventi rari.
+	bestDistance: number,
+	bestLuckyDistance: number,
+	worldEndCount: number,
+	wins: number,
+	races: number,
+	-- Numeri delle zone, nell'ordine di ZoneConfig.
+	zonesDiscovered: { number },
+	tutorialDone: boolean,
+	-- Id del souvenir -> versioni trovate.
+	souvenirs: { [string]: { string } },
+	paints: { string },
+	-- Vuoto per il colore originale.
+	selectedPaint: string,
+	boxLastClaim: number,
+	-- Id della missione -> progresso.
+	missions: { [string]: number },
+	dailyGift: { lastDay: number, count: number },
+	settings: { music: number, sfx: number, reducedMotion: boolean, quality: string },
 }
 
 return {}

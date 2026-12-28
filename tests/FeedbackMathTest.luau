@@ -23,6 +23,18 @@ local function assertCounts(fromRarity: number, toRarity: number)
 end
 
 return {
+	["le monete contano dal vecchio al nuovo totale, sempre intere"] = function()
+		local previous = 552
+		for step = 0, 20 do
+			local countSeconds = FeedbackConfig.COINS_COUNT_SECONDS * step / 20
+			local coins = FeedbackMath.getCountedCoins(552, 1560, countSeconds)
+			assert(coins >= previous and coins % 1 == 0)
+			previous = coins
+		end
+		assert(FeedbackMath.getCountedCoins(552, 1560, 0) == 552)
+		assert(previous == 1560)
+	end,
+
 	["il numero conta dal vecchio al nuovo valore senza tornare indietro"] = function()
 		assertCounts(200, 12093)
 		assertCounts(12093, 200)

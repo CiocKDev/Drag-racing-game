@@ -360,7 +360,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 				)
 			end
 		end
-		UIController.showResult(title, raceResult.distance, raceResult.rarity, raceResult.eventId)
+		UIController.showResult(title, raceResult)
 	end
 
 	UIController.showRace()

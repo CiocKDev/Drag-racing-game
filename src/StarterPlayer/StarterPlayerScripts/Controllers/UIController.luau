@@ -1,17 +1,21 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza e tempo rimasto.
--- A fine corsa, schermata del risultato con RIGIOCA.
+-- A fine corsa, schermata del risultato con RIGIOCA. In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
+local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+
+local Remotes = ReplicatedStorage.Remotes
 
 local LIGHT_OFF_COLOR = Color3.fromRGB(55, 55, 55)
 local YELLOW_COLOR = Color3.fromRGB(255, 200, 0)
@@ -27,6 +31,7 @@ local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
+local COINS_COLOR = Color3.fromRGB(255, 210, 60)
 
 -- Contiene tutto ciò che si vede durante la corsa.
 local raceView: Frame
@@ -50,6 +55,13 @@ local resultTitleLabel: TextLabel
 local resultDistanceLabel: TextLabel
 local resultRarityLabel: TextLabel
 local resultEventLabel: TextLabel
+local resultCoinsLabel: TextLabel
+local resultDetailLabel: TextLabel
+local coinsLabel: TextLabel
+-- Monete scritte in alto; nil finché non arrivano i dati.
+local shownCoins: number? = nil
+-- Attiva solo mentre le monete contano.
+local coinsConnection: RBXScriptConnection? = nil
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
 
@@ -244,18 +256,23 @@ end
 local function createResultView(parent: Instance)
 	resultView = createView(parent, "ResultView")
 	resultTitleLabel =
-		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.12), UDim2.fromScale(0.8, 0.1))
+		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.8, 0.09))
 	resultDistanceLabel =
-		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.23), UDim2.fromScale(0.8, 0.23))
+		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.8, 0.2))
 	resultRarityLabel =
-		createLabel(resultView, "Rarity", UDim2.fromScale(0.5, 0.47), UDim2.fromScale(0.8, 0.1))
+		createLabel(resultView, "Rarity", UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.8, 0.09))
 	resultEventLabel =
-		createLabel(resultView, "Event", UDim2.fromScale(0.5, 0.575), UDim2.fromScale(0.8, 0.1))
+		createLabel(resultView, "Event", UDim2.fromScale(0.5, 0.43), UDim2.fromScale(0.8, 0.09))
+	resultCoinsLabel =
+		createLabel(resultView, "Coins", UDim2.fromScale(0.5, 0.54), UDim2.fromScale(0.8, 0.1))
+	resultCoinsLabel.TextColor3 = COINS_COLOR
+	resultDetailLabel =
+		createLabel(resultView, "Detail", UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.8, 0.05))
 
 	replayButton = Instance.new("TextButton")
 	replayButton.Name = "Replay"
 	replayButton.AnchorPoint = Vector2.new(0.5, 0)
-	replayButton.Position = UDim2.fromScale(0.5, 0.7)
+	replayButton.Position = UDim2.fromScale(0.5, 0.73)
 	replayButton.Size = UDim2.fromScale(0.36, 0.17)
 	replayButton.BackgroundColor3 = REPLAY_COLOR
 	replayButton.Font = Enum.Font.FredokaOne
@@ -413,15 +430,47 @@ function UIController.showRace()
 	UIController.showMessage(Texts.RACE_READY)
 end
 
--- rarity ed eventId sono nil se l'auto non è partita.
-function UIController.showResult(title: string, distance: number, rarity: number?, eventId: string?)
+local function showCoins(coins: number)
+	shownCoins = coins
+	coinsLabel.Text = Texts.formatCoins(coins)
+end
+
+-- Al primo arrivo le monete compaiono e basta, poi salgono contando.
+local function onDataUpdate(data: Types.PlayerData)
+	if coinsConnection then
+		coinsConnection:Disconnect()
+		coinsConnection = nil
+	end
+	local fromCoins = shownCoins
+	if not fromCoins or fromCoins == data.coins then
+		showCoins(data.coins)
+		return
+	end
+	local countSeconds = 0
+	local connection: RBXScriptConnection
+	connection = RunService.PreRender:Connect(function(frameSeconds: number)
+		countSeconds += frameSeconds
+		showCoins(FeedbackMath.getCountedCoins(fromCoins, data.coins, countSeconds))
+		if countSeconds >= FeedbackConfig.COINS_COUNT_SECONDS then
+			connection:Disconnect()
+		end
+	end)
+	coinsConnection = connection
+end
+
+function UIController.showResult(title: string, result: Types.RacerResult)
+	local rarity, eventId, reward = result.rarity, result.eventId, result.reward
 	raceView.Visible = false
 	resultTitleLabel.Text = title
-	resultDistanceLabel.Text = Texts.formatDistance(distance)
+	resultDistanceLabel.Text = Texts.formatDistance(result.distance)
 	resultRarityLabel.Text = if rarity then Texts.formatRarity(rarity) else ""
 	resultRarityLabel.TextColor3 = if rarity then getRarityColor(rarity) else TEXT_COLOR
 	resultEventLabel.Text = if eventId then Texts.EVENT_NAMES[eventId] or "" else ""
 	resultEventLabel.TextColor3 = resultRarityLabel.TextColor3
+	resultCoinsLabel.Text = if reward
+		then `+{Texts.formatCoins(reward.distanceCoins + reward.eventCoins)}`
+		else ""
+	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
 	resultView.Visible = true
 	-- Con il controller un pulsante si preme solo se è selezionato.
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
@@ -460,6 +509,11 @@ function UIController.init()
 	createRevGauge(raceView)
 	gearScale = createScale(gearLabel)
 	createResultView(screen)
+	coinsLabel =
+		createLabel(screen, "Coins", UDim2.fromScale(0.12, 0.03), UDim2.fromScale(0.2, 0.07))
+	coinsLabel.TextColor3 = COINS_COLOR
+	coinsLabel.Text = Texts.DATA_LOADING
+	Remotes.DataUpdate.OnClientEvent:Connect(onDataUpdate)
 
 	screen.Parent = playerGui
 end

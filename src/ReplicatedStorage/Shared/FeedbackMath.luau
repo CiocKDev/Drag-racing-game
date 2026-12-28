@@ -21,6 +21,16 @@ function FeedbackMath.getCountedRarity(
 	return fromRarity * (toRarity / fromRarity) ^ (1 - (1 - progress) ^ 2)
 end
 
+-- Le monete da mostrare countSeconds dopo che sono cambiate, sempre intere.
+function FeedbackMath.getCountedCoins(
+	fromCoins: number,
+	toCoins: number,
+	countSeconds: number
+): number
+	local progress = math.clamp(countSeconds / FeedbackConfig.COINS_COUNT_SECONDS, 0, 1)
+	return math.round(fromCoins + (toCoins - fromCoins) * (1 - (1 - progress) ^ 2))
+end
+
 -- Grandezza di una scritta che rimbalza: 1 è quella normale. isDrop se il valore è sceso.
 function FeedbackMath.getBounceScale(bounceSeconds: number, isDrop: boolean): number
 	local progress = math.clamp(bounceSeconds / FeedbackConfig.BOUNCE_SECONDS, 0, 1)

@@ -6,10 +6,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
+local DataService = require(script.Parent.DataService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
+local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 
 local Remotes = ReplicatedStorage.Remotes
@@ -55,6 +57,21 @@ local function getRace(player: Player, raceId: unknown): Race?
 	return if race and race.id == raceId then race else nil
 end
 
+-- Dà le monete della corsa. nil se l'auto non è partita o se non si sono potute registrare.
+local function giveReward(
+	race: Race,
+	run: Types.Run,
+	luckResult: Types.LuckResult?
+): Types.RaceReward?
+	if not luckResult then
+		return nil
+	end
+	-- run.distance non comprende i metri dell'evento.
+	local reward =
+		RewardConfig.getRaceReward(race.car, luckResult.eventId, run.distance, luckResult.distance)
+	return if DataService.addRace(race.player, reward) then reward else nil
+end
+
 local function finishRace(race: Race, racer: Types.Racer)
 	local run = racer.run
 	if race.state == "Finished" or not run then
@@ -69,6 +86,7 @@ local function finishRace(race: Race, racer: Types.Racer)
 			distance = if luckResult then luckResult.distance else 0,
 			rarity = if luckResult then luckResult.rarity else nil,
 			eventId = if luckResult then luckResult.eventId else nil,
+			reward = giveReward(race, run, luckResult),
 		},
 	}
 	Remotes.RaceResult:FireClient(race.player, race.id, results)
@@ -143,7 +161,11 @@ end
 
 -- Provvisorio: dal punto 2.4 le code, Solo compreso, passano a QueueService.
 local function onJoinQueue(player: Player, mode: unknown)
-	if not canSendMessage(player) or mode ~= "Solo" or races[player] then
+	if not canSendMessage(player) or mode ~= "Solo" then
+		return
+	end
+	-- Mentre si aspettano i dati può arrivare un'altra richiesta: le gare si controllano dopo.
+	if not DataService.waitForData(player) or races[player] then
 		return
 	end
 	lastRaceId += 1

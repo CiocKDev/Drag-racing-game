@@ -447,6 +447,7 @@ ReplicatedStorage
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
 │   ├── RewardConfig      (monete, sezione 9)
+│   ├── PlayerData        (forma e valori iniziali dei dati salvati, sezione 13.7)
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]
 │   ├── MissionConfig     (missioni e regalo, sezione 9.3) [N]
@@ -460,6 +461,8 @@ ReplicatedStorage
 └── Remotes
 ServerScriptService
 ├── Main                  (avvio)
+├── Vendor
+│   └── ProfileStore      (salvataggi; MadStudioRoblox, commit 45c9847, licenza Apache 2.0)
 └── Services
     ├── DataService       (salvataggi)
     ├── QueueService      (code e abbinamenti)

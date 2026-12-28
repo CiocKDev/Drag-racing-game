@@ -15,6 +15,8 @@ local FeedbackConfig = {
 	SHIFT_KICKS = SHIFT_KICKS,
 	-- In quanto tempo il numero conta dalla vecchia alla nuova rarità.
 	COUNT_SECONDS = 0.35, -- provvisorio
+	-- In quanto tempo salgono le monete a fine corsa.
+	COINS_COUNT_SECONDS = 1.2, -- provvisorio
 	-- Rimbalzo della scritta: di quanto si ingrandisce, per quanto dura, quante volte oscilla.
 	BOUNCE_SCALE = 0.45, -- provvisorio
 	BOUNCE_SECONDS = 0.6, -- provvisorio
