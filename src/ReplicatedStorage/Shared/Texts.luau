@@ -50,6 +50,7 @@ local SHOP_MESSAGES: { [string]: string } = {
 	MaxLevel = "È già al massimo!",
 	NotEnoughCoins = "Non hai abbastanza monete!",
 	NotOwned = "Prima devi comprarla!",
+	PaintLocked = "Prima completa la sua pagina dell'Album!",
 	Unavailable = "Non ci siamo riusciti: riprova tra poco!",
 }
 
@@ -114,6 +115,21 @@ local SOUVENIR_NAMES: { [string]: string } = {
 	LastStar = "Ultima stella",
 }
 
+-- La chiave è l'id in SouvenirConfig.PAINTS.
+local PAINT_NAMES: { [string]: string } = {
+	NeonGlow = "Luci al neon",
+	LagoonWave = "Laguna",
+	SunsetDune = "Duna al tramonto",
+	PolarFrost = "Gelo polare",
+	MoltenLava = "Lava fusa",
+	BubbleGum = "Gomma da masticare",
+	DinoScales = "Squame di dinosauro",
+	DeepAbyss = "Blu abisso",
+	CyberPulse = "Impulso cyber",
+	StarDust = "Polvere di stelle",
+	VoidPearl = "Perla del vuoto",
+}
+
 -- La chiave è Types.SouvenirVersion, dalla più comune alla più rara.
 local SOUVENIR_VERSIONS = { "Normal", "Gold", "Rainbow" }
 local SOUVENIR_VERSION_NAMES: { [string]: string } = {
@@ -148,6 +164,11 @@ local Texts = {
 	MODE_NAMES = MODE_NAMES,
 	NEW_RECORD = "NUOVO RECORD!",
 	NEW_LUCKY_RECORD = "NUOVO RECORD FORTUNATO!",
+	PAINTS = "VERNICI",
+	PAINT_HINT = "Si sbloccano completando l'Album",
+	PAINT_NAMES = PAINT_NAMES,
+	PAINT_ORIGINAL = "Originale",
+	PAINT_UNLOCKED = "VERNICE SBLOCCATA!",
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	RECORD = "RECORD",
@@ -163,6 +184,7 @@ local Texts = {
 	TEST_DRIVE_FINISHED = "PROVA FINITA",
 	TIER_NAMES = TIER_NAMES,
 	UPGRADE = "POTENZIA",
+	UPGRADES = "POTENZIAMENTI",
 	ZONE_NAMES = ZONE_NAMES,
 }
 
@@ -280,6 +302,31 @@ end
 
 function Texts.formatFoundCount(foundCount: number, totalCount: number): string
 	return `{foundCount} su {totalCount}`
+end
+
+-- Quanto manca alla vernice della pagina, o che c'è già.
+function Texts.formatPageProgress(
+	foundCount: number,
+	totalCount: number,
+	paintId: string,
+	isUnlocked: boolean
+): string
+	local progress = Texts.formatFoundCount(foundCount, totalCount)
+	local label = if isUnlocked then "Vernice sbloccata" else "In premio la vernice"
+	return `{progress}   {label}: {PAINT_NAMES[paintId]}`
+end
+
+-- Vuoto per il colore originale.
+function Texts.getPaintName(paintId: string): string
+	return PAINT_NAMES[paintId] or Texts.PAINT_ORIGINAL
+end
+
+function Texts.formatPaintChosen(paintId: string): string
+	return `Vernice: {Texts.getPaintName(paintId)}!`
+end
+
+function Texts.formatPaintLocked(zoneId: string): string
+	return `Completa la pagina {ZONE_NAMES[zoneId]} dell'Album!`
 end
 
 function Texts.formatAlbumTitle(foundCount: number, totalCount: number): string

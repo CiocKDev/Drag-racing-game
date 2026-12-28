@@ -45,6 +45,7 @@ local function newServer()
 			end,
 		}
 	end
+	remotes.SelectPaint = {}
 	local players = { PlayerRemoving = newSignal() }
 	local services = {
 		Players = players,
@@ -161,6 +162,11 @@ local function newServer()
 		remotes[remoteName].OnServerEvent.fire(player, ...)
 	end
 
+	-- Per le RemoteFunction: restituisce la risposta del server.
+	function server.invoke(remoteName, player, ...)
+		return remotes[remoteName].OnServerInvoke(player, ...)
+	end
+
 	function server.leave(player)
 		players.PlayerRemoving.fire(player)
 	end
@@ -266,6 +272,60 @@ return {
 		server.advance(60)
 		assert(server.count(leaver, "RaceResult") == 0, "La corsa è finita lo stesso")
 		assert(next(leaver.data.souvenirs) == nil, "Souvenir a chi è uscito")
+	end,
+
+	["il server rifiuta una vernice non sbloccata, inventata o di tipo sbagliato"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		assert(server.invoke("SelectPaint", racer, "PolarFrost") == "PaintLocked")
+		for _, paintId in { "Boh", 1, 0 / 0, {}, true } do
+			assert(server.invoke("SelectPaint", racer, paintId) == "Unavailable")
+		end
+		assert(server.invoke("SelectPaint", racer, nil) == "Unavailable")
+		assert(racer.data.selectedPaint == "")
+		server.hasData = false
+		assert(server.invoke("SelectPaint", racer, "") == "Unavailable")
+	end,
+
+	["la vernice scelta arriva in gara e non cambia distanza, fortuna o monete"] = function()
+		local results = {}
+		for _, paintId in { "", "PolarFrost" } do
+			local server = newServer()
+			local racer = server.join(1)
+			racer.data.paints = { "PolarFrost" }
+			assert(server.invoke("SelectPaint", racer, paintId) == "Done")
+			startRace(server, racer)
+			server.advance(60)
+			assert(server.getLast(racer, "RaceSetup")[2][1].paintId == paintId)
+			table.insert(results, server.getLast(racer, "RaceResult")[2][1])
+		end
+		local original, painted = results[1], results[2]
+		assert(original.distance > 0 and original.distance == painted.distance)
+		assert(original.rarity == painted.rarity and original.eventId == painted.eventId)
+		assert(original.reward.distanceCoins == painted.reward.distanceCoins)
+	end,
+
+	["chi completa la pagina a fine corsa riceve l'annuncio della vernice"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		-- Una prima corsa dice quale souvenir esce: qui il caso è sempre lo stesso.
+		startRace(server, racer)
+		server.advance(60)
+		local first = server.getLast(racer, "RaceResult")[2][1]
+		assert(first.souvenir.unlockedPaintId == nil)
+		local zoneId = ZoneConfig.getZoneAt(first.distance).id
+		racer.data.souvenirs = {}
+		for _, souvenir in SouvenirConfig.SOUVENIRS[zoneId] do
+			if souvenir.id ~= first.souvenir.souvenirId then
+				racer.data.souvenirs[souvenir.id] = { "Normal" }
+			end
+		end
+		startRace(server, racer)
+		server.advance(60)
+		local paintId = SouvenirConfig.getZonePaint(zoneId).id
+		local souvenir = server.getLast(racer, "RaceResult")[2][1].souvenir
+		assert(souvenir.unlockedPaintId == paintId, "Vernice non annunciata")
+		assert(server.invoke("SelectPaint", racer, paintId) == "Done")
 	end,
 
 	["modalità chiuse o inventate e dati mancanti non fanno partire nulla"] = function()

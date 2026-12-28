@@ -534,7 +534,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | Nome | Direzione | Contenuto |
 |---|---|---|
 | `JoinQueue` / `LeaveQueue` | Client → Server | modalità |
-| `RaceSetup` | Server → Client | id gara, giocatori, auto e potenziamenti, corsie, record |
+| `RaceSetup` | Server → Client | id gara, giocatori, auto con potenziamenti e vernice, corsie, record |
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
@@ -543,7 +543,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
 | `BuyUpgrade` | Client → Server (RemoteFunction) | id auto, id statistica → esito |
-| `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice → esito |
+| `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice, vuoto per il colore originale → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
 | `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
 | `Rematch` **[N]** | Client → Server | id gara |
@@ -582,7 +582,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 	zonesDiscovered = { 1 },
 	tutorialDone = false,
 	souvenirs = {},          -- [N] id souvenir -> versioni trovate (Normal, Gold, Rainbow)
-	paints = {},             -- [N] vernici sbloccate
+	paints = {},             -- [N] id delle vernici sbloccate
 	selectedPaint = "",      -- [N] vuoto = colore originale
 	boxLastClaim = 0,        -- [N] ultimo ritiro dal Box
 	missions = {},           -- [N] missioni del giorno e progressi

@@ -88,6 +88,41 @@ return {
 		assert(#data.souvenirs.ToyTaxi == 2, "Versioni sbagliate nell'Album")
 	end,
 
+	["ogni zona ha una vernice, con id unico, nome e colori validi"] = function()
+		local seenIds = {}
+		assert(#SouvenirConfig.PAINTS == #ZoneConfig.ZONES, "Le vernici non sono una per zona")
+		for _, zone in ZoneConfig.ZONES do
+			local paint = SouvenirConfig.getZonePaint(zone.id)
+			assert(paint, `{zone.id} non ha una vernice`)
+			assert(not seenIds[paint.id], `{paint.id} è doppia`)
+			seenIds[paint.id] = true
+			assert(Texts.PAINT_NAMES[paint.id], `{paint.id} non ha un nome`)
+			assert(SouvenirConfig.getPaint(paint.id) == paint)
+			for _, hex in { paint.bodyHex, paint.accentHex } do
+				assert(string.match(hex, "^#%x%x%x%x%x%x$"), `{paint.id}: {hex}`)
+			end
+		end
+	end,
+
+	["completare una pagina sblocca la sua vernice, una volta sola"] = function()
+		local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
+		for _, zone in ZoneConfig.ZONES do
+			local data = PlayerData.new()
+			local souvenirs = SouvenirConfig.SOUVENIRS[zone.id]
+			for index, souvenir in souvenirs do
+				-- Due versioni dello stesso souvenir non valgono per due.
+				local gold = PlayerData.addSouvenir(data, souvenir.id, "Gold", car)
+				local normal = PlayerData.addSouvenir(data, souvenir.id, "Normal", car)
+				local paint = SouvenirConfig.getZonePaint(zone.id)
+				local expected = if index == #souvenirs then paint.id else nil
+				assert(gold.unlockedPaintId == expected, `{zone.id}, souvenir {index}`)
+				assert(normal.unlockedPaintId == nil, "Vernice annunciata due volte")
+				assert(#data.paints == (if expected then 1 else 0))
+			end
+			assert(data.selectedPaint == "", "La vernice non va messa da sola")
+		end
+	end,
+
 	["i doppioni valgono poco e crescono con l'auto"] = function()
 		local previousCoins = 0
 		for _, car in CarConfig.CAR_LIST do

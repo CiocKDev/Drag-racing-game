@@ -103,6 +103,26 @@ return {
 		assert(data.coins == 1000000 and next(data.upgrades) == nil)
 	end,
 
+	["si sceglie solo una vernice sbloccata, e si può tornare al colore originale"] = function()
+		local data = PlayerData.new()
+		assert(PlayerData.selectPaint(data, "PolarFrost") == "PaintLocked")
+		assert(PlayerData.selectPaint(data, "Boh") == "Unavailable")
+		assert(data.selectedPaint == "" and PlayerData.getSelectedPaint(data) == "")
+		table.insert(data.paints, "PolarFrost")
+		assert(PlayerData.selectPaint(data, "PolarFrost") == "Done")
+		assert(PlayerData.getSelectedPaint(data) == "PolarFrost")
+		assert(PlayerData.selectPaint(data, "") == "Done")
+		assert(PlayerData.getSelectedPaint(data) == "")
+	end,
+
+	["una vernice salvata che non esiste più o non è sbloccata diventa il colore originale"] = function()
+		local data = PlayerData.new()
+		data.selectedPaint = "PolarFrost"
+		assert(PlayerData.getSelectedPaint(data) == "")
+		data.selectedPaint, data.paints = "Boh", { "Boh" }
+		assert(PlayerData.getSelectedPaint(data) == "")
+	end,
+
 	["se l'auto salvata non esiste più si corre con la prima"] = function()
 		local data = PlayerData.new()
 		data.selectedCar = "Boh"

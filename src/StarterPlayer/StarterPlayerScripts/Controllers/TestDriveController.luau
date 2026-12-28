@@ -42,7 +42,7 @@ local function startDrive()
 		return
 	end
 	local car =
-		CarRenderer.create(CarConfig.CARS[CarConfig.DEFAULT_CAR_ID], RaceMath.getCenterLane())
+		CarRenderer.create(CarConfig.CARS[CarConfig.DEFAULT_CAR_ID], RaceMath.getCenterLane(), "")
 	ReplicatedStorage.Remotes.RaceSetup.OnClientEvent:Once(function()
 		car:Destroy()
 	end)
