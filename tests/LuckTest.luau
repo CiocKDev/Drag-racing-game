@@ -49,10 +49,11 @@ local function playRace(car, errorSeconds: number)
 	local run = racer.run
 	while RaceMath.canShift(run) do
 		local gear = run.gear
-		local idealSeconds = car.gearSeconds[gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+		local lengthSeconds = RaceMath.getGearSeconds(run)
+		local idealSeconds = lengthSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 		local clickedAt = GREEN_AT + run.gearStartSeconds + idealSeconds + getError(errorSeconds)
 		if not RaceRules.submitShift(racer, gear, clickedAt, clickedAt, math.random()) then
-			RaceMath.advance(run, run.gearStartSeconds + car.gearSeconds[gear] + 1)
+			RaceMath.advance(run, run.gearStartSeconds + lengthSeconds + 1)
 		end
 	end
 	return racer
@@ -71,7 +72,7 @@ local function finishShifts(car, rarity: number, isEarly: boolean, hitCount: num
 	local racer = startRacer(car, 2)
 	local run = racer.run
 	for gear = 1, #car.gearSeconds do
-		local limitSeconds = car.gearSeconds[gear] + RaceConfig.LIMITER_SECONDS
+		local limitSeconds = RaceMath.getGearSeconds(run) + RaceConfig.LIMITER_SECONDS
 		local clickSeconds = run.gearStartSeconds
 			+ (if isEarly then RaceConfig.CLICK_LOCKOUT_SECONDS + 0.001 else limitSeconds - 0.001)
 		local newRarity = if gear == #car.gearSeconds then rarity else 2
@@ -227,11 +228,38 @@ return {
 		for hits = 0, #firstCar.gearSeconds do
 			local rarity =
 				finishShifts(firstCar, RaceConfig.MAX_CLICK_RARITY, false, hits).run.rarity
-			-- Con un solo errore resta il Portale, quindi lo stesso tetto di chi non sbaglia.
-			assert(rarity > previousRarity or hits == #firstCar.gearSeconds)
+			-- Sotto la quota minima il tetto è uno solo.
+			local isBadRun = hits / #firstCar.gearSeconds < LuckConfig.BAD_RUN_HIT_SHARE
+			assert(rarity > previousRarity or (isBadRun and hits > 0))
 			previousRarity = rarity
 		end
 		assert(previousRarity == RaceConfig.MAX_CLICK_RARITY)
+	end,
+
+	["una corsa quasi tutta sbagliata non arriva a 100 metri, una precisa va lontano"] = function()
+		math.randomseed(4)
+		local badCount, farCount = 0, 0
+		local badTotal, cleanTotal, cleanCount = 0, 0, 0
+		for _, errorSeconds in { 0.3, 0.05 } do
+			for _ = 1, RACES_PER_SKILL do
+				local racer = playRace(firstCar, errorSeconds)
+				local luckResult = RaceRules.decideLuck(racer, math.random(), math.random())
+				if not luckResult then
+					continue
+				end
+				if racer.run.hitCount <= 1 then
+					badCount += 1
+					badTotal += luckResult.distance
+					farCount += if luckResult.distance >= 100 then 1 else 0
+				elseif racer.run.hitCount == #firstCar.gearSeconds then
+					cleanCount += 1
+					cleanTotal += luckResult.distance
+				end
+			end
+		end
+		-- Resta fuori solo chi era già passato prima dell'ultimo errore.
+		assert(farCount / badCount < 0.2, `{farCount} su {badCount} oltre i 100 metri`)
+		assert(cleanTotal / cleanCount > 10 * badTotal / badCount)
 	end,
 
 	["ogni evento porta almeno alla distanza normale e più è raro più va lontano"] = function()
@@ -332,7 +360,7 @@ return {
 				local racer = startRacer(firstCar, 500)
 				for gear = 1, #firstCar.gearSeconds do
 					local clickSeconds = racer.run.gearStartSeconds
-						+ firstCar.gearSeconds[gear]
+						+ RaceMath.getGearSeconds(racer.run)
 						- 0.4
 					local clickedAt = GREEN_AT + clickSeconds
 					assert(RacePrediction.click(prediction, clickSeconds) == gear)
@@ -353,10 +381,7 @@ return {
 
 	["la fortuna si decide una volta sola, a cambi finiti"] = function()
 		local racer = startRacer(firstCar, 500)
-		local lastShiftSeconds = 0
-		for _, gearSeconds in firstCar.gearSeconds do
-			lastShiftSeconds += gearSeconds + RaceConfig.LIMITER_SECONDS
-		end
+		local lastShiftSeconds = DURATION - RaceConfig.LAST_SHIFT_BEFORE_FINISH_SECONDS
 		local dueAt = RaceRules.getLuckDueAt(racer)
 		local expected = GREEN_AT + lastShiftSeconds + RaceConfig.MAX_CLICK_DELAY_SECONDS
 		assert(math.abs(dueAt - expected) < 1e-5)

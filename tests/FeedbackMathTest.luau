@@ -23,6 +23,18 @@ local function assertCounts(fromRarity: number, toRarity: number)
 end
 
 return {
+	["le monete contano dal vecchio al nuovo totale, sempre intere"] = function()
+		local previous = 552
+		for step = 0, 20 do
+			local countSeconds = FeedbackConfig.COINS_COUNT_SECONDS * step / 20
+			local coins = FeedbackMath.getCountedCoins(552, 1560, countSeconds)
+			assert(coins >= previous and coins % 1 == 0)
+			previous = coins
+		end
+		assert(FeedbackMath.getCountedCoins(552, 1560, 0) == 552)
+		assert(previous == 1560)
+	end,
+
 	["il numero conta dal vecchio al nuovo valore senza tornare indietro"] = function()
 		assertCounts(200, 12093)
 		assertCounts(12093, 200)
@@ -65,6 +77,19 @@ return {
 		assert(FeedbackMath.getGearPitch(0) < FeedbackMath.getGearPitch(0.5))
 		assert(FeedbackMath.getGearPitch(0.5) < FeedbackMath.getGearPitch(1))
 		assert(FeedbackMath.getGearPitch(1) < FeedbackConfig.CHARGED_ENGINE_PITCH)
+	end,
+
+	["dopo l'ultimo cambio il tono riparte da dov'era e sale, meno che alla partenza"] = function()
+		for _, startRevs in { 0.1, 0.9 } do
+			local previous = FeedbackMath.getGearPitch(startRevs)
+			assert(FeedbackMath.getFinalPitch(startRevs, 0) == previous)
+			for step = 1, 10 do
+				local pitch = FeedbackMath.getFinalPitch(startRevs, step / 10)
+				assert(pitch > previous)
+				previous = pitch
+			end
+			assert(previous < FeedbackConfig.CHARGED_ENGINE_PITCH)
+		end
 	end,
 
 	["l'accelerazione sfuma prima che l'audio finisca"] = function()

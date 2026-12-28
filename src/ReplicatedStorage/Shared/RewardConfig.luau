@@ -1,0 +1,70 @@
+--!strict
+-- Monete date da una corsa. Le corse normali pagano i metri; gli eventi rari pagano un premio legato
+-- all'auto e non ai metri, altrimenti un colpo di fortuna comprerebbe subito le auto migliori.
+
+local Types = require("./Types")
+
+-- Premio degli eventi rari, in potenziali dell'auto: 1 vale quanto una buona corsa senza eventi.
+-- La chiave è l'id in LuckConfig. Un evento che non è qui paga tutti i metri, come una corsa normale.
+local RARE_EVENT_POTENTIALS: { [string]: number } = {
+	MegaNitro = 1, -- provvisorio
+	CrazyRocket = 2.5, -- provvisorio
+	CosmicPortal = 5, -- provvisorio
+	WorldEnd = 8, -- provvisorio
+}
+
+local RewardConfig = {
+	COINS_PER_METER = 1, -- provvisorio
+	-- Quanto vale ogni risultato rispetto a una vittoria 1v1. Chi perde l'1v1 non prende nulla.
+	SOLO_FACTOR = 0.25, -- provvisorio
+	DUEL_WIN_FACTOR = 1, -- provvisorio
+	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per difetto).
+	PAID_PLACES_SHARE = 0.5, -- provvisorio
+	FIRST_PLACE_FACTOR = 1.5, -- provvisorio
+	LAST_PAID_PLACE_FACTOR = 0.6, -- provvisorio
+	RARE_EVENT_POTENTIALS = RARE_EVENT_POTENTIALS,
+}
+
+-- Per quanto si moltiplicano le monete. place è la posizione in classifica, da 1.
+function RewardConfig.getResultFactor(
+	mode: Types.RaceMode,
+	place: number,
+	racerCount: number
+): number
+	if mode == "Solo" then
+		return RewardConfig.SOLO_FACTOR
+	elseif mode == "Duel" then
+		return if place == 1 then RewardConfig.DUEL_WIN_FACTOR else 0
+	end
+	local paidPlaces = math.max(math.floor(racerCount * RewardConfig.PAID_PLACES_SHARE), 1)
+	if place > paidPlaces then
+		return 0
+	end
+	local progress = (place - 1) / math.max(paidPlaces - 1, 1)
+	local first = RewardConfig.FIRST_PLACE_FACTOR
+	return first + (RewardConfig.LAST_PAID_PLACE_FACTOR - first) * progress
+end
+
+-- normalDistance sono i metri della corsa senza l'evento, distance quelli del risultato;
+-- resultFactor viene da getResultFactor.
+function RewardConfig.getRaceReward(
+	car: Types.CarData,
+	eventId: string,
+	normalDistance: number,
+	distance: number,
+	resultFactor: number
+): Types.RaceReward
+	local function toCoins(meters: number): number
+		return math.round(meters * RewardConfig.COINS_PER_METER * resultFactor)
+	end
+	local eventPotentials = RARE_EVENT_POTENTIALS[eventId]
+	if not eventPotentials then
+		return { distanceCoins = toCoins(distance), eventCoins = 0 }
+	end
+	return {
+		distanceCoins = toCoins(normalDistance),
+		eventCoins = toCoins(car.potential * eventPotentials),
+	}
+end
+
+return RewardConfig

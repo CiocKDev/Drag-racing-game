@@ -1,6 +1,8 @@
 --!strict
 -- Tutti i testi mostrati ai giocatori.
 
+local Types = require("./Types")
+
 -- La chiave è l'id in ZoneConfig.
 local ZONE_NAMES: { [string]: string } = {
 	NeonCity = "CITTÀ AL NEON",
@@ -29,6 +31,9 @@ local EVENT_NAMES: { [string]: string } = {
 local Texts = {
 	BURNED_START = "MOTORE BRUCIATO!",
 	MISSED_START = "NON SEI PARTITO!",
+	DATA_LOADING = "Carico i tuoi dati...",
+	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
+	DATA_SESSION_ENDED = "Il gioco è stato aperto da un'altra parte o il server si è chiuso. Rientra per continuare!",
 	EVENT_NAMES = EVENT_NAMES,
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
@@ -41,12 +46,29 @@ function Texts.formatDistance(distance: number): string
 	return `{math.round(distance)} m`
 end
 
+-- Con i punti delle migliaia, per esempio "12.093".
+local function formatInteger(value: number): string
+	local digits = string.format("%d", math.floor(value))
+	local reversed = string.gsub(string.reverse(digits), "(%d%d%d)", "%1.")
+	return (string.gsub(string.reverse(reversed), "^%.", ""))
+end
+
 -- Per esempio "1 su 12.093".
 function Texts.formatRarity(rarity: number): string
-	local digits = string.format("%d", math.floor(rarity))
-	local reversed = string.gsub(string.reverse(digits), "(%d%d%d)", "%1.")
-	local grouped = string.gsub(string.reverse(reversed), "^%.", "")
-	return `1 su {grouped}`
+	return `1 su {formatInteger(rarity)}`
+end
+
+function Texts.formatCoins(coins: number): string
+	return `{formatInteger(coins)} monete`
+end
+
+-- Da dove vengono le monete di una corsa.
+function Texts.formatRewardDetail(reward: Types.RaceReward): string
+	local detail = `Distanza +{formatInteger(reward.distanceCoins)}`
+	if reward.eventCoins > 0 then
+		detail ..= `   Evento raro +{formatInteger(reward.eventCoins)}`
+	end
+	return detail
 end
 
 function Texts.formatTimeLeft(secondsLeft: number): string

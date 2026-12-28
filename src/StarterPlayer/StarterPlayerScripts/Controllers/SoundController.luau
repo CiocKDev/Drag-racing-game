@@ -24,6 +24,8 @@ local perfectSound: Sound
 -- Volume e tono a cui il motore si avvicina un po' a ogni fotogramma.
 local engineVolume = 0
 local enginePitch = FeedbackConfig.IDLE_ENGINE_PITCH
+-- Secondi in cui l'accelerazione deve ancora sfumare; infinito se non deve.
+local gearFadeSeconds = math.huge
 
 local SoundController = {}
 
@@ -87,12 +89,24 @@ function SoundController.enterGear()
 	if not engineSound.IsPlaying then
 		engineSound:Play()
 	end
+	gearFadeSeconds = math.huge
 	playFrom(gearSound, FeedbackConfig.GEAR_SKIP_SECONDS)
+end
+
+-- Dopo l'ultimo cambio: niente stacco, il motore continua da dov'era.
+function SoundController.enterFinalGear()
+	engineVolume = FeedbackConfig.FINAL_ENGINE_VOLUME
+	gearFadeSeconds = FeedbackConfig.GEAR_FADE_SECONDS
 end
 
 -- Va chiamata a ogni fotogramma in marcia. revs va da 0 a 1.
 function SoundController.setRevs(revs: number)
 	enginePitch = FeedbackMath.getGearPitch(revs)
+end
+
+-- Come setRevs, ma dopo l'ultimo cambio.
+function SoundController.setFinalRise(startRevs: number, rise: number)
+	enginePitch = FeedbackMath.getFinalPitch(startRevs, rise)
 end
 
 function SoundController.playBurned()
@@ -108,7 +122,12 @@ end
 
 local function updateEngine(frameSeconds: number)
 	if gearSound.IsPlaying then
-		gearSound.Volume = FeedbackMath.getGearVolume(gearSound.TimeLength - gearSound.TimePosition)
+		gearFadeSeconds -= frameSeconds
+		local secondsLeft = gearSound.TimeLength - gearSound.TimePosition
+		gearSound.Volume = FeedbackMath.getGearVolume(math.min(secondsLeft, gearFadeSeconds))
+		if gearFadeSeconds <= 0 then
+			gearSound:Stop()
+		end
 	end
 	if not engineSound.IsPlaying then
 		return

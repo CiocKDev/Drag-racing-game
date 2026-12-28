@@ -10,7 +10,8 @@ export type CarData = {
 	id: string,
 	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL.
 	potential: number,
-	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Dopo l'ultimo cambio
+	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Per chi è in ritardo si
+	-- accorciano da sole (RaceMath.getGearSeconds). Dopo l'ultimo cambio
 	-- resta una marcia in più, che non si cambia.
 	gearSeconds: { number },
 	-- Colore del modello provvisorio a blocchi, in esadecimale: i Config non usano tipi di Roblox.
@@ -93,6 +94,8 @@ export type Run = {
 	-- Passi fissi già calcolati dal verde.
 	stepCount: number,
 	speed: number,
+	-- Giri da cui si riparte dopo l'ultimo cambio; nil finché si può cambiare.
+	finalStartRevs: number?,
 	-- Metri della corsa normale, senza quelli dell'evento.
 	distance: number,
 	-- nil prima del momento fortuna.
@@ -128,6 +131,8 @@ export type Prediction = {
 	run: Run,
 }
 
+export type RaceMode = "Solo" | "Duel" | "Multiplayer"
+
 export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
 
 -- Contenuto dei remote RaceSetup e RaceResult: una voce per giocatore.
@@ -143,6 +148,42 @@ export type RacerResult = {
 	-- nil se l'auto non è partita, come eventId.
 	rarity: number?,
 	eventId: string?,
+	-- nil anche se le monete non sono state registrate.
+	reward: RaceReward?,
+}
+
+-- Monete di una corsa, divise per motivo.
+export type RaceReward = {
+	distanceCoins: number,
+	-- Premio dell'evento raro; 0 se non c'è stato.
+	eventCoins: number,
+}
+
+-- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.
+export type PlayerData = {
+	version: number,
+	coins: number,
+	ownedCars: { string },
+	selectedCar: string,
+	-- Record delle corse senza eventi rari.
+	bestDistance: number,
+	bestLuckyDistance: number,
+	worldEndCount: number,
+	wins: number,
+	races: number,
+	-- Numeri delle zone, nell'ordine di ZoneConfig.
+	zonesDiscovered: { number },
+	tutorialDone: boolean,
+	-- Id del souvenir -> versioni trovate.
+	souvenirs: { [string]: { string } },
+	paints: { string },
+	-- Vuoto per il colore originale.
+	selectedPaint: string,
+	boxLastClaim: number,
+	-- Id della missione -> progresso.
+	missions: { [string]: number },
+	dailyGift: { lastDay: number, count: number },
+	settings: { music: number, sfx: number, reducedMotion: boolean, quality: string },
 }
 
 return {}

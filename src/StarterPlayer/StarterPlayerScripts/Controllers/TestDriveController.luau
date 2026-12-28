@@ -3,6 +3,7 @@
 -- Output. I numeri scelgono l'evento del prossimo momento fortuna: da 1 a 5 i livelli, 6 FINE DEL
 -- MONDO, 0 nessun evento.
 
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -74,7 +75,10 @@ local function startDrive()
 					longestFrameSeconds * 1000
 				)} ms`
 			)
-			UIController.showResult(Texts.TEST_DRIVE_FINISHED, distance, nil, nil)
+			UIController.showResult(Texts.TEST_DRIVE_FINISHED, {
+				userId = Players.LocalPlayer.UserId,
+				distance = distance,
+			})
 		end
 	end)
 end

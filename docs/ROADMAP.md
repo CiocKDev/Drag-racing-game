@@ -69,7 +69,7 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 
 Si gioca in Solo, si guadagna, si compra, si torna.
 
-### [ ] 2.1 Monete e salvataggi
+### [x] 2.1 Monete e salvataggi
 - **Vedrai:** ogni corsa dà monete, con il conteggio che sale. Esci, rientri e le ritrovi.
 - **Da fare:** ProfileStore in `Vendor`; `DataService` con tutti i campi del GDD 13.7, salvataggio all'uscita, periodico e alla chiusura, protezione dalle sessioni doppie; `RewardConfig` con premio per distanza e premio degli eventi rari legato al livello dell'auto; `DataUpdate`; dettaglio delle monete a fine corsa.
 - **Finito quando:** monete e corse restano dopo il riavvio; FINE DEL MONDO con la prima auto non basta a comprare le auto migliori; un errore di salvataggio non dà né toglie monete e viene registrato.
@@ -86,7 +86,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [ ] 2.3 Il garage
 - **Vedrai:** apri GARAGE, vedi le 12 auto, compri la seconda dopo poche corse e senti subito che va più lontano.
-- **Da fare:** le 12 auto in `CarConfig` con prezzo e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; schermata con anteprima, statistiche, compra e seleziona.
+- **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; schermata con anteprima, statistiche, compra e seleziona.
 - **Finito quando:** prezzo e possesso sono verificati dal server; due richieste rapide non fanno pagare due volte; ogni auto supera la precedente a parità di click; aggiungere un'auto di prova richiede solo configurazione e modello.
 - **GDD:** 8, 13.6 · **File:** `Shared/CarConfig`, `Services/ShopService`, `CarRenderer`, `UIController`
 - **Dopo:** 2.2
@@ -139,14 +139,14 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [ ] 3.1 Uno contro uno
 - **Vedrai:** due giocatori entrano nell'arco 1v1 e corrono affiancati. Vince chi arriva più lontano.
-- **Da fare:** coda 1v1 con pannello e uscita dalla coda; corsie separate; auto avversaria calcolata dai click ricevuti; stesso semaforo per tutti; classifica finale, pareggio a pari metri interi; monete per vittoria, pareggio e sconfitta; disconnessione; RIGIOCA rimette in coda. Chi non parte guarda gli avversari per circa 5 secondi, poi sceglie se continuare a guardare o andare in lobby (GDD 4.1).
+- **Da fare:** coda 1v1 con pannello e uscita dalla coda; corsie separate; auto avversaria calcolata dai click ricevuti; stesso semaforo per tutti; classifica finale, pareggio a pari metri interi; monete per vittoria e pareggio, niente per la sconfitta; disconnessione; RIGIOCA rimette in coda. Chi non parte guarda gli avversari per circa 5 secondi, poi sceglie se continuare a guardare o andare in lobby (GDD 4.1).
 - **Finito quando:** chi non parte può scegliere e la gara degli altri non cambia; con due giocatori simulati entrambi vedono la stessa classifica e gli stessi metri; chi esce è ultimo e senza monete, l'altro finisce e vince; una vittoria paga più del Solo a pari distanza.
 - **GDD:** 2, 3, 9, 13.1, 13.4 · **File:** `QueueService`, `RaceService`, `RaceController`, `CarRenderer`, `RewardConfig`, `UIController`
 - **Dopo:** 2.8, 2.9
 
 ### [ ] 3.2 Multiplayer
 - **Vedrai:** un gruppo intero parte insieme, con tutti i giocatori sulla barra della mappa e una classifica completa.
-- **Da fare:** minimo per partire, conto alla rovescia, partenza immediata a gruppo pieno; corsie per il numero massimo; premi anche per i posti intermedi; più gare insieme sulla stessa strada.
+- **Da fare:** minimo per partire, conto alla rovescia, partenza immediata a gruppo pieno; corsie per il numero massimo; premi solo per la prima metà della classifica (`RewardConfig.getResultFactor`); più gare insieme sulla stessa strada.
 - **Finito quando:** funziona con il minimo e con il massimo; due gare contemporanee non si vedono e non si disturbano; più disconnessioni non bloccano la gara.
 - **GDD:** 3, 9, 13.1 (punto 4), 15 · **File:** `QueueService`, `RaceService`, `CarRenderer`, `MapStreamer`, `RewardConfig`, `UIController`
 - **Dopo:** 3.1

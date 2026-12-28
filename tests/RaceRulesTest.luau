@@ -83,7 +83,7 @@ local function playWithNetwork(random, getDelay: () -> number, fps: number, erro
 		if RaceMath.canShift(run) then
 			clickAt = GREEN_AT
 				+ run.gearStartSeconds
-				+ car.gearSeconds[run.gear]
+				+ RaceMath.getGearSeconds(run)
 				- RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 				+ errorSeconds
 			if now >= clickAt then
@@ -226,10 +226,8 @@ return {
 
 	["un click valido arriva sempre prima della fine"] = function()
 		for id, data in CarConfig.CARS do
-			local lastShift = 0
-			for _, gearSeconds in data.gearSeconds do
-				lastShift += gearSeconds + RaceConfig.LIMITER_SECONDS
-			end
+			local startResult = { rarity = 500, hasStarted = true, isBurned = false }
+			local lastShift = RaceMath.getLastAutoShiftSeconds(RaceMath.newRun(data, startResult))
 			local lastArrival = lastShift + RaceConfig.MAX_CLICK_DELAY_SECONDS
 			assert(lastArrival < RaceConfig.DURATION_SECONDS, id)
 		end

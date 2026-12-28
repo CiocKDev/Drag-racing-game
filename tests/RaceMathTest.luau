@@ -20,8 +20,9 @@ local gearlessCar = { id = "Gearless", potential = car.potential, gearSeconds = 
 -- Corsa intera con lo stesso errore a ogni cambio, positivo se in ritardo.
 local function runWithShifts(shiftCar, startResult, errorSeconds: number, getLuck: () -> number)
 	local run = RaceMath.newRun(shiftCar, startResult)
-	for _, gearSeconds in shiftCar.gearSeconds do
-		local idealSeconds = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+	for _ in shiftCar.gearSeconds do
+		local idealSeconds = RaceMath.getGearSeconds(run)
+			- RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 		local clickSeconds = run.gearStartSeconds + idealSeconds + errorSeconds
 		assert(RaceMath.shift(run, clickSeconds, getLuck()), "click rifiutato")
 	end
@@ -186,17 +187,57 @@ return {
 
 	["ogni auto ha marce sempre più lunghe e tempo per finirle"] = function()
 		for id, data in CarConfig.CARS do
-			local totalSeconds = 0
 			local previousSeconds = 0
 			for _, gearSeconds in data.gearSeconds do
 				assert(gearSeconds > previousSeconds, `{id}: una marcia alta non è più lunga`)
 				previousSeconds = gearSeconds
-				totalSeconds += gearSeconds + RaceConfig.LIMITER_SECONDS
 			end
-			assert(totalSeconds > 0, `{id} non ha marce`)
-			assert(totalSeconds <= RaceConfig.DURATION_SECONDS - 3, `{id}: cambi troppo lunghi`)
+			assert(previousSeconds > 0, `{id} non ha marce`)
 			local firstIdeal = data.gearSeconds[1] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 			assert(firstIdeal - RaceConfig.SHIFT_RANGE_SECONDS > RaceConfig.CLICK_LOCKOUT_SECONDS)
+		end
+	end,
+
+	["si cambia fino a circa 3 secondi dalla fine, mai più tardi"] = function()
+		local latest = RaceConfig.DURATION_SECONDS - RaceConfig.LAST_SHIFT_BEFORE_FINISH_SECONDS
+		for id, data in CarConfig.CARS do
+			local run = RaceMath.newRun(data, startWithRarity(500))
+			assert(math.abs(RaceMath.getLastAutoShiftSeconds(run) - latest) < 1e-6, id)
+			local precise = runWithShifts(data, startWithRarity(500), 0, noLuck)
+			local lastShift = precise.gearStartSeconds
+			assert(lastShift > latest - 1 and lastShift <= latest, `{id}: {lastShift} s`)
+			-- Chi è in ritardo ha marce più corte, ma sempre con il tempo di cliccare bene.
+			for _ in data.gearSeconds do
+				local zoneStart = RaceMath.getGreenZone(run)
+				assert(zoneStart and zoneStart > 0.4, id)
+				local autoSeconds = RaceMath.getGearSeconds(run) + RaceConfig.LIMITER_SECONDS
+				RaceMath.advance(run, run.gearStartSeconds + autoSeconds + 1e-9)
+			end
+			assert(not RaceMath.canShift(run) and run.gearStartSeconds <= latest + 1e-6)
+		end
+	end,
+
+	["dopo l'ultimo cambio i giri salgono piano da dov'erano, sotto il limitatore"] = function()
+		for _, errorSeconds in { -0.2, 0, 0.5 } do
+			local run = RaceMath.newRun(car, startWithRarity(500))
+			local before = 0
+			for _ in car.gearSeconds do
+				local ideal = RaceMath.getGearSeconds(run)
+					- RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+				local clickSeconds = run.gearStartSeconds + ideal + errorSeconds
+				before = RaceMath.getRevs(run, clickSeconds)
+				assert(RaceMath.shift(run, clickSeconds, 0))
+			end
+			local held = RaceMath.getRevs(run, run.gearStartSeconds)
+			assert(held == math.min(before, RaceConfig.MAX_FINAL_START_REVS) and held > 0.5)
+			-- Anche se un evento raro finisce tardi.
+			local previous, previousGain = held, math.huge
+			for seconds = 1, 12 do
+				local revs = RaceMath.getRevs(run, run.gearStartSeconds + seconds)
+				local gain = revs - previous
+				assert(gain > 0 and gain < previousGain and revs < 1)
+				previous, previousGain = revs, gain
+			end
 		end
 	end,
 
@@ -233,14 +274,15 @@ return {
 		-- Larghezza in secondi della zona verde dopo questi cambi: true è azzeccato.
 		local function getZoneSeconds(shifts: { boolean }): number
 			local run = RaceMath.newRun(car, startWithRarity(500))
-			for gear, isHit in shifts do
-				local ideal = car.gearSeconds[gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+			for _, isHit in shifts do
+				local ideal = RaceMath.getGearSeconds(run)
+					- RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 				local errorSeconds = if isHit then 0 else 0.3
 				assert(RaceMath.shift(run, run.gearStartSeconds + ideal + errorSeconds, 0))
 			end
 			local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
 			assert(zoneStart and zoneEnd and zoneStart > 0 and zoneEnd < 1)
-			return (zoneEnd - zoneStart) * car.gearSeconds[run.gear]
+			return (zoneEnd - zoneStart) * RaceMath.getGearSeconds(run)
 		end
 		local first = getZoneSeconds({})
 		local afterHit = getZoneSeconds({ true })
@@ -310,8 +352,9 @@ return {
 			local rarities = {}
 			for index = 1, 4001 do
 				local run = RaceMath.newRun(car, startWithRarity(5000))
-				for gear, gearSeconds in car.gearSeconds do
-					local ideal = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+				for gear in car.gearSeconds do
+					local ideal = RaceMath.getGearSeconds(run)
+						- RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 					local errorSeconds = if gear >= firstMissed and gear <= lastMissed
 						then 0.3
 						else (math.random() + math.random() - 1) * 2.45 * skillSeconds
@@ -356,7 +399,16 @@ return {
 				local start = startWithRarity(startRarity)
 				local run = runWithShifts(car, start, errorSeconds, getLuck)
 				local expected = car.potential * RaceMath.getSpeedFactor(run.rarity)
-				assert(math.abs(run.distance - expected) < 1e-6, `{run.distance}, non {expected}`)
+				-- Se la rarità crolla dopo tanta strada l'auto smette di spingere, ma non torna indietro.
+				local hasOvershot = run.targetSpeed == 0 and run.distance > expected
+				assert(
+					hasOvershot or math.abs(run.distance - expected) < 1e-6,
+					`{run.distance}, non {expected}`
+				)
+				assert(
+					errorSeconds > 0.1 or not hasOvershot,
+					"una corsa buona ha già finito la strada"
+				)
 			end
 		end
 	end,
