@@ -20,7 +20,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-27) **Il plugin Rojo può proporre la copia sbagliata.** Se `dev.cmd` gira nella cartella di `main`, anche il place di un altro ramo offre "Connect": accettando si riceverebbe il codice di `main`. Segno tipico: premendo Play il personaggio cade nel vuoto e manca la strada; controllare il percorso nel titolo della finestra di Studio. Per una prova veloce senza Rojo: `rojo build default.project.json -o DragRacingGame.rbxl` nel ramo e aprire quel file in una seconda finestra di Studio.
 
 - (2026-12-28) **Sul PC dell'autore Python non funziona** (`No module named 'encodings'`: manca la libreria). Per gli script usare Node o `lune run`.
-- (2026-12-28) **Con il controllo dello schermo Claude non può giocare in Studio se il place è sotto `.claude/worktrees`.** I tasti vengono rifiutati per il percorso nel titolo della finestra. La corsa va provata dall'autore o con il server MCP di Studio.
+- (2026-12-28) **Con il controllo dello schermo Claude non può giocare in Studio se il place è sotto `.claude/worktrees`.** I tasti vengono rifiutati per il percorso nel titolo della finestra. La corsa va provata dall'autore o con il server MCP di Studio. Con un place costruito nella cartella temporanea della sessione (`rojo build default.project.json -o ...`) invece tasti e click funzionano, con il permesso dell'autore per lo schermo intero. I `print` si leggono nei file di `%LOCALAPPDATA%\Roblox\logs`.
 
 ## Luau e API di Roblox
 
@@ -38,6 +38,10 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **Client e server danno gli stessi metri solo rifacendo gli stessi passi.** Alla risposta del server `RacePrediction` ricalcola la corsa dall'inizio con le rarità ufficiali; correggere solo la rarità attuale non basta. Se i metri differiscono, a fine corsa compare un `warn`. File: src/ReplicatedStorage/Shared/RacePrediction.luau
 
 ## Mappa, modelli e prestazioni
+
+- (2026-12-28) **Lunghezza massima della strada senza tremolii: circa 87.000 m** (262.144 studs, cioè 131.072 per lato con la strada centrata sull'origine e 3 studs per metro). Misurato in Studio come oscillazione sullo schermo di una ruota rispetto alla telecamera, a varie lontananze dall'origine: 32.768 studs → 0,07 pixel; 131.072 → 0,19; 262.144 → 0,6; 524.288 → 1,2; 2.097.152 → 4,8. La strada attuale (18.000 m) arriva a 27.000 studs. È una misura calcolata dalle posizioni, non guardata a occhio: prima di superare i 18.000 m di molto, controllare anche a vista. File: src/ReplicatedStorage/Shared/ZoneConfig.luau
+- (2026-12-28) **Viaggio di prova di 18.000 m in 30 s** (tasto T, sul PC dell'autore): 706 oggetti costanti, nessun buco, fotogramma più lungo 18 ms a 120 FPS. Sui telefoni non è stato misurato. File: src/StarterPlayer/StarterPlayerScripts/Controllers/MapStreamer.luau
+- (2026-12-28) **L'area nascosta del personaggio sta di lato (X = 5000), non lungo Z.** Lungo Z la strada, allungandosi, ci passerebbe sopra. File: src/Workspace/Lobby/HiddenArea.model.json
 
 ## Interfaccia, telecamera e suono
 
