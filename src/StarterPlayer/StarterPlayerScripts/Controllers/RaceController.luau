@@ -17,9 +17,11 @@ local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
 local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
+local SoundController = require(script.Parent.SoundController)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
+local VFXController = require(script.Parent.VFXController)
 
 local Remotes = ReplicatedStorage.Remotes
 
@@ -70,6 +72,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	local shownZoneStart: number? = nil
 	-- Marcia a cui si riferisce la rarità sullo schermo; 0 se non è ancora comparsa.
 	local shownRarityGear = 0
+	-- L'ultima rarità ufficiale mostrata; nil prima della partenza.
+	local shownRarity: number? = nil
 	-- Quando togliere la rarità dal centro; nil se non c'è.
 	local hideRarityAt: number? = nil
 	-- Rarità da cui è partito il numero che gira; nil se non sta girando.
@@ -86,6 +90,11 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		if prediction and greenAt then
 			local clickNumber = RacePrediction.click(prediction, inputAt - greenAt)
 			if clickNumber then
+				-- Il colpo è immediato: la rarità arriva dopo, con la risposta del server.
+				local isHit = prediction.run.isLastShiftHit
+				SoundController.playShift(isHit)
+				VFXController.playShift(isHit)
+				UIController.playShift()
 				Remotes.Click:FireServer(raceId, clickNumber, inputAt)
 			end
 		end
@@ -94,6 +103,11 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	local function showStart(startResult: Types.StartResult)
 		InputController.setHandlers(if startResult.hasStarted then onShiftPressed else nil, nil)
 		UIController.showStartResult(startResult)
+		if startResult.hasStarted then
+			SoundController.startEngine()
+		else
+			SoundController.stopEngine()
+		end
 		if startResult.isBurned then
 			CarRenderer.playBurnedStart(car)
 		end
@@ -141,6 +155,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			local chargeStartAt = getChargeStartAt(startGreenAt, pressedAt)
 			local holdSeconds = math.min(now, startGreenAt) - chargeStartAt
 			UIController.setCharge(holdSeconds)
+			SoundController.setEngineRevs(holdSeconds / RaceConfig.BURN_HOLD_SECONDS)
 			if now >= startGreenAt or RaceMath.isEngineBurned(holdSeconds) then
 				submitStart(startGreenAt, chargeStartAt, nil)
 			end
@@ -160,6 +175,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			if not isLuckShown then
 				isLuckShown = true
 				UIController.showLuck(luckResult)
+				SoundController.playRarity(luckResult.rarity, shownRarity)
 			end
 			return
 		end
@@ -176,9 +192,9 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			rarity = fromRarity * (luckResult.rarity / fromRarity) ^ progress
 		end
 		-- Le cifre sono a caso, la grandezza no: così il numero si allunga poco alla volta.
-		local shownRarity = rarity * (0.3 + 2 * math.random())
+		local spinningRarity = rarity * (0.3 + 2 * math.random())
 		UIController.showSpinningRarity(
-			math.clamp(shownRarity, RaceConfig.MIN_RARITY, RaceConfig.MAX_CLICK_RARITY)
+			math.clamp(spinningRarity, RaceConfig.MIN_RARITY, RaceConfig.MAX_CLICK_RARITY)
 		)
 		nextSpinAt = now
 			+ FAST_SPIN_SECONDS
@@ -196,7 +212,9 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			shownZoneStart = zoneStart
 			UIController.setGear(shownGear, zoneStart, zoneEnd)
 		end
-		UIController.setRevs(RaceMath.getRevs(run, elapsed))
+		local revs = RaceMath.getRevs(run, elapsed)
+		UIController.setRevs(revs)
+		SoundController.setEngineRevs(revs)
 		if not RaceMath.canShift(run) then
 			updateLuck(currentPrediction, now, elapsed)
 			return
@@ -208,6 +226,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		if run.gear ~= shownRarityGear and RacePrediction.isConfirmed(currentPrediction) then
 			shownRarityGear = run.gear
 			UIController.showRarity(run.rarity)
+			SoundController.playRarity(run.rarity, shownRarity)
+			shownRarity = run.rarity
 			hideRarityAt = now + RARITY_DISPLAY_SECONDS
 		elseif hideRarityAt and now >= hideRarityAt then
 			hideRarityAt = nil
@@ -239,6 +259,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			isTimeUp = true
 			InputController.setHandlers(nil, nil)
 			UIController.showMessage(Texts.RACE_FINISHED)
+			SoundController.stopEngine()
 		end
 	end
 
@@ -268,6 +289,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		end
 		-- Dopo aver spostato l'auto: negli eventi rari un fotogramma vale decine di metri.
 		CameraController.follow(car)
+		VFXController.updateCamera(frameSeconds)
+		UIController.updateBounces(frameSeconds)
 		UIController.setTimeLeft(
 			math.clamp(RaceConfig.DURATION_SECONDS - elapsedSeconds, 0, RaceConfig.DURATION_SECONDS)
 		)
@@ -337,6 +360,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	end
 
 	UIController.showRace()
+	SoundController.startEngine()
 	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
 
@@ -351,6 +375,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		destroy = function()
 			InputController.setHandlers(nil, nil)
 			frameConnection:Disconnect()
+			SoundController.stopEngine()
+			VFXController.reset()
 			car:Destroy()
 		end,
 	}

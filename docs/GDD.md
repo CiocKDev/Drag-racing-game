@@ -442,6 +442,8 @@ ReplicatedStorage
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
+│   ├── FeedbackConfig    (rimbalzi, scossoni, note e suoni, sezione 11.3)
+│   ├── FeedbackMath      (formule di rimbalzi, scossoni e note)
 │   ├── RewardConfig      (monete, sezione 9)
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]

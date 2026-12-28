@@ -90,6 +90,7 @@ end
 local function enterNextGear(run: Types.Run, shiftSeconds: number, rarity: number, isHit: boolean)
 	run.gear += 1
 	run.hitCount += if isHit then 1 else 0
+	run.isLastShiftHit = isHit
 	local hitEase = RaceConfig.LAST_SHIFT_EASE ^ (1 / math.max(#run.car.gearSeconds - 1, 1))
 	local easeChange = if isHit then hitEase else hitEase ^ -RaceConfig.MISS_EASE_RECOVERY
 	run.shiftEase = math.min(run.shiftEase * easeChange, RaceConfig.MAX_SHIFT_EASE)
@@ -147,6 +148,7 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		rarity = startResult.rarity,
 		gear = 1,
 		hitCount = 0,
+		isLastShiftHit = false,
 		shiftEase = 1,
 		gearStartSeconds = 0,
 		targetSpeed = 0,

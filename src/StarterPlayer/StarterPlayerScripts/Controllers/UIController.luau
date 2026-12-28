@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -52,6 +53,18 @@ local resultEventLabel: TextLabel
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
 
+local messageScale: UIScale
+local rarityScale: UIScale
+local gearScale: UIScale
+-- La rarità sta contando da countFrom a countTo; nil finché non ce n'è una.
+local countFrom: number? = nil
+local countTo = 0
+-- Secondi dall'ultima rarità e dall'ultimo cambio: servono a contare e a rimbalzare.
+local raritySeconds = math.huge
+local gearSeconds = math.huge
+-- true se al centro c'è la rarità, e non un messaggio.
+local isRarityCentered = false
+
 local UIController = {}
 
 local function getRarityColor(rarity: number): Color3
@@ -81,6 +94,12 @@ local function createLabel(parent: Instance, name: string, position: UDim2, size
 	stroke.Thickness = 3
 	stroke.Parent = label
 	return label
+end
+
+local function createScale(label: TextLabel): UIScale
+	local scale = Instance.new("UIScale")
+	scale.Parent = label
+	return scale
 end
 
 local function createLight(parent: Instance, order: number): Frame
@@ -280,29 +299,70 @@ function UIController.setTimeLeft(secondsLeft: number)
 end
 
 function UIController.showMessage(text: string)
+	isRarityCentered = false
+	messageScale.Scale = 1
 	messageLabel.Text = text
 	messageLabel.TextColor3 = TEXT_COLOR
 end
 
--- La nuova rarità, grande al centro. Resta anche in alto a destra, sotto il tempo.
-function UIController.showRarity(rarity: number)
+-- Scrive e ingrandisce la rarità secondo il tempo passato da quando è cambiata.
+local function drawRarity(fromRarity: number)
+	local rarity = FeedbackMath.getCountedRarity(fromRarity, countTo, raritySeconds)
+	local scale = FeedbackMath.getBounceScale(raritySeconds, countTo < fromRarity)
 	local text = Texts.formatRarity(rarity)
 	local color = getRarityColor(rarity)
-	messageLabel.Text = text
-	messageLabel.TextColor3 = color
 	rarityLabel.Text = text
 	rarityLabel.TextColor3 = color
+	-- In alto a destra rimbalza la metà: sui numeri lunghi uscirebbe dallo schermo.
+	rarityScale.Scale = (1 + scale) / 2
+	if isRarityCentered then
+		messageLabel.Text = text
+		messageLabel.TextColor3 = color
+		messageScale.Scale = scale
+	end
+end
+
+local function startCount(fromRarity: number, toRarity: number)
+	countFrom = fromRarity
+	countTo = toRarity
+	raritySeconds = 0
+	isRarityCentered = true
+	drawRarity(fromRarity)
+end
+
+-- La nuova rarità, grande al centro: rimbalza e conta veloce dal valore di prima.
+-- Resta anche in alto a destra, sotto il tempo.
+function UIController.showRarity(rarity: number)
+	startCount(if countFrom then countTo else RaceConfig.MIN_RARITY, rarity)
+end
+
+-- Il numero della marcia rimbalza appena si clicca.
+function UIController.playShift()
+	gearSeconds = 0
+end
+
+-- Va chiamata a ogni fotogramma della corsa.
+function UIController.updateBounces(frameSeconds: number)
+	raritySeconds += frameSeconds
+	gearSeconds += frameSeconds
+	gearScale.Scale = FeedbackMath.getBounceScale(gearSeconds, false)
+	if countFrom then
+		drawRarity(countFrom)
+	end
 end
 
 -- Il numero che gira al momento fortuna: solo al centro, perché non è ancora quello vero.
 function UIController.showSpinningRarity(rarity: number)
+	isRarityCentered = false
+	messageScale.Scale = 1
 	messageLabel.Text = Texts.formatRarity(rarity)
 	messageLabel.TextColor3 = getRarityColor(rarity)
 end
 
 -- Rarità definitiva e nome dell'evento, se c'è.
 function UIController.showLuck(luckResult: Types.LuckResult)
-	UIController.showRarity(luckResult.rarity)
+	-- Il numero che girava è già arrivato qui: rimbalza senza ricontare.
+	startCount(luckResult.rarity, luckResult.rarity)
 	eventLabel.Text = Texts.EVENT_NAMES[luckResult.eventId] or ""
 	eventLabel.TextColor3 = getRarityColor(luckResult.rarity)
 end
@@ -340,6 +400,9 @@ function UIController.showRace()
 	resultView.Visible = false
 	raceView.Visible = true
 	revGauge.Visible = false
+	countFrom = nil
+	raritySeconds = math.huge
+	gearSeconds = math.huge
 	rarityLabel.Text = ""
 	eventLabel.Text = ""
 	UIController.setStartVisible(true)
@@ -390,9 +453,12 @@ function UIController.init()
 		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.365), UDim2.fromScale(0.8, 0.12))
 	eventLabel =
 		createLabel(raceView, "Event", UDim2.fromScale(0.5, 0.485), UDim2.fromScale(0.8, 0.1))
+	messageScale = createScale(messageLabel)
+	rarityScale = createScale(rarityLabel)
 	createTrafficLight(raceView)
 	createChargeBar(raceView)
 	createRevGauge(raceView)
+	gearScale = createScale(gearLabel)
 	createResultView(screen)
 
 	screen.Parent = playerGui

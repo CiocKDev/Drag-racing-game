@@ -75,6 +75,8 @@ export type Run = {
 	gear: number,
 	-- Cambi fatti nella zona verde.
 	hitCount: number,
+	-- true se l'ultimo cambio è stato fatto nella zona verde.
+	isLastShiftHit: boolean,
 	-- Quanto è largo il margine del prossimo cambio rispetto al primo, che vale 1.
 	shiftEase: number,
 	-- Secondi dal verde a cui è entrata la marcia.
