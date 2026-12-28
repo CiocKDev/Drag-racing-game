@@ -30,7 +30,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 - (2026-12-27) **La rarità mostrata non è una probabilità.** "1 su N" è un numero scenico: per sapere quanto spesso scatta una soglia bisogna simulare molte corse, non leggere N. File: src/ReplicatedStorage/Shared/RaceConfig.luau
 - (2026-12-28) **La distanza dipende solo dall'ultima rarità.** A ogni cambio `RaceMath` ricalcola la velocità per arrivare allo scadere esattamente ai metri di quella rarità. Perciò l'ultimo cambio deve lasciare almeno 3 secondi di corsa, altrimenti la velocità schizza: un test lo controlla per ogni auto. File: src/ReplicatedStorage/Shared/RaceMath.luau
-- (2026-12-28) **Corse simulate con la prima auto** (errore tipico del giocatore a ogni click → rarità finale mediana): 0,04 s → 760.000; 0,07 s → 89.000; 0,12 s → 5.300; 0,2 s → 290. Circa 1 corsa su 1000 dei giocatori più precisi tocca il tetto dei click. File: src/ReplicatedStorage/Shared/RaceConfig.luau
+- (2026-12-28) **Corse simulate con la prima auto** (errore tipico del giocatore a ogni click → rarità finale mediana): 0,04 s → 740.000; 0,07 s → 87.000; 0,12 s → 5.300; 0,2 s → 280. Quasi uguali con 5 o 6 marce. Circa 2 corse su 1000 dei giocatori più precisi toccano il tetto dei click. File: src/ReplicatedStorage/Shared/RaceConfig.luau
 
 ## Rete e sicurezza
 
