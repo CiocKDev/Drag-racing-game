@@ -10,6 +10,9 @@ export type CarData = {
 	id: string,
 	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL.
 	potential: number,
+	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Dopo l'ultimo cambio
+	-- resta una marcia in più, che non si cambia.
+	gearSeconds: { number },
 	-- Colore del modello provvisorio a blocchi, in esadecimale: i Config non usano tipi di Roblox.
 	colorHex: string,
 }
@@ -24,6 +27,14 @@ export type StartResult = {
 }
 
 export type Run = {
+	car: CarData,
+	hasStarted: boolean,
+	-- La rarità unica della corsa: ogni cambio la alza o la abbassa.
+	rarity: number,
+	-- Marcia inserita, a partire da 1.
+	gear: number,
+	-- Secondi dal verde a cui è entrata la marcia.
+	gearStartSeconds: number,
 	targetSpeed: number,
 	-- Passi fissi già calcolati dal verde.
 	stepCount: number,

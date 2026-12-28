@@ -1,5 +1,5 @@
 --!strict
--- Interfaccia della corsa: semaforo, carica del motore, rarità, distanza e tempo rimasto.
+-- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza e tempo rimasto.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -14,6 +14,9 @@ local GREEN_COLOR = Color3.fromRGB(40, 230, 80)
 local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
 
 local FAILED_COLOR = Color3.fromRGB(255, 75, 70)
+local GAUGE_COLOR = Color3.fromRGB(60, 70, 110)
+-- Quanto trema la lancetta sul limitatore, in parti di barra.
+local LIMITER_SHAKE = 0.03
 local CHARGE_FAR_COLOR = Color3.fromRGB(60, 70, 110)
 local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
@@ -27,6 +30,10 @@ local yellowLights: { Frame } = {}
 local greenLight: Frame
 local chargeBar: Frame
 local chargeNeedle: Frame
+local revGauge: Frame
+local revNeedle: Frame
+local greenZone: Frame
+local gearLabel: TextLabel
 
 local UIController = {}
 
@@ -104,21 +111,41 @@ local function createTrafficLight(parent: Instance)
 	greenLight = createLight(trafficLight, lightCount)
 end
 
--- Barra della carica: più il colore è caldo, più ci si avvicina al momento esatto.
--- La lancetta mostra quanto si è tenuto premuto.
-local function createChargeBar(parent: Instance)
-	chargeBar = Instance.new("Frame")
-	chargeBar.Name = "ChargeBar"
-	chargeBar.AnchorPoint = Vector2.new(0.5, 1)
-	chargeBar.Position = UDim2.fromScale(0.5, 0.94)
-	chargeBar.Size = UDim2.fromScale(0.4, 0.06)
-	chargeBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	chargeBar.BorderSizePixel = 0
-	chargeBar.Parent = parent
+-- Barra orizzontale in basso al centro, con una lancetta che la percorre.
+local function createGauge(parent: Instance, name: string, size: UDim2): (Frame, Frame)
+	local gauge = Instance.new("Frame")
+	gauge.Name = name
+	gauge.AnchorPoint = Vector2.new(0.5, 1)
+	gauge.Position = UDim2.fromScale(0.5, 0.94)
+	gauge.Size = size
+	gauge.BorderSizePixel = 0
+	gauge.Parent = parent
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Thickness = 4
-	stroke.Parent = chargeBar
+	stroke.Parent = gauge
+
+	local needle = Instance.new("Frame")
+	needle.Name = "Needle"
+	needle.ZIndex = 3
+	needle.AnchorPoint = Vector2.new(0.5, 0.5)
+	needle.Position = UDim2.fromScale(0, 0.5)
+	needle.Size = UDim2.new(0, 4, 1.6, 0)
+	needle.BackgroundColor3 = TEXT_COLOR
+	needle.BorderSizePixel = 0
+	needle.Parent = gauge
+
+	local needleStroke = Instance.new("UIStroke")
+	needleStroke.Thickness = 2
+	needleStroke.Parent = needle
+	return gauge, needle
+end
+
+-- Barra della carica: più il colore è caldo, più ci si avvicina al momento esatto.
+-- La lancetta mostra quanto si è tenuto premuto.
+local function createChargeBar(parent: Instance)
+	chargeBar, chargeNeedle = createGauge(parent, "ChargeBar", UDim2.fromScale(0.4, 0.06))
+	chargeBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 
 	local ideal = RaceConfig.IDEAL_HOLD_SECONDS / RaceConfig.BURN_HOLD_SECONDS
 	local range = RaceConfig.HOLD_RANGE_SECONDS / RaceConfig.BURN_HOLD_SECONDS
@@ -132,20 +159,31 @@ local function createChargeBar(parent: Instance)
 		ColorSequenceKeypoint.new(1, FAILED_COLOR),
 	})
 	gradient.Parent = chargeBar
+end
 
-	chargeNeedle = Instance.new("Frame")
-	chargeNeedle.Name = "Needle"
-	chargeNeedle.ZIndex = 2
-	chargeNeedle.AnchorPoint = Vector2.new(0.5, 0.5)
-	chargeNeedle.Position = UDim2.fromScale(0, 0.5)
-	chargeNeedle.Size = UDim2.new(0, 4, 1.6, 0)
-	chargeNeedle.BackgroundColor3 = TEXT_COLOR
-	chargeNeedle.BorderSizePixel = 0
-	chargeNeedle.Parent = chargeBar
+-- Contagiri: si clicca quando la lancetta è nella zona verde, il più vicino possibile al centro.
+local function createRevGauge(parent: Instance)
+	revGauge, revNeedle = createGauge(parent, "RevGauge", UDim2.fromScale(0.6, 0.09))
+	revGauge.BackgroundColor3 = GAUGE_COLOR
+	revGauge.Visible = false
 
-	local needleStroke = Instance.new("UIStroke")
-	needleStroke.Thickness = 2
-	needleStroke.Parent = chargeNeedle
+	greenZone = Instance.new("Frame")
+	greenZone.Name = "GreenZone"
+	greenZone.BackgroundColor3 = CHARGE_NEAR_COLOR
+	greenZone.BorderSizePixel = 0
+	greenZone.Parent = revGauge
+
+	local center = Instance.new("Frame")
+	center.Name = "Center"
+	center.ZIndex = 2
+	center.AnchorPoint = Vector2.new(0.5, 0)
+	center.Position = UDim2.fromScale(0.5, 0)
+	center.Size = UDim2.fromScale(0.2, 1)
+	center.BackgroundColor3 = CHARGE_IDEAL_COLOR
+	center.BorderSizePixel = 0
+	center.Parent = greenZone
+
+	gearLabel = createLabel(revGauge, "Gear", UDim2.fromScale(0.5, -1.7), UDim2.fromScale(0.2, 1.5))
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -179,15 +217,39 @@ function UIController.showMessage(text: string)
 	messageLabel.TextColor3 = TEXT_COLOR
 end
 
+-- La nuova rarità, grande al centro. Resta anche in alto a destra, sotto il tempo.
+function UIController.showRarity(rarity: number)
+	local text = Texts.formatRarity(rarity)
+	local color = getRarityColor(rarity)
+	messageLabel.Text = text
+	messageLabel.TextColor3 = color
+	rarityLabel.Text = text
+	rarityLabel.TextColor3 = color
+end
+
+-- Numero della marcia e sua zona verde, da 0 a 1 del contagiri; nil se non si cambia più.
+function UIController.setGear(gear: number, zoneStart: number?, zoneEnd: number?)
+	gearLabel.Text = tostring(gear)
+	greenZone.Visible = zoneStart ~= nil
+	if zoneStart and zoneEnd then
+		greenZone.Position = UDim2.fromScale(zoneStart, 0)
+		greenZone.Size = UDim2.fromScale(zoneEnd - zoneStart, 1)
+	end
+end
+
+-- revs va da 0 a 1; a 1 la lancetta trema e la barra diventa rossa.
+function UIController.setRevs(revs: number)
+	local isOnLimiter = revs >= 1
+	local shake = if isOnLimiter then math.random() * LIMITER_SHAKE else 0
+	revNeedle.Position = UDim2.fromScale(revs - shake, 0.5)
+	revGauge.BackgroundColor3 = if isOnLimiter then FAILED_COLOR else GAUGE_COLOR
+end
+
 function UIController.showStartResult(startResult: Types.StartResult)
 	if startResult.hasStarted then
-		local text = Texts.formatRarity(startResult.rarity)
-		local color = getRarityColor(startResult.rarity)
-		messageLabel.Text = text
-		messageLabel.TextColor3 = color
-		-- La rarità resta visibile per tutta la corsa, sotto il tempo.
-		rarityLabel.Text = text
-		rarityLabel.TextColor3 = color
+		UIController.showRarity(startResult.rarity)
+		chargeBar.Visible = false
+		revGauge.Visible = true
 	else
 		messageLabel.Text = if startResult.isBurned then Texts.BURNED_START else Texts.MISSED_START
 		messageLabel.TextColor3 = FAILED_COLOR
@@ -210,6 +272,7 @@ function UIController.init()
 		createLabel(screen, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
 	createTrafficLight(screen)
 	createChargeBar(screen)
+	createRevGauge(screen)
 
 	screen.Parent = playerGui
 end

@@ -94,6 +94,8 @@ Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mos
 ### 4.2 Cambio marcia
 Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
 
+- **[P]** La zona verde è esatta: dentro la rarità sale, fuori scende (salvo un colpo di fortuna). Il momento migliore è al centro.
+
 - **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
 - A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola e la rarità scende.
 - Cliccare a raffica non deve mai convenire.
@@ -107,6 +109,7 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 - Contano precisione e fortuna insieme. La fortuna è estratta a ogni corsa: anche un click non vicinissimo può, raramente, dare un numero enorme.
 - **[P]** I numeri comuni restano piccoli, quelli rari diventano enormi. La spinta della precisione crolla appena ci si allontana dal momento esatto.
 - **[P]** Il numero finale resta nella stessa scala anche con molti cambi: non deve bastare avere più marce per arrivare ai miliardi.
+- **[P]** La fortuna di un cambio di solito non aggiunge nulla: in media un cambio per corsa è fortunato, rarissimamente moltissimo.
 - **[P]** Il numero è colorato per fasce e resta visibile per tutta la corsa.
 
 ## 5. Distanza e fortuna

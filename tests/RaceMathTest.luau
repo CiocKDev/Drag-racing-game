@@ -1,4 +1,4 @@
--- Controlla partenza, distanza e semaforo.
+-- Controlla partenza, cambi marcia, distanza e semaforo.
 
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
@@ -13,8 +13,47 @@ local function startWithRarity(rarity: number)
 	return { rarity = rarity, hasStarted = true, isBurned = false }
 end
 
-local function runToEnd(startResult): number
+-- Auto senza cambi: la rarità resta quella della partenza.
+local gearlessCar = { id = "Gearless", potential = car.potential, gearSeconds = {}, colorHex = "" }
+
+-- Corsa intera con lo stesso errore a ogni cambio, positivo se in ritardo.
+local function runWithShifts(shiftCar, startResult, errorSeconds: number, getLuck: () -> number)
+	local run = RaceMath.newRun(shiftCar, startResult)
+	for _, gearSeconds in shiftCar.gearSeconds do
+		local idealSeconds = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+		local clickSeconds = run.gearStartSeconds + idealSeconds + errorSeconds
+		assert(RaceMath.shift(run, clickSeconds, getLuck()), "click rifiutato")
+	end
+	RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
+	return run
+end
+
+-- Clicca appena il blocco lo permette, finché ci sono marce.
+local function runWithSpam(startResult, getLuck: () -> number)
 	local run = RaceMath.newRun(car, startResult)
+	local elapsedSeconds = 0
+	while elapsedSeconds < RaceConfig.DURATION_SECONDS do
+		elapsedSeconds += 0.03
+		RaceMath.shift(run, elapsedSeconds, getLuck())
+	end
+	return run
+end
+
+-- Generatore ripetibile: i test danno sempre lo stesso esito.
+local function createRandom(seed: number): () -> number
+	local state = seed
+	return function()
+		state = (state * 48271) % 2147483647
+		return state / 2147483647
+	end
+end
+
+local function noLuck(): number
+	return 0
+end
+
+local function runToEnd(startResult): number
+	local run = RaceMath.newRun(gearlessCar, startResult)
 	RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
 	return run.distance
 end
@@ -41,7 +80,10 @@ return {
 	["stessa distanza con FPS diversi"] = function()
 		for _, rarity in { 2, 734.5, RaceConfig.MAX_CLICK_RARITY } do
 			local startResult = startWithRarity(rarity)
-			local expected = runToEnd(startResult)
+			-- Senza click: comprende anche i cambi automatici.
+			local expected = runWithFrames(startResult, function()
+				return RaceConfig.DURATION_SECONDS
+			end)
 			for _, fps in { 7, 24, 30, 59.94, 60, 144, 240 } do
 				local distance = runWithFrames(startResult, function()
 					return 1 / fps
@@ -93,8 +135,8 @@ return {
 			RaceMath.judgeStart(0.1, 0.5).rarity < 10,
 			"un click sbagliato dà un numero troppo alto"
 		)
-		assert(RaceMath.judgeStart(IDEAL_HOLD, 0.5).rarity > 100000)
-		assert(RaceMath.judgeStart(IDEAL_HOLD, 0.999).rarity > 1000000000)
+		assert(RaceMath.judgeStart(IDEAL_HOLD, 0.5).rarity > 5000)
+		assert(RaceMath.judgeStart(IDEAL_HOLD, 0.999).rarity > 100000000)
 	end,
 
 	["la rarità parte da 1 su 2 e i click non arrivano a FINE DEL MONDO"] = function()
@@ -141,6 +183,148 @@ return {
 		assert(math.abs(intervals - math.round(intervals)) > 0.2, "basta seguire il semaforo")
 	end,
 
+	["ogni auto ha marce sempre più lunghe e tempo per finirle"] = function()
+		for id, data in CarConfig.CARS do
+			local totalSeconds = 0
+			local previousSeconds = 0
+			for _, gearSeconds in data.gearSeconds do
+				assert(gearSeconds > previousSeconds, `{id}: una marcia alta non è più lunga`)
+				previousSeconds = gearSeconds
+				totalSeconds += gearSeconds + RaceConfig.LIMITER_SECONDS
+			end
+			assert(totalSeconds > 0, `{id} non ha marce`)
+			assert(totalSeconds <= RaceConfig.DURATION_SECONDS - 3, `{id}: cambi troppo lunghi`)
+			local firstIdeal = data.gearSeconds[1] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+			assert(firstIdeal - RaceConfig.SHIFT_RANGE_SECONDS > RaceConfig.CLICK_LOCKOUT_SECONDS)
+		end
+	end,
+
+	["preciso batte mediocre, che batte sbagliato"] = function()
+		for _, luck in { 0, 0.5, 0.9, 0.95 } do
+			local function getLuck(): number
+				return luck
+			end
+			local start = startWithRarity(5000)
+			for _, sign in { -1, 1 } do
+				local precise = runWithShifts(car, start, sign * 0.03, getLuck)
+				local average = runWithShifts(car, start, sign * 0.12, getLuck)
+				local wrong = runWithShifts(car, start, sign * 0.3, getLuck)
+				assert(precise.rarity > average.rarity and average.rarity > wrong.rarity)
+				assert(precise.distance > average.distance and average.distance > wrong.distance)
+			end
+		end
+	end,
+
+	["dentro la zona verde la rarità sale, fuori scende"] = function()
+		local gearSeconds = car.gearSeconds[1]
+		local zoneStart, zoneEnd = RaceMath.getGreenZone(RaceMath.newRun(car, startWithRarity(500)))
+		assert(zoneStart and zoneEnd and zoneStart > 0.5 and zoneEnd < 1)
+		local function getRarityAt(revs: number): number
+			local run = RaceMath.newRun(car, startWithRarity(500))
+			assert(RaceMath.shift(run, revs * gearSeconds, 0))
+			return run.rarity
+		end
+		assert(getRarityAt(zoneStart + 0.002) > 500 and getRarityAt(zoneEnd - 0.002) > 500)
+		assert(getRarityAt(zoneStart - 0.002) < 500 and getRarityAt(zoneEnd + 0.002) < 500)
+	end,
+
+	["la velocità segue la rarità"] = function()
+		local function getTargetSpeed(errorSeconds: number): (number, number)
+			local run = RaceMath.newRun(car, startWithRarity(500))
+			local before = run.targetSpeed
+			local ideal = car.gearSeconds[1] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+			RaceMath.shift(run, ideal + errorSeconds, 0)
+			return before, run.targetSpeed
+		end
+		local before, after = getTargetSpeed(0)
+		assert(after > before, "un click esatto non accelera")
+		before, after = getTargetSpeed(-0.3)
+		assert(after < before, "un click sbagliato non rallenta")
+	end,
+
+	["la distanza dipende solo dall'ultima rarità"] = function()
+		local getLuck = createRandom(11)
+		for _, startRarity in { 2, 5000, RaceConfig.MAX_CLICK_RARITY } do
+			for _, errorSeconds in { 0, 0.1, 0.35 } do
+				local start = startWithRarity(startRarity)
+				local run = runWithShifts(car, start, errorSeconds, getLuck)
+				local expected = car.potential * RaceMath.getSpeedFactor(run.rarity)
+				assert(math.abs(run.distance - expected) < 1e-6, `{run.distance}, non {expected}`)
+			end
+		end
+	end,
+
+	["la rarità resta tra 1 su 2 e il tetto dei click"] = function()
+		assert(runWithShifts(car, startWithRarity(2), 0.4, noLuck).rarity == 2)
+		local best = runWithShifts(car, startWithRarity(RaceConfig.MAX_CLICK_RARITY), 0, function()
+			return 1 - 2 ^ -53
+		end)
+		assert(best.rarity < 1000000000000)
+	end,
+
+	["senza click le marce cambiano da sole e la rarità scende"] = function()
+		local run = RaceMath.newRun(car, startWithRarity(5000))
+		local autoShiftSeconds = car.gearSeconds[1] + RaceConfig.LIMITER_SECONDS
+		RaceMath.advance(run, autoShiftSeconds - 0.01)
+		assert(run.gear == 1 and RaceMath.getRevs(run, autoShiftSeconds - 0.01) == 1)
+		RaceMath.advance(run, autoShiftSeconds)
+		assert(run.gear == 2 and run.rarity < 5000)
+		RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
+		assert(run.gear == #car.gearSeconds + 1)
+	end,
+
+	["dopo ogni cambio c'è un blocco e dopo l'ultimo non si clicca più"] = function()
+		local run = RaceMath.newRun(car, startWithRarity(500))
+		assert(RaceMath.shift(run, 1.5, 0))
+		assert(not RaceMath.shift(run, 1.5 + RaceConfig.CLICK_LOCKOUT_SECONDS - 0.01, 0))
+		assert(run.gear == 2)
+		run = runWithShifts(car, startWithRarity(500), 0, noLuck)
+		assert(not RaceMath.canShift(run) and RaceMath.getGreenZone(run) == nil)
+		assert(not RaceMath.shift(run, RaceConfig.DURATION_SECONDS - 1, 0.9999))
+	end,
+
+	["chi non parte non cambia marcia"] = function()
+		local run = RaceMath.newRun(car, RaceMath.getMissedStart())
+		assert(not RaceMath.shift(run, 1.5, 0.9999))
+		RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
+		assert(run.gear == 1 and run.distance == 0)
+	end,
+
+	["cliccare a raffica rende meno che giocare male a tempo"] = function()
+		local start = startWithRarity(5000)
+		assert(runWithSpam(start, noLuck).rarity < runWithShifts(car, start, 0.2, noLuck).rarity)
+		local spamRandom, badRandom = createRandom(21), createRandom(22)
+		local spamTotal, badTotal = 0, 0
+		for _ = 1, 3000 do
+			spamTotal += runWithSpam(start, spamRandom).distance
+			badTotal += runWithShifts(car, start, 0.2, badRandom).distance
+		end
+		assert(spamTotal < badTotal, `raffica {spamTotal / 3000}, male {badTotal / 3000}`)
+	end,
+
+	["la scala delle rarità è la stessa con poche o molte marce"] = function()
+		local function getSpread(shiftCount: number): (number, number)
+			local gearSeconds = table.create(shiftCount, 1.2)
+			local testCar = {
+				id = "Test",
+				potential = 600,
+				gearSeconds = gearSeconds,
+				colorHex = "",
+			}
+			local random = createRandom(shiftCount * 1000 + 7)
+			local rarities = {}
+			for index = 1, 20000 do
+				rarities[index] = runWithShifts(testCar, startWithRarity(5000), 0.05, random).rarity
+			end
+			table.sort(rarities)
+			return rarities[10000], rarities[19900]
+		end
+		local fewMedian, fewRare = getSpread(3)
+		local manyMedian, manyRare = getSpread(12)
+		assert(math.abs(math.log10(manyMedian / fewMedian)) < 0.5, `{fewMedian}, {manyMedian}`)
+		assert(math.abs(math.log10(manyRare / fewRare)) < 0.5, `{fewRare}, {manyRare}`)
+	end,
+
 	["la distanza non cambia dopo lo scadere"] = function()
 		local run = RaceMath.newRun(car, startWithRarity(500))
 		RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
@@ -150,7 +334,7 @@ return {
 	end,
 
 	["l'auto disegnata non torna mai indietro e poi si ferma"] = function()
-		local run = RaceMath.newRun(car, startWithRarity(RaceConfig.MAX_CLICK_RARITY))
+		local run = RaceMath.newRun(gearlessCar, startWithRarity(RaceConfig.MAX_CLICK_RARITY))
 		local previousDistance = 0
 		local stopSeconds = RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
 		for frame = 0, math.ceil((stopSeconds + 1) * 144) do
@@ -162,6 +346,15 @@ return {
 		end
 		assert(previousDistance == RaceMath.getVisualDistance(run, stopSeconds))
 		assert(previousDistance < RaceConfig.ROAD_LENGTH, "la strada è troppo corta")
+		-- Caso peggiore: tutta la fortuna all'ultimo cambio, con poco tempo per accelerare.
+		local count = 0
+		run = runWithShifts(car, startWithRarity(2), 0.39, function()
+			count += 1
+			return if count == #car.gearSeconds then 1 - 2 ^ -53 else 0
+		end)
+		assert(run.rarity == RaceConfig.MAX_CLICK_RARITY)
+		local lastDistance = RaceMath.getVisualDistance(run, stopSeconds)
+		assert(lastDistance < RaceConfig.ROAD_LENGTH, `la strada è troppo corta: {lastDistance}`)
 	end,
 
 	["le luci gialle si accendono a ritmo costante"] = function()

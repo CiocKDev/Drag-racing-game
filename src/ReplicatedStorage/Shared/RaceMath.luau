@@ -11,15 +11,6 @@ local RaceMath = {
 	STUDS_PER_METER = 3, -- provvisorio
 }
 
-local function createRun(targetSpeed: number): Types.Run
-	return {
-		targetSpeed = targetSpeed,
-		stepCount = 0,
-		speed = 0,
-		distance = 0,
-	}
-end
-
 local function stepRun(run: Types.Run)
 	local previousSpeed = run.speed
 	run.speed += (run.targetSpeed - run.speed) * STEP_SECONDS / RaceConfig.ACCELERATION_SECONDS
@@ -33,14 +24,48 @@ local function advanceToStep(run: Types.Run, stepCount: number)
 	end
 end
 
--- La distanza è proporzionale alla velocità: basta sapere quanto si fa puntando a 1 m/s.
-local function getDistancePerSpeed(): number
-	local run = createRun(1)
-	advanceToStep(run, TOTAL_STEPS)
-	return run.distance
+-- Secondi di corsa "persi" ad accelerare in stepCount passi: chi parte da fermo e punta a 1 m/s
+-- percorre la durata meno questo valore; chi va a 1 m/s e punta a 0 percorre proprio questo valore.
+local function getCoastSeconds(stepCount: number): number
+	local keptSpeed = 1 - STEP_SECONDS / RaceConfig.ACCELERATION_SECONDS
+	return STEP_SECONDS * (1 + keptSpeed) / 2 * (1 - keptSpeed ^ stepCount) / (1 - keptSpeed)
 end
 
-local DISTANCE_PER_SPEED = getDistancePerSpeed()
+-- Sceglie la velocità che porta alla distanza della rarità attuale proprio allo scadere:
+-- a fine corsa conta solo l'ultima rarità, non la strada fatta per arrivarci.
+local function updateTargetSpeed(run: Types.Run)
+	if not run.hasStarted then
+		return
+	end
+	local stepsLeft = TOTAL_STEPS - run.stepCount
+	local coastSeconds = getCoastSeconds(stepsLeft)
+	local finalDistance = run.car.potential * RaceMath.getSpeedFactor(run.rarity)
+	local missingDistance = finalDistance - run.distance - run.speed * coastSeconds
+	run.targetSpeed = math.max(missingDistance / (stepsLeft * STEP_SECONDS - coastSeconds), 0)
+end
+
+local function clampRarity(rarity: number): number
+	return math.clamp(rarity, RaceConfig.MIN_RARITY, RaceConfig.MAX_CLICK_RARITY)
+end
+
+-- Da 1 al momento esatto a 0 fuori portata.
+local function getShiftPrecision(errorSeconds: number): number
+	local closeness = math.clamp(1 - errorSeconds / RaceConfig.SHIFT_RANGE_SECONDS, 0, 1)
+	return closeness ^ RaceConfig.SHIFT_SHARPNESS
+end
+
+-- Inserisce la marcia successiva. score moltiplica la rarità di tutta la corsa: qui se ne applica
+-- la parte che spetta a un solo cambio.
+local function enterNextGear(run: Types.Run, shiftSeconds: number, score: number, luck: number)
+	run.rarity = clampRarity(run.rarity * score ^ (1 / #run.car.gearSeconds) * luck)
+	run.gear += 1
+	run.gearStartSeconds = shiftSeconds
+	updateTargetSpeed(run)
+end
+
+local function getStepCountAt(elapsedSeconds: number): number
+	return math.min(math.floor(elapsedSeconds / STEP_SECONDS), TOTAL_STEPS)
+end
 
 -- Quanto la precisione moltiplica la fortuna: START_MAX_BOOST al momento esatto, 1 fuori portata.
 local function getBoost(errorSeconds: number): number
@@ -63,8 +88,7 @@ function RaceMath.judgeStart(holdSeconds: number, randomValue: number): Types.St
 	-- 1 / (1 - casuale) è quasi sempre piccolo e ogni tanto enorme: è la parte di fortuna.
 	local score = boost / (1 - randomValue)
 	local rarity = RaceConfig.MIN_RARITY * score ^ RaceConfig.RARITY_GROWTH
-	rarity = math.min(rarity, RaceConfig.MAX_CLICK_RARITY)
-	return { rarity = rarity, hasStarted = true, isBurned = false }
+	return { rarity = clampRarity(rarity), hasStarted = true, isBurned = false }
 end
 
 -- Partenza di chi al verde non sta tenendo premuto.
@@ -81,18 +105,91 @@ function RaceMath.getSpeedFactor(rarity: number): number
 end
 
 function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Types.Run
-	local topSpeed = car.potential / DISTANCE_PER_SPEED
-	local factor = if startResult.hasStarted then RaceMath.getSpeedFactor(startResult.rarity) else 0
-	return createRun(topSpeed * factor)
+	local run: Types.Run = {
+		car = car,
+		hasStarted = startResult.hasStarted,
+		rarity = startResult.rarity,
+		gear = 1,
+		gearStartSeconds = 0,
+		targetSpeed = 0,
+		stepCount = 0,
+		speed = 0,
+		distance = 0,
+	}
+	updateTargetSpeed(run)
+	return run
+end
+
+-- true finché resta almeno un cambio da fare.
+function RaceMath.canShift(run: Types.Run): boolean
+	return run.hasStarted and run.gear <= #run.car.gearSeconds
 end
 
 -- Porta la corsa a elapsedSeconds dal verde, a passi fissi: il risultato non dipende dagli FPS.
+-- Se il motore è rimasto troppo sul limitatore cambia marcia da sola.
 function RaceMath.advance(run: Types.Run, elapsedSeconds: number)
+	while RaceMath.canShift(run) do
+		local autoShiftSeconds = run.gearStartSeconds
+			+ run.car.gearSeconds[run.gear]
+			+ RaceConfig.LIMITER_SECONDS
+		if elapsedSeconds < autoShiftSeconds or autoShiftSeconds >= RaceConfig.DURATION_SECONDS then
+			break
+		end
+		advanceToStep(run, getStepCountAt(autoShiftSeconds))
+		enterNextGear(run, autoShiftSeconds, 1 / RaceConfig.SHIFTS_MAX_LOSS, 1)
+	end
 	if elapsedSeconds >= RaceConfig.DURATION_SECONDS then
 		advanceToStep(run, TOTAL_STEPS)
 	else
-		advanceToStep(run, math.min(math.floor(elapsedSeconds / STEP_SECONDS), TOTAL_STEPS))
+		advanceToStep(run, getStepCountAt(elapsedSeconds))
 	end
+end
+
+-- Un click a elapsedSeconds dal verde. Restituisce false se non conta: marce finite, tempo scaduto
+-- o troppo vicino al cambio precedente. randomValue è tra 0 compreso e 1 escluso.
+function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: number): boolean
+	RaceMath.advance(run, elapsedSeconds)
+	local gearElapsedSeconds = elapsedSeconds - run.gearStartSeconds
+	if
+		not RaceMath.canShift(run)
+		or elapsedSeconds >= RaceConfig.DURATION_SECONDS
+		or gearElapsedSeconds < RaceConfig.CLICK_LOCKOUT_SECONDS
+	then
+		return false
+	end
+	local idealSeconds = run.car.gearSeconds[run.gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+	local precision = getShiftPrecision(math.abs(gearElapsedSeconds - idealSeconds))
+	local score = RaceConfig.SHIFTS_MAX_GAIN ^ precision
+		/ RaceConfig.SHIFTS_MAX_LOSS ^ (1 - precision)
+	-- Di solito vale 1; in media un cambio per corsa è fortunato, e ogni tanto moltissimo. Dividere
+	-- per il numero dei cambi rende la fortuna totale uguale con poche o con molte marce.
+	local luck = math.max(1 / ((1 - randomValue) * #run.car.gearSeconds), 1)
+	enterNextGear(run, elapsedSeconds, score, luck ^ RaceConfig.RARITY_GROWTH)
+	return true
+end
+
+-- Quanto è pieno il contagiri, da 0 a 1. A 1 il motore batte sul limitatore.
+function RaceMath.getRevs(run: Types.Run, elapsedSeconds: number): number
+	-- L'ultima marcia si riempie piano fino allo scadere e non arriva mai al limitatore.
+	local fillSeconds = run.car.gearSeconds[run.gear]
+		or RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS - run.gearStartSeconds
+	return math.clamp((elapsedSeconds - run.gearStartSeconds) / fillSeconds, 0, 1)
+end
+
+-- Zona verde del contagiri nella marcia attuale, da 0 a 1: dentro, anche senza fortuna, la rarità
+-- sale. Il momento esatto è al centro. nil se non ci sono altri cambi.
+function RaceMath.getGreenZone(run: Types.Run): (number?, number?)
+	if not RaceMath.canShift(run) then
+		return nil, nil
+	end
+	local gain = math.log(RaceConfig.SHIFTS_MAX_GAIN)
+	local loss = math.log(RaceConfig.SHIFTS_MAX_LOSS)
+	-- Errore a cui guadagno e perdita si annullano.
+	local closeness = (loss / (gain + loss)) ^ (1 / RaceConfig.SHIFT_SHARPNESS)
+	local halfSeconds = (1 - closeness) * RaceConfig.SHIFT_RANGE_SECONDS
+	local gearSeconds = run.car.gearSeconds[run.gear]
+	local idealSeconds = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+	return (idealSeconds - halfSeconds) / gearSeconds, (idealSeconds + halfSeconds) / gearSeconds
 end
 
 -- Distanza da disegnare: aggiunge il pezzo tra un passo e l'altro e la frenata scenica finale.

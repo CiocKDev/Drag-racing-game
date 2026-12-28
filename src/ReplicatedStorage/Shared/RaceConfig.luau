@@ -33,12 +33,28 @@ local RaceConfig = {
 
 	-- La rarità "1 su N" è un numero scenico, non una probabilità vera: serve a stupire.
 	-- Nasce da spinta della precisione × fortuna. Una partenza esatta vale questa spinta, una fuori portata 1.
-	START_MAX_BOOST = 500, -- provvisorio
+	START_MAX_BOOST = 60, -- provvisorio
 	-- Più è alto, più la spinta crolla appena ci si allontana dal momento esatto.
 	BOOST_SHARPNESS = 4, -- provvisorio
 	-- Più è alto, più i numeri rari diventano enormi; quelli comuni restano piccoli.
 	RARITY_GROWTH = 1.7, -- provvisorio
 	MIN_RARITY = 2,
+
+	-- Cambio marcia: il momento esatto cade poco prima di fondo scala, uguale per tutte le marce.
+	SHIFT_IDEAL_BEFORE_LIMIT_SECONDS = 0.45, -- provvisorio
+	-- Oltre questo errore il click è sbagliato del tutto: resta solo la fortuna.
+	SHIFT_RANGE_SECONDS = 0.4, -- provvisorio
+	-- Più è alto, più la zona verde è stretta.
+	SHIFT_SHARPNESS = 2.5, -- provvisorio
+	-- Quanto si moltiplica la rarità con tutti i cambi esatti, e quanto si divide con tutti sbagliati.
+	-- È il totale della corsa: ogni cambio ne vale una parte, così più marce non danno di più.
+	SHIFTS_MAX_GAIN = 1000, -- provvisorio
+	SHIFTS_MAX_LOSS = 100, -- provvisorio
+	-- Quanto il motore batte sul limitatore prima di cambiare da solo.
+	LIMITER_SECONDS = 0.4, -- provvisorio
+	-- Dopo ogni cambio i click non contano per questo tempo: evita i doppi tocchi.
+	CLICK_LOCKOUT_SECONDS = 0.2, -- provvisorio
+
 	-- Tetto per i click: da "1 su mille miliardi" in poi è FINE DEL MONDO (punto 1.5).
 	MAX_CLICK_RARITY = 999999999999, -- provvisorio
 	RARITY_TIERS = RARITY_TIERS,
@@ -52,7 +68,7 @@ local RaceConfig = {
 	ACCELERATION_SECONDS = 2.5, -- provvisorio
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
 	BRAKE_SECONDS = 2, -- provvisorio
-	ROAD_LENGTH = 1200, -- provvisorio, fino a ZoneConfig (punto 1.4)
+	ROAD_LENGTH = 1600, -- provvisorio, fino a ZoneConfig (punto 1.4)
 }
 
 return RaceConfig
