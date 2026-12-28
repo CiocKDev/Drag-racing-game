@@ -261,16 +261,58 @@ return {
 		assert(getZoneSeconds(shifts) > 0.06, `troppo stretta: {getZoneSeconds(shifts)} s`)
 	end,
 
+	["chi sbaglia tutto trova una zona verde sempre più larga"] = function()
+		local run = RaceMath.newRun(car, startWithRarity(500))
+		local previous = 0
+		for gear = 1, 4 do
+			local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
+			assert(zoneStart and zoneEnd and zoneStart > 0.5 and zoneEnd < 1)
+			-- Conta la larghezza sulla barra, che è quella che si vede.
+			local zoneWidth = zoneEnd - zoneStart
+			assert(zoneWidth > previous, `non cresce nella marcia {gear}`)
+			previous = zoneWidth
+			RaceMath.shift(run, run.gearStartSeconds + 0.3, 0)
+		end
+	end,
+
+	["un click è perfetto al centro, buono nel verde, sbagliato fuori"] = function()
+		local function getQuality(zoneShare: number): string
+			local run = RaceMath.newRun(car, startWithRarity(500))
+			local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
+			assert(zoneStart and zoneEnd)
+			local revs = zoneStart + (zoneEnd - zoneStart) * zoneShare
+			local replayed = table.clone(run)
+			assert(RaceMath.shift(run, revs * car.gearSeconds[1], 0))
+			assert(RaceMath.replayShift(replayed, revs * car.gearSeconds[1], nil))
+			assert(run.lastShiftQuality == replayed.lastShiftQuality, "client e server diversi")
+			return run.lastShiftQuality
+		end
+		local perfectHalf = RaceConfig.PERFECT_ZONE_SHARE / 2
+		assert(getQuality(0.5) == "Perfect" and getQuality(0.5 + perfectHalf - 0.01) == "Perfect")
+		assert(getQuality(0.5 - perfectHalf - 0.01) == "Good" and getQuality(0.99) == "Good")
+		assert(getQuality(-0.02) == "Miss" and getQuality(1.02) == "Miss")
+	end,
+
+	["anche la partenza è perfetta, buona o sbagliata"] = function()
+		assert(RaceMath.getStartQuality(IDEAL_HOLD) == "Perfect")
+		assert(RaceMath.getStartQuality(IDEAL_HOLD - 0.1) == "Good")
+		assert(RaceMath.getStartQuality(0.3) == "Miss")
+	end,
+
 	["sbagliare apposta un cambio non conviene mai"] = function()
 		math.randomseed(4)
-		-- Mediana della rarità finale di chi sbaglia apposta il cambio missedGear (0: nessuno).
-		local function getMedian(missedGear: number, skillSeconds: number): number
+		-- Mediana della rarità finale di chi sbaglia apposta i cambi da firstMissed a lastMissed (0: nessuno).
+		local function getMedian(
+			firstMissed: number,
+			lastMissed: number,
+			skillSeconds: number
+		): number
 			local rarities = {}
 			for index = 1, 4001 do
 				local run = RaceMath.newRun(car, startWithRarity(5000))
 				for gear, gearSeconds in car.gearSeconds do
 					local ideal = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
-					local errorSeconds = if gear == missedGear
+					local errorSeconds = if gear >= firstMissed and gear <= lastMissed
 						then 0.3
 						else (math.random() + math.random() - 1) * 2.45 * skillSeconds
 					RaceMath.shift(run, run.gearStartSeconds + ideal + errorSeconds, math.random())
@@ -281,9 +323,14 @@ return {
 			return rarities[2001]
 		end
 		for _, skillSeconds in { 0.04, 0.08, 0.12 } do
-			local honest = getMedian(0, skillSeconds)
+			local honest = getMedian(0, 0, skillSeconds)
 			for gear = 1, #car.gearSeconds do
-				assert(getMedian(gear, skillSeconds) < honest, `{skillSeconds} s, marcia {gear}`)
+				assert(
+					getMedian(gear, gear, skillSeconds) < honest,
+					`{skillSeconds} s, marcia {gear}`
+				)
+				-- Né sbagliare i primi per allargare la zona verde degli altri.
+				assert(getMedian(1, gear, skillSeconds) < honest, `{skillSeconds} s, prime {gear}`)
 			end
 		end
 	end,

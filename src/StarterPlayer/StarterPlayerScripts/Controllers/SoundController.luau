@@ -1,0 +1,161 @@
+--!strict
+-- Suoni della corsa: motore, partenza e click dei cambi marcia.
+-- I suoni sono pochi e sempre gli stessi: dopo molte corse non se ne accumulano.
+
+local ContentProvider = game:GetService("ContentProvider")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+
+local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
+local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+-- Sotto questo volume il motore non si sente più e si ferma.
+local SILENT_VOLUME = 0.005
+
+local raceGroup: SoundGroup
+local engineSound: Sound
+local gearSound: Sound
+local burnedSound: Sound
+local missSound: Sound
+local hitSound: Sound
+local perfectSound: Sound
+-- Volume e tono a cui il motore si avvicina un po' a ogni fotogramma.
+local engineVolume = 0
+local enginePitch = FeedbackConfig.IDLE_ENGINE_PITCH
+
+local SoundController = {}
+
+local function createSound(name: string, soundId: string, volume: number): Sound
+	local sound = Instance.new("Sound")
+	sound.Name = name
+	sound.SoundId = soundId
+	sound.Volume = volume
+	sound.SoundGroup = raceGroup
+	sound.Parent = raceGroup
+	return sound
+end
+
+local function playFrom(sound: Sound, startSeconds: number)
+	sound:Play()
+	sound.TimePosition = startSeconds
+end
+
+local function playClick(quality: Types.ClickQuality, pitch: number)
+	if quality == "Miss" then
+		playFrom(missSound, 0)
+		return
+	end
+	hitSound.PlaybackSpeed = pitch
+	playFrom(hitSound, 0)
+	if quality == "Perfect" then
+		perfectSound.PlaybackSpeed = pitch
+		playFrom(perfectSound, 0)
+	end
+end
+
+-- Il motore al minimo, in attesa del semaforo.
+function SoundController.startEngine()
+	SoundController.setCharge(0)
+	engineSound.Volume = 0
+	engineSound.PlaybackSpeed = enginePitch
+	engineSound:Play()
+end
+
+-- Mentre si tiene premuto il motore sale; charge va da 0 a 1, dove si brucia.
+function SoundController.setCharge(charge: number)
+	engineVolume, enginePitch = FeedbackMath.getChargeEngine(charge)
+end
+
+-- L'auto parte davvero: solo ora si sente com'è riuscito il click.
+function SoundController.playLaunch(quality: Types.ClickQuality)
+	playClick(quality, 1)
+end
+
+-- rarity è quella che si aveva prima del click: la nuova la deve ancora dire il server.
+function SoundController.playShift(quality: Types.ClickQuality, rarity: number)
+	playClick(quality, FeedbackMath.getClickPitch(rarity))
+end
+
+-- Entra una marcia, anche la prima e anche da sola: il motore tace un attimo e riparte dal basso.
+function SoundController.enterGear()
+	engineVolume = FeedbackConfig.CRUISE_ENGINE_VOLUME
+	SoundController.setRevs(0)
+	engineSound.Volume = 0
+	engineSound.PlaybackSpeed = enginePitch
+	if not engineSound.IsPlaying then
+		engineSound:Play()
+	end
+	playFrom(gearSound, FeedbackConfig.GEAR_SKIP_SECONDS)
+end
+
+-- Va chiamata a ogni fotogramma in marcia. revs va da 0 a 1.
+function SoundController.setRevs(revs: number)
+	enginePitch = FeedbackMath.getGearPitch(revs)
+end
+
+function SoundController.playBurned()
+	SoundController.stopEngine()
+	playFrom(burnedSound, 0)
+end
+
+-- Si spegne in dissolvenza: ci pensa updateEngine.
+function SoundController.stopEngine()
+	engineVolume = 0
+	gearSound:Stop()
+end
+
+local function updateEngine(frameSeconds: number)
+	if gearSound.IsPlaying then
+		gearSound.Volume = FeedbackMath.getGearVolume(gearSound.TimeLength - gearSound.TimePosition)
+	end
+	if not engineSound.IsPlaying then
+		return
+	end
+	local share = 1 - math.exp(-frameSeconds / FeedbackConfig.ENGINE_SMOOTH_SECONDS)
+	engineSound.Volume += (engineVolume - engineSound.Volume) * share
+	engineSound.PlaybackSpeed += (enginePitch - engineSound.PlaybackSpeed) * share
+	if engineVolume == 0 and engineSound.Volume < SILENT_VOLUME then
+		engineSound:Stop()
+	end
+end
+
+function SoundController.init()
+	raceGroup = Instance.new("SoundGroup")
+	raceGroup.Name = "Race"
+	raceGroup.Volume = FeedbackConfig.MASTER_VOLUME
+	raceGroup.Parent = SoundService
+
+	local equalizer = Instance.new("EqualizerSoundEffect")
+	equalizer.LowGain = 0
+	equalizer.MidGain = 0
+	equalizer.HighGain = FeedbackConfig.HIGH_GAIN_DECIBELS
+	equalizer.Parent = raceGroup
+
+	engineSound = createSound("Engine", FeedbackConfig.ENGINE_SOUND_ID, 0)
+	engineSound.Looped = true
+	gearSound = createSound("Gear", FeedbackConfig.GEAR_SOUND_ID, FeedbackConfig.GEAR_VOLUME)
+	gearSound.PlaybackSpeed = FeedbackConfig.GEAR_PITCH
+	burnedSound =
+		createSound("Burned", FeedbackConfig.BURNED_SOUND_ID, FeedbackConfig.BURNED_VOLUME)
+	missSound = createSound("Miss", FeedbackConfig.MISS_SOUND_ID, FeedbackConfig.MISS_VOLUME)
+	hitSound = createSound("Hit", FeedbackConfig.HIT_SOUND_ID, FeedbackConfig.HIT_VOLUME)
+	perfectSound =
+		createSound("Perfect", FeedbackConfig.PERFECT_SOUND_ID, FeedbackConfig.PERFECT_VOLUME)
+end
+
+function SoundController.start()
+	RunService.PreRender:Connect(updateEngine)
+	-- Senza precaricarli il primo click sarebbe muto.
+	ContentProvider:PreloadAsync({
+		engineSound,
+		gearSound,
+		burnedSound,
+		missSound,
+		hitSound,
+		perfectSound,
+	})
+end
+
+return SoundController

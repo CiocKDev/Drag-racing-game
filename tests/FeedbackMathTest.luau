@@ -1,0 +1,81 @@
+-- Controlla numero che conta, rimbalzo, tono dei click e del motore.
+
+local FeedbackConfig = require("../src/ReplicatedStorage/Shared/FeedbackConfig")
+local FeedbackMath = require("../src/ReplicatedStorage/Shared/FeedbackMath")
+local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
+local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
+
+local HIGHEST_RARITY = LuckConfig.WORLD_END.minRarity
+
+local function assertCounts(fromRarity: number, toRarity: number)
+	local previous = fromRarity
+	for step = 0, 20 do
+		local seconds = FeedbackConfig.COUNT_SECONDS * step / 20
+		local shown = FeedbackMath.getCountedRarity(fromRarity, toRarity, seconds)
+		if toRarity > fromRarity then
+			assert(shown >= previous and shown <= toRarity, "il numero torna indietro")
+		else
+			assert(shown <= previous and shown >= toRarity, "il numero torna indietro")
+		end
+		previous = shown
+	end
+	assert(previous == toRarity, "il numero non arriva al valore esatto")
+end
+
+return {
+	["il numero conta dal vecchio al nuovo valore senza tornare indietro"] = function()
+		assertCounts(200, 12093)
+		assertCounts(12093, 200)
+		assertCounts(RaceConfig.MIN_RARITY, HIGHEST_RARITY)
+		assertCounts(500, 500)
+	end,
+
+	["il numero finisce di contare prima di sparire e la scritta torna normale"] = function()
+		assert(FeedbackConfig.COUNT_SECONDS < 1 and FeedbackConfig.BOUNCE_SECONDS < 1)
+		for _, isDrop in { true, false } do
+			assert(FeedbackMath.getBounceScale(FeedbackConfig.BOUNCE_SECONDS, isDrop) == 1)
+			assert(FeedbackMath.getBounceScale(100, isDrop) == 1)
+		end
+		assert(FeedbackMath.getBounceScale(0, false) > 1, "se sale la scritta cresce")
+		assert(FeedbackMath.getBounceScale(0, true) < 1, "se scende si restringe")
+	end,
+
+	["il click sale di poco con la rarità, senza diventare acuto"] = function()
+		local previous = 0
+		local rarity = RaceConfig.MIN_RARITY
+		while rarity <= HIGHEST_RARITY do
+			local pitch = FeedbackMath.getClickPitch(rarity)
+			assert(pitch > previous, `il tono non sale a {rarity}`)
+			previous = pitch
+			rarity *= 3
+		end
+		assert(previous <= FeedbackConfig.MAX_CLICK_PITCH and previous < 1.5)
+	end,
+
+	["il motore sale mentre si carica e in corsa resta più basso"] = function()
+		local idleVolume, idlePitch = FeedbackMath.getChargeEngine(0)
+		local halfVolume, halfPitch = FeedbackMath.getChargeEngine(0.5)
+		local fullVolume, fullPitch = FeedbackMath.getChargeEngine(1)
+		assert(idleVolume < halfVolume and halfVolume < fullVolume)
+		assert(idlePitch < halfPitch and halfPitch < fullPitch)
+		assert(FeedbackConfig.CRUISE_ENGINE_VOLUME < halfVolume)
+	end,
+
+	["in ogni marcia il motore risale, senza superare il tono della partenza"] = function()
+		assert(FeedbackMath.getGearPitch(0) < FeedbackMath.getGearPitch(0.5))
+		assert(FeedbackMath.getGearPitch(0.5) < FeedbackMath.getGearPitch(1))
+		assert(FeedbackMath.getGearPitch(1) < FeedbackConfig.CHARGED_ENGINE_PITCH)
+	end,
+
+	["l'accelerazione sfuma prima che l'audio finisca"] = function()
+		assert(FeedbackMath.getGearVolume(2) == FeedbackConfig.GEAR_VOLUME)
+		assert(FeedbackMath.getGearVolume(0.1) < FeedbackConfig.GEAR_VOLUME)
+		assert(FeedbackMath.getGearVolume(0) == 0)
+	end,
+
+	["lo scossone si spegne"] = function()
+		assert(FeedbackMath.getShakeStrength(0) == 1)
+		assert(FeedbackMath.getShakeStrength(FeedbackConfig.SHAKE_SECONDS) == 0)
+		assert(FeedbackMath.getShakeStrength(math.huge) == 0)
+	end,
+}

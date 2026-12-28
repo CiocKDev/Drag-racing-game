@@ -95,8 +95,9 @@ Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mos
 Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
 
 - **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
+- **[R]** Suono e colpo di telecamera distinguono il click sbagliato, quello buono e quello perfetto (fascia gialla al centro), senza scritte: sulla rarità conta solo la precisione.
 - **[P]** La zona verde è esatta: dentro la rarità sale, fuori scende (salvo un colpo di fortuna). Il momento migliore è al centro.
-- **[R]** Azzeccare un cambio (click nella zona verde) stringe la zona verde del successivo; sbagliarlo la allarga un po'. Gli effetti si sommano: azzeccare tutti i cambi è molto difficile. **[P]** La stretta totale è la stessa con poche o con molte marce, e sbagliare apposta non conviene mai.
+- **[R]** Azzeccare un cambio (click nella zona verde) stringe la zona verde del successivo; sbagliarlo la allarga un po', e chi sbaglia tutto la vede crescere a ogni cambio. Gli effetti si sommano: azzeccare tutti i cambi è molto difficile. **[P]** La stretta totale è la stessa con poche o con molte marce, e sbagliare apposta non conviene mai.
 - A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola e la rarità scende.
 - Cliccare a raffica non deve mai convenire.
 - Le finestre devono essere impegnative ma leali anche su telefono.
@@ -389,9 +390,10 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 **Scie [R]:** sempre visibili, due per auto, più lunghe con la velocità, con colore diverso per ogni auto.
 
 ### 11.3 Suono
-- Motore con tono legato al contagiri; stacco netto a ogni cambio.
+- **[R]** Motore protagonista alla partenza, dove sale mentre si carica; in corsa resta basso, ma ogni marcia si sente: il tono scende di colpo al cambio e risale piano, dalla prima all'ultima. Suoni morbidi, mai acuti: si riascoltano decine di volte.
+- **[R]** Tre suoni di click: sbagliato, buono, perfetto. Alla partenza si sente solo quando l'auto parte davvero.
 - Un suono riconoscibile per ogni livello di fortuna; per FINE DEL MONDO, silenzio e poi musica esclusiva.
-- Il suono di ogni click sale di nota con la rarità; scende se la rarità cala.
+- **[P]** Il suono del click sale appena di tono con la rarità.
 - Musica per lobby e per ogni zona, con dissolvenza sui portali.
 - Usare solo audio originale o con licenza valida su Roblox.
 
@@ -442,6 +444,8 @@ ReplicatedStorage
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
+│   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
+│   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
 │   ├── RewardConfig      (monete, sezione 9)
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]

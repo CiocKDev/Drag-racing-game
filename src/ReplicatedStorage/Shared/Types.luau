@@ -57,6 +57,14 @@ export type LuckBoost = {
 	bonusDistance: number,
 }
 
+-- Com'è riuscito un click. Cambia solo suono ed effetti: per la rarità conta la precisione esatta.
+export type ClickQuality = "Miss" | "Good" | "Perfect"
+
+export type ShiftKick = {
+	shakeDegrees: number,
+	zoomDegrees: number,
+}
+
 export type StartResult = {
 	-- La N di "1 su N": più è alta, più l'auto è veloce.
 	rarity: number,
@@ -75,6 +83,8 @@ export type Run = {
 	gear: number,
 	-- Cambi fatti nella zona verde.
 	hitCount: number,
+	-- Com'è riuscito l'ultimo cambio.
+	lastShiftQuality: ClickQuality,
 	-- Quanto è largo il margine del prossimo cambio rispetto al primo, che vale 1.
 	shiftEase: number,
 	-- Secondi dal verde a cui è entrata la marcia.
