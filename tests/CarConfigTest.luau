@@ -78,6 +78,24 @@ return {
 		assert(CARS[2].price / getSoloCoins(CARS[1], "NoEvent") <= 3)
 	end,
 
+	["le auto leggendarie chiedono centinaia di buone corse"] = function()
+		for index = 2, #CARS do
+			local races = CARS[index].price / getSoloCoins(CARS[index - 1], "NoEvent")
+			if CARS[index].tier == 4 then
+				assert(races > 200, `{CARS[index].id}: solo {races} corse`)
+			end
+		end
+	end,
+
+	["ogni auto leggendaria, e solo quelle, ha un evento proprio"] = function()
+		for _, car in CARS do
+			assert((LuckConfig.OWN_EVENTS[car.id] ~= nil) == (car.tier == 4), car.id)
+		end
+		for carId in LuckConfig.OWN_EVENTS do
+			assert(CarConfig.CARS[carId], `{carId} non esiste`)
+		end
+	end,
+
 	["un colpo di fortuna con la prima auto non compra le auto migliori"] = function()
 		local coins = getSoloCoins(CARS[1], LuckConfig.WORLD_END.id)
 		for _, car in CARS do

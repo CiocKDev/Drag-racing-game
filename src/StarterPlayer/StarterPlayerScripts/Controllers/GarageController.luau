@@ -1,10 +1,9 @@
 --!strict
--- Il garage: tutte le auto, l'anteprima che gira, le statistiche, COMPRA e SCEGLI. Chiede e basta:
--- prezzo e possesso li controlla il server (ShopService).
+-- Il garage della lobby: ogni auto sta su una pedana. Ci si avvicina e si clicca per sceglierla; quelle
+-- da comprare sono sagome scure con il prezzo. Ognuno vede le sue. Prezzo e possesso li controlla il
+-- server (ShopService).
 
-local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
@@ -17,14 +16,9 @@ local UIElements = require(script.Parent.UIElements)
 
 local Remotes = ReplicatedStorage.Remotes
 
-local BACKGROUND_COLOR = Color3.fromRGB(24, 22, 48)
-local BUY_COLOR = Color3.fromRGB(40, 190, 80)
-local SELECT_COLOR = Color3.fromRGB(70, 110, 230)
-local DISABLED_COLOR = Color3.fromRGB(95, 95, 110)
-local BAR_COLOR = Color3.fromRGB(255, 200, 40)
+local LOCKED_COLOR = Color3.fromRGB(38, 38, 50)
+local IN_USE_COLOR = Color3.fromRGB(40, 230, 80)
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
-local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
-local WARNING_COLOR = Color3.fromRGB(255, 120, 110)
 -- Un colore per fascia, da CarData.tier.
 local TIER_COLORS: { Color3 } = {
 	Color3.fromRGB(80, 90, 120),
@@ -33,129 +27,125 @@ local TIER_COLORS: { Color3 } = {
 	Color3.fromRGB(190, 120, 20),
 }
 
-local COLUMN_COUNT = 3
-local CARD_GAP = 8
--- Altezza di una scheda rispetto alla larghezza.
-local CARD_SHAPE = 0.72
-local TURN_RADIANS_PER_SECOND = 0.7
--- Da dove si guarda un'auto, e a quante volte la sua grandezza.
-local VIEW_DIRECTION = Vector3.new(-0.75, 0.5, -1).Unit
-local VIEW_DISTANCE = 1.25
-local VIEW_DEGREES = 40
+-- Due file, una di fronte all'altra: distanza di ognuna dal centro del garage.
+local ROW_OFFSET = 34
+local STAND_SIZE = Vector3.new(12, 0.6, 22)
+local HITBOX_SIZE = Vector3.new(8, 7, 19)
+local LABEL_SIZE = UDim2.fromScale(16, 8)
+local LABEL_HEIGHT = 11
+local LABEL_VISIBLE_STUDS = 150
+local PROMPT_STUDS = 13
+local CLICK_STUDS = 30
+-- Comprare chiede di tenere premuto: non si spendono monete per sbaglio.
+local BUY_HOLD_SECONDS = 0.6
 
-type Card = {
-	button: TextButton,
-	stroke: UIStroke,
+type Stand = {
+	car: Types.CarData,
+	platform: Part,
 	stateLabel: TextLabel,
+	prompt: ProximityPrompt,
+	clickDetector: ClickDetector,
+	model: Model?,
+	-- Com'è disegnata l'auto; nil finché non lo è.
+	isShownOwned: boolean?,
 }
 
-local screen: ScreenGui
-local cards: { [string]: Card } = {}
-local preview: ViewportFrame
-local nameLabel: TextLabel
-local tierLabel: TextLabel
-local potentialLabel: TextLabel
-local potentialBar: Frame
-local eventsLabel: TextLabel
-local messageLabel: TextLabel
-local actionButton: TextButton
-
--- nil finché non arrivano i dati del giocatore.
+local stands: { Stand } = {}
 local playerData: Types.PlayerData? = nil
-local shownCar = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
-local previewModel: Model? = nil
--- Attiva solo a garage aperto.
-local turnConnection: RBXScriptConnection? = nil
 -- true mentre si aspetta la risposta del server.
 local isWaiting = false
 
 local GarageController = {}
 
-local function getMaxPotential(): number
-	local maxPotential = 0
-	for _, car in CarConfig.CAR_LIST do
-		maxPotential = math.max(maxPotential, car.potential)
-	end
-	return maxPotential
+local function createPart(parent: Instance, name: string, size: Vector3, position: CFrame): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanTouch = false
+	part.Material = Enum.Material.SmoothPlastic
+	part.Size = size
+	part.CFrame = position
+	part.Parent = parent
+	return part
 end
 
-local function createViewport(parent: Instance, position: UDim2, size: UDim2): ViewportFrame
-	local viewport = Instance.new("ViewportFrame")
-	viewport.Name = "Preview"
-	viewport.AnchorPoint = Vector2.new(0.5, 0)
-	viewport.Position = position
-	viewport.Size = size
-	viewport.BackgroundTransparency = 1
-	viewport.Ambient = Color3.fromRGB(170, 170, 180)
-	viewport.LightColor = Color3.fromRGB(255, 255, 255)
-	viewport.LightDirection = Vector3.new(1, -2, 1)
-	viewport.Parent = parent
-
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = VIEW_DEGREES
-	camera.Parent = viewport
-	viewport.CurrentCamera = camera
-	return viewport
-end
-
--- Mette l'auto nel riquadro e la inquadra tutta, anche mentre gira.
-local function showInViewport(viewport: ViewportFrame, car: Types.CarData): Model
-	local model = CarRenderer.build(car)
-	model.Parent = viewport
-	local camera = viewport.CurrentCamera
-	if camera then
-		local size = model:GetExtentsSize()
-		local center = Vector3.new(0, size.Y / 2, 0)
-		local position = center + VIEW_DIRECTION * size.Magnitude * VIEW_DISTANCE
-		camera.CFrame = CFrame.lookAt(position, center)
-	end
-	return model
-end
-
-local function getStateText(car: Types.CarData): string
-	if playerData and PlayerData.ownsCar(playerData, car.id) then
-		local isSelected = PlayerData.getSelectedCar(playerData).id == car.id
-		return if isSelected then Texts.CAR_IN_USE else Texts.CAR_OWNED
-	end
-	return Texts.formatCoins(car.price)
-end
-
-local function setAction(text: string, color: Color3, isEnabled: boolean)
-	actionButton.Text = text
-	actionButton.BackgroundColor3 = color
-	actionButton.Active = isEnabled
-	actionButton.AutoButtonColor = isEnabled
-end
-
-local function setMessage(text: string)
-	messageLabel.Text = text
-end
-
--- Ciò che dipende dai dati del giocatore: stato delle schede e pulsante.
-local function refresh()
-	for _, car in CarConfig.CAR_LIST do
-		local card = cards[car.id]
-		card.stateLabel.Text = getStateText(car)
-		card.stroke.Enabled = car == shownCar
-	end
+-- Compra l'auto, o la sceglie se è già del giocatore.
+local function requestCar(car: Types.CarData)
 	local data = playerData
-	if not data then
-		setAction(Texts.DATA_LOADING, DISABLED_COLOR, false)
-	elseif not PlayerData.ownsCar(data, shownCar.id) then
-		local missingCoins = shownCar.price - data.coins
-		local text = `{Texts.BUY}  {Texts.formatCoins(shownCar.price)}`
-		setAction(text, if missingCoins > 0 then DISABLED_COLOR else BUY_COLOR, missingCoins <= 0)
-		setMessage(if missingCoins > 0 then Texts.formatMissingCoins(missingCoins) else "")
-	elseif PlayerData.getSelectedCar(data) == shownCar then
-		setAction(Texts.CAR_IN_USE, DISABLED_COLOR, false)
-	else
-		setAction(Texts.SELECT, SELECT_COLOR, true)
+	if isWaiting or not data then
+		return
+	end
+	local isOwned = PlayerData.ownsCar(data, car.id)
+	if not isOwned and data.coins < car.price then
+		UIController.showLobbyMessage(Texts.formatMissingCoins(car.price - data.coins))
+		return
+	end
+	isWaiting = true
+	local remote = if isOwned then Remotes.SelectCar else Remotes.BuyCar
+	-- Se il server non risponde il garage deve restare utilizzabile.
+	local hasAnswer, answer = pcall(remote.InvokeServer, remote, car.id)
+	isWaiting = false
+	if not hasAnswer then
+		warn(`Richiesta del garage per {car.id} non riuscita: {answer}`)
+		answer = "Unavailable"
+	end
+	UIController.showLobbyMessage(
+		if answer == "Done"
+			then Texts.formatCarChosen(car.id)
+			else Texts.SHOP_MESSAGES[answer] or Texts.SHOP_MESSAGES.Unavailable
+	)
+end
+
+local function drawCar(stand: Stand, isOwned: boolean)
+	if stand.isShownOwned == isOwned then
+		return
+	end
+	stand.isShownOwned = isOwned
+	if stand.model then
+		stand.model:Destroy()
+	end
+	local model = CarRenderer.build(stand.car)
+	if not isOwned then
+		for _, descendant in model:GetDescendants() do
+			if descendant:IsA("BasePart") then
+				descendant.Color = LOCKED_COLOR
+			end
+		end
+	end
+	model:PivotTo(stand.platform.CFrame + Vector3.new(0, STAND_SIZE.Y / 2, 0))
+	model.Parent = stand.platform
+	stand.model = model
+end
+
+local function refresh(data: Types.PlayerData)
+	local selectedCar = PlayerData.getSelectedCar(data)
+	for _, stand in stands do
+		local car = stand.car
+		local isOwned = PlayerData.ownsCar(data, car.id)
+		local isSelected = car == selectedCar
+		drawCar(stand, isOwned)
+		stand.platform.Color = if isSelected then IN_USE_COLOR else TIER_COLORS[car.tier]
+		stand.platform.Material = if isSelected
+			then Enum.Material.Neon
+			else Enum.Material.SmoothPlastic
+		stand.stateLabel.Text = if isSelected
+			then Texts.CAR_IN_USE
+			elseif isOwned then Texts.CAR_OWNED
+			else Texts.formatCoins(car.price)
+		stand.prompt.Enabled = not isSelected
+		stand.prompt.ActionText = if isOwned then Texts.SELECT else Texts.BUY
+		stand.prompt.HoldDuration = if isOwned then 0 else BUY_HOLD_SECONDS
+		-- Il click diretto sull'auto sceglie soltanto: a 0 il cursore non cambia.
+		stand.clickDetector.MaxActivationDistance = if isOwned and not isSelected
+			then CLICK_STUDS
+			else 0
 	end
 end
 
+-- Gli eventi che non hanno tutte le auto.
 local function getSpecialEventIds(car: Types.CarData): { string }
 	local eventIds = {}
-	for _, event in LuckConfig.EVENTS do
+	for _, event in LuckConfig.getEvents(car) do
 		if event.minCarTier > 1 and event.minCarTier <= car.tier then
 			table.insert(eventIds, event.id)
 		end
@@ -163,232 +153,89 @@ local function getSpecialEventIds(car: Types.CarData): { string }
 	return eventIds
 end
 
-local function showCar(car: Types.CarData)
-	shownCar = car
-	if previewModel then
-		previewModel:Destroy()
-	end
-	previewModel = showInViewport(preview, car)
-	nameLabel.Text = Texts.getCarName(car.id)
-	tierLabel.Text = Texts.TIER_NAMES[car.tier]
-	potentialLabel.Text = Texts.formatPotential(car.potential)
-	potentialBar.Size = UDim2.fromScale(car.potential / getMaxPotential(), 1)
-	eventsLabel.Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
-	setMessage("")
-	refresh()
-end
-
--- Compra o sceglie l'auto mostrata.
-local function onActionActivated()
-	local data = playerData
-	if isWaiting or not actionButton.Active or not data then
-		return
-	end
-	local carId = shownCar.id
-	local isOwned = PlayerData.ownsCar(data, carId)
-	isWaiting = true
-	local remote = if isOwned then Remotes.SelectCar else Remotes.BuyCar
-	-- Se il server non risponde il garage deve restare utilizzabile.
-	local hasAnswer, answer = pcall(remote.InvokeServer, remote, carId)
-	isWaiting = false
-	if not hasAnswer then
-		warn(`Richiesta del garage per {carId} non riuscita: {answer}`)
-		answer = "Unavailable"
-	end
-	-- Se è andata bene lo schermo cambia con i dati nuovi, che arrivano da soli.
-	if answer ~= "Done" and shownCar.id == carId then
-		setMessage(Texts.SHOP_MESSAGES[answer] or Texts.SHOP_MESSAGES.Unavailable)
-	end
-end
-
-local function open()
-	if playerData then
-		showCar(PlayerData.getSelectedCar(playerData))
-	else
-		showCar(shownCar)
-	end
-	screen.Enabled = true
-	UIController.selectForGamepad(cards[shownCar.id].button)
-	local angle = 0
-	turnConnection = RunService.PreRender:Connect(function(frameSeconds: number)
-		angle += frameSeconds * TURN_RADIANS_PER_SECOND
-		if previewModel then
-			previewModel:PivotTo(CFrame.Angles(0, angle, 0))
-		end
-	end)
-end
-
-local function close()
-	if turnConnection then
-		turnConnection:Disconnect()
-		turnConnection = nil
-	end
-	screen.Enabled = false
-	UIController.setResultVisible(true)
-end
-
-local function createCard(parent: Instance, order: number, car: Types.CarData): Card
-	local button = Instance.new("TextButton")
-	button.Name = car.id
-	button.LayoutOrder = order
-	button.BackgroundColor3 = TIER_COLORS[car.tier]
-	button.Text = ""
-	button.Parent = parent
-	UIElements.addCorner(button, 0.1)
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 4
-	stroke.Color = TEXT_COLOR
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.Enabled = false
-	stroke.Parent = button
-
-	local viewport = createViewport(button, UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.96, 0.6))
-	showInViewport(viewport, car)
-	local carLabel = UIElements.createLabel(
-		button,
-		"CarName",
-		UDim2.fromScale(0.5, 0.6),
-		UDim2.fromScale(0.92, 0.19)
+local function createStand(parent: Instance, car: Types.CarData, position: CFrame): Stand
+	local platform = createPart(parent, car.id, STAND_SIZE, position)
+	-- Le auto non hanno collisioni: questa scatola invisibile si può cliccare e non si attraversa.
+	local hitbox = createPart(
+		platform,
+		"Hitbox",
+		HITBOX_SIZE,
+		position + Vector3.new(0, (STAND_SIZE.Y + HITBOX_SIZE.Y) / 2, 0)
 	)
-	carLabel.Text = Texts.getCarName(car.id)
-	local stateLabel = UIElements.createLabel(
-		button,
-		"State",
-		UDim2.fromScale(0.5, 0.79),
-		UDim2.fromScale(0.92, 0.17)
-	)
-	stateLabel.TextColor3 = COINS_COLOR
+	hitbox.Transparency = 1
 
-	button.Activated:Connect(function()
-		showCar(car)
+	local clickDetector = Instance.new("ClickDetector")
+	clickDetector.Parent = hitbox
+	clickDetector.MouseClick:Connect(function()
+		requestCar(car)
 	end)
-	return { button = button, stroke = stroke, stateLabel = stateLabel }
-end
 
-local function createCardList(parent: Instance)
-	local list = Instance.new("ScrollingFrame")
-	list.Name = "Cars"
-	list.Position = UDim2.fromScale(0.03, 0.15)
-	list.Size = UDim2.fromScale(0.5, 0.82)
-	list.BackgroundTransparency = 1
-	list.BorderSizePixel = 0
-	list.ScrollBarThickness = 8
-	list.ScrollingDirection = Enum.ScrollingDirection.Y
-	list.CanvasSize = UDim2.new()
-	list.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	list.Parent = parent
+	-- Davanti al muso, dove arriva chi si avvicina.
+	local front = Instance.new("Attachment")
+	front.Position = Vector3.new(0, 0, -HITBOX_SIZE.Z / 2)
+	front.Parent = hitbox
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = Texts.getCarName(car.id)
+	prompt.MaxActivationDistance = PROMPT_STUDS
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = front
+	prompt.Triggered:Connect(function()
+		requestCar(car)
+	end)
 
-	-- I bordi delle schede finirebbero tagliati.
-	local padding = Instance.new("UIPadding")
-	padding.PaddingTop = UDim.new(0, CARD_GAP)
-	padding.PaddingLeft = UDim.new(0, CARD_GAP)
-	padding.PaddingBottom = UDim.new(0, CARD_GAP)
-	padding.Parent = list
-
-	local grid = Instance.new("UIGridLayout")
-	grid.CellPadding = UDim2.fromOffset(CARD_GAP, CARD_GAP)
-	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.Parent = list
-
-	-- In pixel: in un elenco che scorre le misure in scala seguirebbero il contenuto.
-	local function resizeCards()
-		local freeWidth = list.AbsoluteSize.X - list.ScrollBarThickness - CARD_GAP
-		local width = math.max(math.floor(freeWidth / COLUMN_COUNT) - CARD_GAP, 1)
-		grid.CellSize = UDim2.fromOffset(width, math.floor(width * CARD_SHAPE))
-	end
-	list:GetPropertyChangedSignal("AbsoluteSize"):Connect(resizeCards)
-	resizeCards()
-
-	for order, car in CarConfig.CAR_LIST do
-		cards[car.id] = createCard(list, order, car)
-	end
-end
-
-local function createDetails(parent: Instance)
-	local details = Instance.new("Frame")
-	details.Name = "Details"
-	details.Position = UDim2.fromScale(0.55, 0.02)
-	details.Size = UDim2.fromScale(0.43, 0.96)
-	details.BackgroundTransparency = 1
-	details.Parent = parent
-
-	local function createLabel(name: string, top: number, height: number): TextLabel
+	local billboard = Instance.new("BillboardGui")
+	billboard.Size = LABEL_SIZE
+	billboard.StudsOffsetWorldSpace = Vector3.new(0, LABEL_HEIGHT, 0)
+	billboard.MaxDistance = LABEL_VISIBLE_STUDS
+	billboard.LightInfluence = 0
+	billboard.Parent = platform
+	local function createLine(name: string, top: number, height: number): TextLabel
 		return UIElements.createLabel(
-			details,
+			billboard,
 			name,
 			UDim2.fromScale(0.5, top),
-			UDim2.fromScale(0.96, height)
+			UDim2.fromScale(1, height)
 		)
 	end
-	nameLabel = createLabel("CarName", 0, 0.11)
-	tierLabel = createLabel("Tier", 0.11, 0.05)
-	preview = createViewport(details, UDim2.fromScale(0.5, 0.16), UDim2.fromScale(1, 0.42))
-	potentialLabel = createLabel("Potential", 0.58, 0.06)
-
-	local barFrame = Instance.new("Frame")
-	barFrame.Name = "PotentialBar"
-	barFrame.AnchorPoint = Vector2.new(0.5, 0)
-	barFrame.Position = UDim2.fromScale(0.5, 0.65)
-	barFrame.Size = UDim2.fromScale(0.8, 0.03)
-	barFrame.BackgroundColor3 = DISABLED_COLOR
-	barFrame.BorderSizePixel = 0
-	barFrame.Parent = details
-	potentialBar = Instance.new("Frame")
-	potentialBar.Name = "Fill"
-	potentialBar.BackgroundColor3 = BAR_COLOR
-	potentialBar.BorderSizePixel = 0
-	potentialBar.Parent = barFrame
-
-	eventsLabel = createLabel("Events", 0.695, 0.05)
-	messageLabel = createLabel("Message", 0.755, 0.05)
-	messageLabel.TextColor3 = WARNING_COLOR
-	actionButton = UIElements.createButton(
-		details,
-		"Action",
-		UDim2.fromScale(0.5, 0.82),
-		UDim2.fromScale(0.8, 0.15),
-		DISABLED_COLOR,
-		""
-	)
-	actionButton.Activated:Connect(onActionActivated)
+	createLine("CarName", 0, 0.34).Text = Texts.getCarName(car.id)
+	local stateLabel = createLine("State", 0.34, 0.28)
+	stateLabel.TextColor3 = COINS_COLOR
+	createLine("Potential", 0.63, 0.18).Text = Texts.formatPotential(car.potential)
+	createLine("Events", 0.82, 0.18).Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
+	return {
+		car = car,
+		platform = platform,
+		stateLabel = stateLabel,
+		prompt = prompt,
+		clickDetector = clickDetector,
+		model = nil,
+		isShownOwned = nil,
+	}
 end
 
-local function onDataUpdate(data: Types.PlayerData)
-	playerData = data
-	setMessage("")
-	refresh()
-end
-
-function GarageController.init()
-	screen = Instance.new("ScreenGui")
-	screen.Name = "GarageGui"
-	screen.ResetOnSpawn = false
-	screen.Enabled = false
-	-- Sotto l'altra interfaccia: le monete in alto a sinistra restano visibili.
-	screen.DisplayOrder = -1
-
-	local background = Instance.new("Frame")
-	background.Name = "Background"
-	background.Size = UDim2.fromScale(1, 1)
-	background.BackgroundColor3 = BACKGROUND_COLOR
-	background.BorderSizePixel = 0
-	background.Parent = screen
-
-	local backButton = UIElements.createButton(
-		background,
-		"Back",
-		UDim2.fromScale(0.44, 0.03),
-		UDim2.fromScale(0.16, 0.09),
-		SELECT_COLOR,
-		Texts.BACK
-	)
-	backButton.Activated:Connect(close)
-	createCardList(background)
-	createDetails(background)
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-	UIController.setDataHandler(onDataUpdate)
-	UIController.setGarageHandler(open)
+function GarageController.start()
+	local floor =
+		workspace:WaitForChild("Lobby"):WaitForChild("Garage"):WaitForChild("Floor") :: BasePart
+	local folder = Instance.new("Folder")
+	folder.Name = "GarageCars"
+	-- Le pedane si dividono la lunghezza del pavimento: un'auto in più trova posto da sola.
+	local carsPerRow = math.ceil(#CarConfig.CAR_LIST / 2)
+	local spacing = floor.Size.X / carsPerRow
+	for index, car in CarConfig.CAR_LIST do
+		local column = (index - 1) // 2
+		local side = if index % 2 == 1 then -1 else 1
+		local x = (column + 0.5) * spacing - floor.Size.X / 2
+		local y = (floor.Size.Y + STAND_SIZE.Y) / 2
+		-- Il davanti di un'auto è verso -Z: la fila a Z negativo si gira verso il centro.
+		local turn = CFrame.Angles(0, if side < 0 then math.pi else 0, 0)
+		local position = floor.CFrame * CFrame.new(x, y, side * ROW_OFFSET) * turn
+		table.insert(stands, createStand(folder, car, position))
+	end
+	folder.Parent = workspace
+	UIController.setDataHandler(function(data: Types.PlayerData)
+		playerData = data
+		refresh(data)
+	end)
 end
 
 return GarageController

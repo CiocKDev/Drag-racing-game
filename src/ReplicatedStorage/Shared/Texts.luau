@@ -50,6 +50,9 @@ local EVENT_NAMES: { [string]: string } = {
 	Tailwind = "VENTO A FAVORE!",
 	SuperTurbo = "SUPER TURBO!",
 	MegaNitro = "MEGA NITRO!",
+	AbyssWave = "ONDA ABISSALE!",
+	SystemError = "ERRORE DI SISTEMA!",
+	Supernova = "SUPERNOVA!",
 	CrazyRocket = "RAZZO IMPAZZITO!",
 	CosmicPortal = "PORTALE COSMICO!",
 	WorldEnd = "FINE DEL MONDO!",
@@ -58,7 +61,6 @@ local EVENT_NAMES: { [string]: string } = {
 local Texts = {
 	BURNED_START = "MOTORE BRUCIATO!",
 	MISSED_START = "NON SEI PARTITO!",
-	BACK = "INDIETRO",
 	BUY = "COMPRA",
 	CAR_NAMES = CAR_NAMES,
 	CAR_IN_USE = "IN USO",
@@ -73,7 +75,10 @@ local Texts = {
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	RECORD = "RECORD",
+	PLAY = "GIOCA",
 	REPLAY = "RIGIOCA",
+	SOLO = "SOLO",
+	TO_LOBBY = "VAI ALLA LOBBY",
 	SELECT = "SCEGLI",
 	SHOP_MESSAGES = SHOP_MESSAGES,
 	TEST_DRIVE_FINISHED = "PROVA FINITA",
@@ -109,6 +114,11 @@ end
 
 function Texts.formatCoins(coins: number): string
 	return `{formatInteger(coins)} monete`
+end
+
+-- Quando si sceglie o si compra un'auto.
+function Texts.formatCarChosen(carId: string): string
+	return `Ora guidi {Texts.getCarName(carId)}!`
 end
 
 function Texts.formatMissingCoins(coins: number): string

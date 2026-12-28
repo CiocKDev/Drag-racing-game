@@ -84,8 +84,9 @@ local function getNormalDistance(racer): number
 	return run.distance
 end
 
-local function getAllEvents()
-	local events = table.clone(LuckConfig.EVENTS)
+-- Tutti gli eventi possibili con un'auto, in ordine.
+local function getAllEvents(car)
+	local events = table.clone(LuckConfig.getEvents(car))
 	table.insert(events, WORLD_END)
 	return events
 end
@@ -93,7 +94,7 @@ end
 return {
 	["gli eventi sono in ordine, con un nome e tempi giusti"] = function()
 		local previous = nil
-		for _, event in getAllEvents() do
+		for _, event in getAllEvents(bestCar) do
 			assert(LuckConfig.getEvent(event.id) == event)
 			assert(event.suspenseSeconds > RaceConfig.MAX_CLICK_DELAY_SECONDS, event.id)
 			if previous then
@@ -112,14 +113,17 @@ return {
 	end,
 
 	["l'evento scatta esattamente alla soglia"] = function()
-		for index, event in LuckConfig.EVENTS do
-			assert(LuckConfig.getEventForRarity(event.minRarity) == event)
-			if index > 1 then
-				local before = LuckConfig.getEventForRarity(event.minRarity - 0.01)
-				assert(before == LuckConfig.EVENTS[index - 1])
+		for _, car in { firstCar, bestCar } do
+			local events = LuckConfig.getEvents(car)
+			for index, event in events do
+				assert(LuckConfig.getEventForRarity(event.minRarity, car) == event)
+				if index > 1 then
+					local before = LuckConfig.getEventForRarity(event.minRarity - 0.01, car)
+					assert(before == events[index - 1])
+				end
 			end
 		end
-		local best = LuckConfig.getEventForRarity(RaceConfig.MAX_CLICK_RARITY)
+		local best = LuckConfig.getEventForRarity(RaceConfig.MAX_CLICK_RARITY, bestCar)
 		assert(best == LuckConfig.EVENTS[#LuckConfig.EVENTS])
 	end,
 
@@ -138,7 +142,7 @@ return {
 
 	["tabella: eventi più rari se più potenti, e solo con abbastanza cambi azzeccati"] = function()
 		math.randomseed(1)
-		local events = getAllEvents()
+		local events = getAllEvents(bestCar)
 		local shiftCount = #firstCar.gearSeconds
 		-- Corse e punteggi divisi per cambi azzeccati, sommando tutti i giocatori.
 		local byHits = {}
@@ -291,6 +295,22 @@ return {
 		end
 	end,
 
+	["l'evento proprio capita solo con la sua auto, e un'auto migliore va più lontano"] = function()
+		local previousDistance = 0
+		for _, car in CarConfig.CAR_LIST do
+			local ownEvent = LuckConfig.OWN_EVENTS[car.id]
+			for carId, event in LuckConfig.OWN_EVENTS do
+				local racer = finishShifts(car, event.minRarity, false)
+				local luckResult = RaceRules.decideLuck(racer, 0.5, 0.5)
+				assert((luckResult.eventId == event.id) == (carId == car.id), car.id)
+				if event == ownEvent then
+					assert(luckResult.distance > previousDistance, car.id)
+					previousDistance = luckResult.distance
+				end
+			end
+		end
+	end,
+
 	["gli eventi riservati non capitano alle auto di fascia più bassa"] = function()
 		for _, car in CarConfig.CAR_LIST do
 			local best = finishShifts(car, RaceConfig.MAX_CLICK_RARITY, false)
@@ -322,7 +342,7 @@ return {
 
 	["l'accelerazione è fluida, non torna indietro e finisce ai metri esatti"] = function()
 		for _, car in { firstCar, bestCar } do
-			for _, event in getAllEvents() do
+			for _, event in getAllEvents(car) do
 				for _, isEarly in { true, false } do
 					local racer =
 						finishShifts(car, math.min(event.minRarity, 999999999999), isEarly)
@@ -367,7 +387,7 @@ return {
 
 	["il client arriva agli stessi metri, anche se la risposta è in ritardo"] = function()
 		math.randomseed(3)
-		for _, event in getAllEvents() do
+		for _, event in getAllEvents(bestCar) do
 			for _, delaySeconds in { 0, 0.3, 2 } do
 				local startResult = { rarity = 500, hasStarted = true, isBurned = false }
 				local prediction = RacePrediction.new(firstCar, startResult)

@@ -60,6 +60,15 @@ return {
 		assert(getEventTotal(firstCar, LuckConfig.WORLD_END, 2) > previousBest)
 	end,
 
+	["l'evento proprio rende più di Mega Nitro e meno di Razzo Impazzito"] = function()
+		local potentials = RewardConfig.RARE_EVENT_POTENTIALS
+		for _, event in LuckConfig.OWN_EVENTS do
+			assert(LuckConfig.isRareEvent(event.id))
+			assert(potentials[event.id] > potentials.MegaNitro, event.id)
+			assert(potentials[event.id] < potentials.CrazyRocket, event.id)
+		end
+	end,
+
 	["FINE DEL MONDO con la prima auto vale poche buone corse, non tutta la strada"] = function()
 		local rarity = LuckConfig.WORLD_END.minRarity
 		local coins = getEventTotal(firstCar, LuckConfig.WORLD_END, rarity)

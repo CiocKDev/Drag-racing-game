@@ -1,7 +1,8 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
 -- tempo rimasto.
--- A fine corsa, schermata del risultato con RIGIOCA e GARAGE. In alto a sinistra, sempre, le monete.
+-- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY. In lobby, GIOCA.
+-- In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -35,7 +36,8 @@ local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
-local GARAGE_COLOR = Color3.fromRGB(70, 110, 230)
+local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
+local LOBBY_MESSAGE_SECONDS = 3
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
 local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
 
@@ -66,6 +68,10 @@ local resultRarityLabel: TextLabel
 local resultEventLabel: TextLabel
 local resultCoinsLabel: TextLabel
 local resultDetailLabel: TextLabel
+local lobbyView: Frame
+local lobbyMessageLabel: TextLabel
+-- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
+local lobbyMessageCount = 0
 local coinsLabel: TextLabel
 -- Monete scritte in alto; nil finché non arrivano i dati.
 local shownCoins: number? = nil
@@ -73,7 +79,7 @@ local shownCoins: number? = nil
 local coinsConnection: RBXScriptConnection? = nil
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
-local garageHandler: (() -> ())? = nil
+local lobbyHandler: (() -> ())? = nil
 -- Gli ultimi dati arrivati dal server; nil finché non arrivano.
 local playerData: Types.PlayerData? = nil
 local dataHandler: ((data: Types.PlayerData) -> ())? = nil
@@ -312,16 +318,18 @@ end
 
 local function onReplayActivated()
 	-- Nasconderla subito evita di chiedere due corse con un doppio click.
-	UIController.setResultVisible(false)
+	resultView.Visible = false
+	GuiService.SelectedObject = nil
 	if replayHandler then
 		replayHandler()
 	end
 end
 
-local function onGarageActivated()
-	if garageHandler then
-		UIController.setResultVisible(false)
-		garageHandler()
+local function onLobbyActivated()
+	resultView.Visible = false
+	GuiService.SelectedObject = nil
+	if lobbyHandler then
+		lobbyHandler()
 	end
 end
 
@@ -350,15 +358,35 @@ local function createResultView(parent: Instance)
 		Texts.REPLAY
 	)
 	replayButton.Activated:Connect(onReplayActivated)
-	local garageButton = UIElements.createButton(
+	local lobbyButton = UIElements.createButton(
 		resultView,
-		"Garage",
-		UDim2.fromScale(0.18, 0.755),
-		UDim2.fromScale(0.2, 0.12),
-		GARAGE_COLOR,
-		Texts.GARAGE
+		"Lobby",
+		UDim2.fromScale(0.17, 0.755),
+		UDim2.fromScale(0.24, 0.12),
+		LOBBY_COLOR,
+		Texts.TO_LOBBY
 	)
-	garageButton.Activated:Connect(onGarageActivated)
+	lobbyButton.Activated:Connect(onLobbyActivated)
+end
+
+-- In lobby: GIOCA e un messaggio che dura poco.
+local function createLobbyView(parent: Instance)
+	lobbyView = createView(parent, "LobbyView")
+	lobbyMessageLabel =
+		createLabel(lobbyView, "Message", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.7, 0.08))
+	local playButton = UIElements.createButton(
+		lobbyView,
+		"Play",
+		UDim2.fromScale(0.5, 0.84),
+		UDim2.fromScale(0.2, 0.12),
+		REPLAY_COLOR,
+		Texts.PLAY
+	)
+	playButton.Activated:Connect(function()
+		if replayHandler then
+			replayHandler()
+		end
+	end)
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -504,6 +532,7 @@ end
 -- Riporta tutto com'era prima della partenza.
 function UIController.showRace()
 	resultView.Visible = false
+	lobbyView.Visible = false
 	raceView.Visible = true
 	revGauge.Visible = false
 	countFrom = nil
@@ -573,32 +602,39 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 		then `+{Texts.formatCoins(RewardConfig.getTotalCoins(reward))}`
 		else ""
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
-	UIController.setResultVisible(true)
-end
-
--- Con il controller un pulsante si preme solo se è selezionato: all'apertura di una schermata.
-function UIController.selectForGamepad(button: GuiButton)
+	resultView.Visible = true
+	-- Con il controller un pulsante si preme solo se è selezionato.
 	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
-		GuiService.SelectedObject = button
+		GuiService.SelectedObject = replayButton
 	end
 end
 
--- Nasconde o rimostra l'ultimo risultato, senza cambiarlo.
-function UIController.setResultVisible(isVisible: boolean)
-	resultView.Visible = isVisible
-	if isVisible then
-		UIController.selectForGamepad(replayButton)
-	else
-		GuiService.SelectedObject = nil
-	end
+function UIController.showLobby()
+	raceView.Visible = false
+	resultView.Visible = false
+	lobbyMessageLabel.Text = ""
+	lobbyView.Visible = true
 end
 
+function UIController.showLobbyMessage(text: string)
+	lobbyMessageLabel.Text = text
+	lobbyMessageCount += 1
+	local messageNumber = lobbyMessageCount
+	task.delay(LOBBY_MESSAGE_SECONDS, function()
+		-- Se intanto ne è arrivato un altro, a cancellarlo ci pensa il suo.
+		if messageNumber == lobbyMessageCount then
+			lobbyMessageLabel.Text = ""
+		end
+	end)
+end
+
+-- RIGIOCA dopo una corsa e GIOCA in lobby.
 function UIController.setReplayHandler(onReplay: () -> ())
 	replayHandler = onReplay
 end
 
-function UIController.setGarageHandler(onGarage: () -> ())
-	garageHandler = onGarage
+function UIController.setLobbyHandler(onLobby: () -> ())
+	lobbyHandler = onLobby
 end
 
 -- Riceve i dati del giocatore ogni volta che cambiano, e subito quelli già arrivati.
@@ -643,6 +679,7 @@ function UIController.init()
 	createRevGauge(raceView)
 	gearScale = createScale(gearLabel)
 	createResultView(screen)
+	createLobbyView(screen)
 	coinsLabel =
 		createLabel(screen, "Coins", UDim2.fromScale(0.12, 0.03), UDim2.fromScale(0.2, 0.07))
 	coinsLabel.TextColor3 = COINS_COLOR

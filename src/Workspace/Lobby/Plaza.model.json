@@ -1,0 +1,129 @@
+{
+	"className": "Model",
+	"children": [
+		{
+			"name": "Floor",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [120, 1, 110],
+				"CFrame": [0, 1, 27125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [0.227, 0.212, 0.329],
+				"Material": "SmoothPlastic",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth"
+			}
+		},
+		{
+			"name": "Spawn",
+			"className": "SpawnLocation",
+			"properties": {
+				"Anchored": true,
+				"Size": [14, 1, 14],
+				"CFrame": [0, 1.1, 27135, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [0.29, 0.28, 0.42],
+				"Material": "SmoothPlastic",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth",
+				"Neutral": true,
+				"Duration": 0
+			}
+		},
+		{
+			"name": "WallFront",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [122, 40, 1],
+				"CFrame": [0, 21, 27069.5, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [1, 1, 1],
+				"Material": "SmoothPlastic",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth",
+				"Transparency": 1
+			}
+		},
+		{
+			"name": "WallBack",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [122, 40, 1],
+				"CFrame": [0, 21, 27180.5, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [1, 1, 1],
+				"Material": "SmoothPlastic",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth",
+				"Transparency": 1
+			}
+		},
+		{
+			"name": "WallLeft",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [1, 40, 112],
+				"CFrame": [-60.5, 21, 27125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [1, 1, 1],
+				"Material": "SmoothPlastic",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth",
+				"Transparency": 1
+			}
+		},
+		{
+			"name": "SoloPillarLeft",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [3, 18, 3],
+				"CFrame": [-12, 10.5, 27078, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [0.184, 0.482, 1],
+				"Material": "Neon",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth"
+			}
+		},
+		{
+			"name": "SoloPillarRight",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [3, 18, 3],
+				"CFrame": [12, 10.5, 27078, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [0.184, 0.482, 1],
+				"Material": "Neon",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth"
+			}
+		},
+		{
+			"name": "SoloBoard",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [27, 8, 3],
+				"CFrame": [0, 23.5, 27078, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [0.086, 0.141, 0.361],
+				"Material": "SmoothPlastic",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth"
+			}
+		},
+		{
+			"name": "SoloTrigger",
+			"className": "Part",
+			"properties": {
+				"Anchored": true,
+				"Size": [21, 18, 1],
+				"CFrame": [0, 10.5, 27078, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"Color": [0.184, 0.482, 1],
+				"Material": "Neon",
+				"TopSurface": "Smooth",
+				"BottomSurface": "Smooth",
+				"Transparency": 0.7,
+				"CanCollide": false
+			}
+		}
+	]
+}

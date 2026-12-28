@@ -138,6 +138,7 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 | 1 | **Vento a favore** | 1 su 10.000.000 | Almeno 2 su 5 | Un po' oltre il normale | Auto e rarità |
 | 2 | **Super Turbo** | 1 su 100.000.000 | Almeno 2 su 5 | Nettamente oltre il normale | Auto e rarità |
 | 3 | **Mega Nitro** | 1 su 2.000.000.000 | Almeno 3 su 5 | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 3+ | **Evento proprio** dell'auto Leggendaria **[R]** | 1 su 8.000.000.000 | Almeno 4 su 5 | Tra Mega Nitro e Razzo | Soprattutto auto |
 | 4 | **Razzo Impazzito** | 1 su 40.000.000.000 | Almeno 4 su 5 | Molto lontano, più zone avanti | Soprattutto auto |
 | 5 | **Portale Cosmico** | 1 su 400.000.000.000 | Tutti | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
 | ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **Tutti** | **La fine della mappa, o quasi** | **Non dall'auto** |
@@ -152,7 +153,7 @@ Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostr
 
 - **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
 - **[R]** FINE DEL MONDO chiede tutti i cambi azzeccati ma ignora l'auto: anche con la prima si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
-- **[R]** Alcuni eventi possono capitare solo da una certa fascia di auto (sezione 8) in su: MEGA NITRO dalla Media, RAZZO IMPAZZITO dalla Alta, PORTALE COSMICO solo con le Leggendarie. Gli altri, FINE DEL MONDO compreso, capitano con tutte. Con le altre auto la rarità si ferma appena sotto l'evento che non possono avere.
+- **[R]** Alcuni eventi possono capitare solo da una certa fascia di auto (sezione 8) in su: MEGA NITRO dalla Media, RAZZO IMPAZZITO dalla Alta, PORTALE COSMICO solo con le Leggendarie. **[R]** Ogni Leggendaria ha anche un evento che capita solo a lei **[P: nomi e idee]**: ONDA ABISSALE (Deep Drift, un'onda gigante la porta avanti), ERRORE DI SISTEMA (Glitch, si scompone in pixel e riappare più lontano), SUPERNOVA (Nova Prime, il motore a stella esplode). Gli altri, FINE DEL MONDO compreso, capitano con tutte. Con le altre auto la rarità si ferma appena sotto l'evento che non possono avere.
 - **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale. Nella seconda metà della strada gli eventi rendono sempre meno: ci si avvicina alla fine senza raggiungerla, ma un'auto migliore va comunque più lontano.
 - **[P]** Fortuna e scintilla hanno le stesse probabilità con ogni auto e modalità, tranne gli eventi riservati ad alcune auto. A parità di fortuna conta la precisione: alza la rarità e apre gli eventi più potenti.
 - **[P]** Un evento non peggiora mai il risultato.
@@ -248,11 +249,11 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 - **[R]** Le auto si comprano con le monete. La prima è gratuita.
 - Ogni auto ha un potenziale maggiore della precedente. Il salto deve notarsi subito.
-- Le prime si comprano dopo poche corse; poi l'attesa cresce gradualmente.
+- Le prime si comprano dopo poche corse; poi l'attesa cresce. **[R]** Le ultime devono essere molto difficili da sbloccare: le Leggendarie chiedono centinaia di buone corse ciascuna.
 - Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova.
 - Un'auto migliore porta più lontano anche con gli eventi rari, tranne FINE DEL MONDO.
 - Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
-- **[P]** Comprare un'auto la sceglie anche. Il garage si apre dalla schermata del risultato (dal punto 2.4 anche dalla lobby).
+- **[R]** Le auto si scelgono nel **garage della lobby**: ci si avvicina e si clicca. **[P]** Nello stesso posto quelle da comprare sono sagome scure con il prezzo: si comprano tenendo premuto, così non si spende per sbaglio. Comprare un'auto la sceglie anche.
 - Il conducente è l'avatar del giocatore, visibile nell'auto.
 
 **Idee, dalla più debole alla più forte (elenco aperto):**
@@ -322,13 +323,13 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 | Area | Funzione |
 |---|---|
 | **3 archi colorati** | SOLO (blu), 1v1 (rosso), MULTIPLAYER (oro): ci si entra per giocare |
-| **Concessionaria** | Auto su pedane girevoli: anteprima, statistiche, compra, seleziona |
+| **Garage [R]** | Tutte le auto su pedane: le proprie a colori, da scegliere avvicinandosi e cliccando; quelle da comprare in ombra, con prezzo, metri ed eventi |
 | **Podio** | Statue dei giocatori con il record normale migliore |
-| **Box [N]** | Le auto del giocatore in mostra, l'Album e le monete da ritirare |
+| **Box [N]** | L'Album e le monete da ritirare |
 | **Maxischermo** | Gara in corso vista dall'alto, con i segnalini dei giocatori |
 | **Modellino della mappa** | Tutte le zone; quelle non raggiunte sono in ombra con "?", la fine è un punto luminoso misterioso |
 
-Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, GARAGE, ALBUM **[N]**, MAPPA, IMPOSTAZIONI), per chi non vuole camminare.
+Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, ALBUM **[N]**, MAPPA, IMPOSTAZIONI), per chi non vuole camminare.
 
 **Primo accesso:** il giocatore va direttamente a una corsa Solo guidata, con "CLICCA ORA!" al momento giusto e contagiri più lento. Dopo la corsa arriva in lobby. La corsa guidata dà un piccolo premio fisso, non ha eventi rari e non vale come record.
 
@@ -428,7 +429,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 4. **Più gare insieme sulla stessa strada:** ogni client mostra solo le auto della propria gara. Non servono copie della mappa né altri place.
 5. **Stesso calcolo ovunque:** `RaceMath` è condiviso tra server e client e usa un passo di tempo fisso, così la distanza mostrata coincide con quella ufficiale.
 6. **Eventi rari:** il server decide il punto di arrivo e lo comunica; il client costruisce un'accelerazione fluida che finisce esattamente lì.
-7. **Durante la corsa** il personaggio vero resta fermo in un'area nascosta; nell'auto c'è una sua copia visiva.
+7. **Durante la corsa** il personaggio vero resta fermo in un'area nascosta (`Lobby/HiddenArea`) e a fine corsa, con VAI ALLA LOBBY, torna nel piazzale; nell'auto c'è una sua copia visiva.
 
 ### 13.2 Mappa e prestazioni
 - La strada è molto lunga: centrarla sull'origine del mondo per limitare gli errori di precisione. La lunghezza massima va scelta con una prova tecnica.

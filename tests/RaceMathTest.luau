@@ -516,7 +516,7 @@ return {
 				count += 1
 				return if count == #data.gearSeconds then 1 - 2 ^ -53 else 0
 			end)
-			assert(run.rarity == LuckConfig.getMaxRarity(1, data.tier))
+			assert(run.rarity == LuckConfig.getMaxRarity(1, data))
 			local lastDistance = RaceMath.getVisualDistance(run, stopSeconds)
 			assert(lastDistance < ZoneConfig.ROAD_LENGTH, `{data.id}: arriva a {lastDistance}`)
 		end

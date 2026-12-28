@@ -2,7 +2,6 @@
 -- Conduce la corsa sul client: semaforo, partenza, cambi marcia, arresto e risultato.
 -- Anima subito ciò che fa il giocatore; rarità e metri ufficiali arrivano dal server.
 
-local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -11,6 +10,7 @@ local StarterGui = game:GetService("StarterGui")
 local CameraController = require(script.Parent.CameraController)
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
+local LobbyController = require(script.Parent.LobbyController)
 local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
@@ -49,16 +49,6 @@ type ActiveRace = {
 local activeRace: ActiveRace? = nil
 
 local RaceController = {}
-
--- Il personaggio vero resta fermo sulla piattaforma nascosta (Lobby/HiddenArea).
-local function freezeCharacter(character: Model)
-	local rootPart = character:WaitForChild("HumanoidRootPart", 10)
-	if rootPart and rootPart:IsA("BasePart") then
-		rootPart.Anchored = true
-	else
-		warn("Personaggio senza HumanoidRootPart: non è stato fermato")
-	end
-end
 
 local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 	local carData = CarConfig.CARS[setup.carId]
@@ -436,6 +426,7 @@ local function onRaceSetup(raceId: number, setups: { Types.RacerSetup })
 	RaceController.stopRace()
 	for _, setup in setups do
 		if setup.userId == Players.LocalPlayer.UserId then
+			LobbyController.leave()
 			activeRace = createRace(raceId, setup)
 			Remotes.RaceReady:FireServer(raceId)
 		end
@@ -482,21 +473,19 @@ local function requestRace()
 	Remotes.JoinQueue:FireServer("Solo")
 end
 
-function RaceController.start()
-	local player = Players.LocalPlayer
-	player.CharacterAdded:Connect(freezeCharacter)
-	if player.Character then
-		task.spawn(freezeCharacter, player.Character)
-	end
+local function goToLobby()
+	RaceController.stopRace()
+	MapStreamer.update(0)
+	MapStreamer.setRecord(0)
+	LobbyController.enter()
+end
 
+function RaceController.start()
 	if not game:IsLoaded() then
 		game.Loaded:Wait()
 	end
 	-- L'elenco dei giocatori coprirebbe il tempo rimasto.
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
-
-	-- Su telefono levetta e pulsante di salto ruberebbero i tocchi della corsa.
-	GuiService.TouchControlsEnabled = false
 
 	Remotes.RaceSetup.OnClientEvent:Connect(onRaceSetup)
 	Remotes.RaceStart.OnClientEvent:Connect(onRaceStart)
@@ -504,7 +493,9 @@ function RaceController.start()
 	Remotes.LuckReveal.OnClientEvent:Connect(onLuckReveal)
 	Remotes.RaceResult.OnClientEvent:Connect(onRaceResult)
 	UIController.setReplayHandler(requestRace)
-	requestRace()
+	UIController.setLobbyHandler(goToLobby)
+	LobbyController.setPlayHandler(requestRace)
+	goToLobby()
 end
 
 return RaceController

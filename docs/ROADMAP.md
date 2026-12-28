@@ -85,15 +85,15 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 2.1
 
 ### [x] 2.3 Il garage
-- **Vedrai:** apri GARAGE, vedi le 12 auto, compri la seconda dopo poche corse e senti subito che va più lontano.
-- **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; schermata con anteprima, statistiche, compra e seleziona.
+- **Vedrai:** da VAI ALLA LOBBY arrivi in un piazzale con il garage: 12 auto su pedane, ti avvicini e clicchi per sceglierne una. Compri la seconda dopo poche corse e senti subito che va più lontano.
+- **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; piazzale semplice dietro il via con il garage, l'arco SOLO e il passaggio lobby–gara–lobby (anticipati dal punto 2.4 su richiesta dell'autore); un evento proprio per ogni Leggendaria.
 - **Finito quando:** prezzo e possesso sono verificati dal server; due richieste rapide non fanno pagare due volte; ogni auto supera la precedente a parità di click; aggiungere un'auto di prova richiede solo configurazione e modello.
-- **GDD:** 8, 13.6 · **File:** `Shared/CarConfig`, `Services/ShopService`, `CarRenderer`, `UIController`
+- **GDD:** 5.3, 8, 10, 13.6 · **File:** `Shared/CarConfig`, `Shared/LuckConfig`, `Services/ShopService`, `Workspace/Lobby`, `LobbyController`, `GarageController`, `CarRenderer`
 - **Dopo:** 2.2
 
 ### [ ] 2.4 La lobby
-- **Vedrai:** entri in un piazzale con il tuo personaggio. Attraversi l'arco SOLO e corri; a fine gara scegli RIGIOCA o LOBBY.
-- **Da fare:** lobby semplice all'inizio della strada; tre archi SOLO, 1v1 e MULTIPLAYER (gli ultimi due con "Presto"); concessionaria con le auto esposte che apre il garage; pulsanti GIOCA, GARAGE, ALBUM, MAPPA, IMPOSTAZIONI, spenti finché non esistono; passaggio lobby–gara–lobby.
+- **Vedrai:** nel piazzale del punto 2.3 trovi anche gli archi 1v1 e MULTIPLAYER e i pulsanti delle altre schermate.
+- **Da fare:** ci sono già piazzale, garage, arco SOLO, pulsante GIOCA e passaggio lobby–gara–lobby (punto 2.3). Mancano: archi 1v1 e MULTIPLAYER con "Presto"; pulsanti ALBUM, MAPPA, IMPOSTAZIONI, spenti finché non esistono; code in `QueueService`; aspetto più curato.
 - **Finito quando:** si gioca sia camminando sia dai pulsanti; dopo ogni gara personaggio, telecamera e comandi tornano normali; chi è in lobby non vede le auto delle gare altrui.
 - **GDD:** 10 · **File:** `Workspace/Lobby`, `Services/QueueService`, `RaceController`, `CameraController`, `UIController`
 - **Dopo:** 2.3

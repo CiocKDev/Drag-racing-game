@@ -1,7 +1,7 @@
 --!strict
 -- Prove, solo in Studio. Il tasto T porta l'auto fino in fondo alla strada, poi scrive l'esito nella
 -- Output. I numeri scelgono l'evento del prossimo momento fortuna: da 1 a 5 i livelli, 6 FINE DEL
--- MONDO, 0 nessun evento.
+-- MONDO, da 7 a 9 quelli delle auto leggendarie, 0 nessun evento.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,6 +28,9 @@ local EVENT_KEYS: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.Four] = LuckConfig.EVENTS[5].id,
 	[Enum.KeyCode.Five] = LuckConfig.EVENTS[6].id,
 	[Enum.KeyCode.Six] = LuckConfig.WORLD_END.id,
+	[Enum.KeyCode.Seven] = LuckConfig.OWN_EVENTS.DeepDrift.id,
+	[Enum.KeyCode.Eight] = LuckConfig.OWN_EVENTS.Glitch.id,
+	[Enum.KeyCode.Nine] = LuckConfig.OWN_EVENTS.NovaPrime.id,
 }
 -- Più lunga di una gara intera: alla fine il server ha già chiuso quella interrotta.
 local DRIVE_SECONDS = 30

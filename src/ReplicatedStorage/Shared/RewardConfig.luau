@@ -8,6 +8,9 @@ local Types = require("./Types")
 -- La chiave è l'id in LuckConfig. Un evento che non è qui paga tutti i metri, come una corsa normale.
 local RARE_EVENT_POTENTIALS: { [string]: number } = {
 	MegaNitro = 1, -- provvisorio
+	AbyssWave = 1.7, -- provvisorio
+	SystemError = 1.7, -- provvisorio
+	Supernova = 1.7, -- provvisorio
 	CrazyRocket = 2.5, -- provvisorio
 	CosmicPortal = 5, -- provvisorio
 	WorldEnd = 8, -- provvisorio

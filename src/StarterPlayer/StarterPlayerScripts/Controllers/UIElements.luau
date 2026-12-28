@@ -1,5 +1,5 @@
 --!strict
--- Scritte e pulsanti con lo stile del gioco, usati da tutte le schermate.
+-- Scritte, pulsanti e insegne con lo stile del gioco.
 
 local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
 
@@ -58,6 +58,20 @@ function UIElements.createButton(
 	button.Parent = parent
 	UIElements.addCorner(button, 0.25)
 	return button
+end
+
+-- Scritta grande su una faccia di un blocco della lobby.
+function UIElements.createSign(part: BasePart, face: Enum.NormalId, text: string)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "Sign"
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.LightInfluence = 0
+	gui.Parent = part
+	local label =
+		UIElements.createLabel(gui, "Text", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.96, 0.9))
+	label.Text = text
 end
 
 return UIElements

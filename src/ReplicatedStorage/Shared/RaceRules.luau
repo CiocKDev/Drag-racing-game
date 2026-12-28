@@ -128,7 +128,7 @@ function RaceRules.decideLuck(
 		return nil
 	end
 	RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
-	local event = LuckConfig.getEventForRarity(run.rarity)
+	local event = LuckConfig.getEventForRarity(run.rarity, racer.car)
 	local rarity = run.rarity
 	local forcedEvent = if forcedEventId then LuckConfig.getEvent(forcedEventId) else nil
 	if forcedEvent then

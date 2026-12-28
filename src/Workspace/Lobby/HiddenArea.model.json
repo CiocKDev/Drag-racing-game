@@ -1,8 +1,7 @@
 {
-	"className": "SpawnLocation",
+	"className": "Part",
 	"properties": {
 		"Anchored": true,
-		"Neutral": true,
 		"Transparency": 1,
 		"Size": [40, 1, 40],
 		"CFrame": [5000, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1]
