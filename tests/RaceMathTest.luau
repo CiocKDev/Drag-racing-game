@@ -356,7 +356,16 @@ return {
 				local start = startWithRarity(startRarity)
 				local run = runWithShifts(car, start, errorSeconds, getLuck)
 				local expected = car.potential * RaceMath.getSpeedFactor(run.rarity)
-				assert(math.abs(run.distance - expected) < 1e-6, `{run.distance}, non {expected}`)
+				-- Se la rarità crolla dopo tanta strada l'auto smette di spingere, ma non torna indietro.
+				local hasOvershot = run.targetSpeed == 0 and run.distance > expected
+				assert(
+					hasOvershot or math.abs(run.distance - expected) < 1e-6,
+					`{run.distance}, non {expected}`
+				)
+				assert(
+					errorSeconds > 0.1 or not hasOvershot,
+					"una corsa buona ha già finito la strada"
+				)
 			end
 		end
 	end,

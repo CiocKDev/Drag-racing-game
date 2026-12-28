@@ -227,11 +227,38 @@ return {
 		for hits = 0, #firstCar.gearSeconds do
 			local rarity =
 				finishShifts(firstCar, RaceConfig.MAX_CLICK_RARITY, false, hits).run.rarity
-			-- Con un solo errore resta il Portale, quindi lo stesso tetto di chi non sbaglia.
-			assert(rarity > previousRarity or hits == #firstCar.gearSeconds)
+			-- Sotto la quota minima il tetto è uno solo.
+			local isBadRun = hits / #firstCar.gearSeconds < LuckConfig.BAD_RUN_HIT_SHARE
+			assert(rarity > previousRarity or (isBadRun and hits > 0))
 			previousRarity = rarity
 		end
 		assert(previousRarity == RaceConfig.MAX_CLICK_RARITY)
+	end,
+
+	["una corsa quasi tutta sbagliata non arriva a 100 metri, una precisa va lontano"] = function()
+		math.randomseed(4)
+		local badCount, farCount = 0, 0
+		local badTotal, cleanTotal, cleanCount = 0, 0, 0
+		for _, errorSeconds in { 0.3, 0.05 } do
+			for _ = 1, RACES_PER_SKILL do
+				local racer = playRace(firstCar, errorSeconds)
+				local luckResult = RaceRules.decideLuck(racer, math.random(), math.random())
+				if not luckResult then
+					continue
+				end
+				if racer.run.hitCount <= 1 then
+					badCount += 1
+					badTotal += luckResult.distance
+					farCount += if luckResult.distance >= 100 then 1 else 0
+				elseif racer.run.hitCount == #firstCar.gearSeconds then
+					cleanCount += 1
+					cleanTotal += luckResult.distance
+				end
+			end
+		end
+		-- Resta fuori solo chi era già passato prima dell'ultimo errore.
+		assert(farCount / badCount < 0.2, `{farCount} su {badCount} oltre i 100 metri`)
+		assert(cleanTotal / cleanCount > 10 * badTotal / badCount)
 	end,
 
 	["ogni evento porta almeno alla distanza normale e più è raro più va lontano"] = function()

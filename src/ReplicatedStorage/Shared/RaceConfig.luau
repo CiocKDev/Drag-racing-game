@@ -78,8 +78,10 @@ local RaceConfig = {
 
 	-- Con questa rarità si raggiunge il potenziale dell'auto; oltre, lo si supera.
 	RARITY_AT_POTENTIAL = 250000, -- provvisorio
-	-- Quota della velocità massima con la rarità più bassa, MIN_RARITY.
-	MIN_SPEED_FACTOR = 0.55, -- provvisorio
+	-- Quota del potenziale raggiunta con la rarità più bassa, MIN_RARITY.
+	MIN_SPEED_FACTOR = 0.04, -- provvisorio
+	-- Sotto il potenziale: più è alto, prima si ferma chi sbaglia molto.
+	BAD_RUN_SHARPNESS = 3, -- provvisorio
 
 	-- Più è alto, più l'auto impiega a raggiungere la velocità massima.
 	ACCELERATION_SECONDS = 2.5, -- provvisorio

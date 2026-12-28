@@ -67,8 +67,13 @@ local function giveReward(
 		return nil
 	end
 	-- run.distance non comprende i metri dell'evento.
-	local reward =
-		RewardConfig.getRaceReward(race.car, luckResult.eventId, run.distance, luckResult.distance)
+	local reward = RewardConfig.getRaceReward(
+		race.car,
+		luckResult.eventId,
+		run.distance,
+		luckResult.distance,
+		RewardConfig.getResultFactor("Solo", 1, 1)
+	)
 	return if DataService.addRace(race.player, reward) then reward else nil
 end
 

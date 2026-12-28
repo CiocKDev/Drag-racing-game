@@ -128,6 +128,8 @@ export type Prediction = {
 	run: Run,
 }
 
+export type RaceMode = "Solo" | "Duel" | "Multiplayer"
+
 export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
 
 -- Contenuto dei remote RaceSetup e RaceResult: una voce per giocatore.

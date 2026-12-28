@@ -17,41 +17,41 @@ local EVENTS: { Types.LuckEvent } = {
 	},
 	{
 		id = "Tailwind",
-		minRarity = 1000000, -- provvisorio
-		minHitShare = 0, -- provvisorio
+		minRarity = 10000000, -- provvisorio
+		minHitShare = 0.4, -- provvisorio
 		distanceFactor = 1.1, -- provvisorio
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 1.5, -- provvisorio
 	},
 	{
 		id = "SuperTurbo",
-		minRarity = 10000000, -- provvisorio
-		minHitShare = 0.2, -- provvisorio
+		minRarity = 100000000, -- provvisorio
+		minHitShare = 0.4, -- provvisorio
 		distanceFactor = 1.3, -- provvisorio
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 1.5, -- provvisorio
 	},
 	{
 		id = "MegaNitro",
-		minRarity = 200000000, -- provvisorio
-		minHitShare = 0.4, -- provvisorio
+		minRarity = 2000000000, -- provvisorio
+		minHitShare = 0.6, -- provvisorio
 		distanceFactor = 2, -- provvisorio
 		suspenseSeconds = 2, -- provvisorio
 		sceneSeconds = 4, -- provvisorio
 	},
 	{
 		id = "CrazyRocket",
-		minRarity = 5000000000, -- provvisorio
-		minHitShare = 0.6, -- provvisorio
-		distanceFactor = 4, -- provvisorio
+		minRarity = 40000000000, -- provvisorio
+		minHitShare = 0.8, -- provvisorio
+		distanceFactor = 3.5, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
 		sceneSeconds = 5, -- provvisorio
 	},
 	{
 		id = "CosmicPortal",
-		minRarity = 100000000000, -- provvisorio
-		minHitShare = 0.8, -- provvisorio
-		distanceFactor = 8, -- provvisorio
+		minRarity = 400000000000, -- provvisorio
+		minHitShare = 1, -- provvisorio
+		distanceFactor = 6, -- provvisorio
 		suspenseSeconds = 3, -- provvisorio
 		sceneSeconds = 6, -- provvisorio
 	},
@@ -77,7 +77,11 @@ local LuckConfig = {
 	-- FINE DEL MONDO si ferma tra queste due quote della strada. Gli altri eventi non superano la
 	-- prima; oltre la seconda resta lo spazio per la frenata.
 	WORLD_END_MIN_SHARE = 0.95, -- provvisorio
-	WORLD_END_MAX_SHARE = 0.98, -- provvisorio
+	WORLD_END_MAX_SHARE = 0.97, -- provvisorio
+	-- Chi azzecca meno di questa quota di cambi non supera mai questa rarità, per quanto sia fortunato:
+	-- con la prima auto sono meno di 100 metri.
+	BAD_RUN_HIT_SHARE = 0.4, -- provvisorio
+	BAD_RUN_MAX_RARITY = 300, -- provvisorio
 }
 
 function LuckConfig.getEvent(eventId: string): Types.LuckEvent?
@@ -106,6 +110,9 @@ end
 -- La rarità più alta permessa a chi azzecca questa quota di cambi: si ferma appena sotto il primo
 -- evento che non può avere, così numero ed evento vanno sempre d'accordo.
 function LuckConfig.getMaxRarity(hitShare: number): number
+	if hitShare < LuckConfig.BAD_RUN_HIT_SHARE then
+		return LuckConfig.BAD_RUN_MAX_RARITY
+	end
 	for _, event in EVENTS do
 		if event.minHitShare > hitShare then
 			return event.minRarity - 1

@@ -6,7 +6,7 @@ local Types = require("./Types")
 local CARS: { [string]: Types.CarData } = {
 	Rusty = {
 		id = "Rusty",
-		potential = 600, -- provvisorio
+		potential = 800, -- provvisorio
 		gearSeconds = { 1.5, 1.75, 2, 2.25, 2.45 }, -- provvisorio
 		colorHex = "#B5653A", -- provvisorio
 	},

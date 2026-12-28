@@ -9,7 +9,7 @@ local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 local firstCar = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
 
 local function getTotal(car, eventId: string, normalDistance: number, distance: number): number
-	local reward = RewardConfig.getRaceReward(car, eventId, normalDistance, distance)
+	local reward = RewardConfig.getRaceReward(car, eventId, normalDistance, distance, 1)
 	return reward.distanceCoins + reward.eventCoins
 end
 
@@ -23,7 +23,7 @@ end
 return {
 	["una corsa normale paga i metri, in monete intere"] = function()
 		for _, eventId in { "NoEvent", "Tailwind", "SuperTurbo" } do
-			local reward = RewardConfig.getRaceReward(firstCar, eventId, 400, 523.4)
+			local reward = RewardConfig.getRaceReward(firstCar, eventId, 400, 523.4, 1)
 			assert(reward.distanceCoins == math.round(523.4 * RewardConfig.COINS_PER_METER))
 			assert(reward.eventCoins == 0)
 		end
@@ -74,6 +74,38 @@ return {
 			assert(
 				getTotal(betterCar, eventId, 400, 17000) > getTotal(firstCar, eventId, 400, 17000)
 			)
+		end
+	end,
+
+	["il Solo paga molto meno di qualsiasi risultato premiato contro altri"] = function()
+		local solo = RewardConfig.getResultFactor("Solo", 1, 1)
+		assert(solo > 0 and solo * 2 < RewardConfig.LAST_PAID_PLACE_FACTOR)
+		assert(solo * 3 < RewardConfig.getResultFactor("Duel", 1, 2))
+		local reward = RewardConfig.getRaceReward(firstCar, "MegaNitro", 400, 1500, solo)
+		assert(reward.distanceCoins == math.round(400 * solo))
+		assert(reward.eventCoins == math.round(firstCar.potential * solo))
+	end,
+
+	["chi perde l'1v1 non prende nulla, nemmeno con un evento raro"] = function()
+		local factor = RewardConfig.getResultFactor("Duel", 2, 2)
+		local reward = RewardConfig.getRaceReward(firstCar, "MegaNitro", 400, 1500, factor)
+		assert(reward.distanceCoins == 0 and reward.eventCoins == 0)
+	end,
+
+	["nel Multiplayer paga solo la prima metà, e sempre di più verso il primo posto"] = function()
+		local duelWin = RewardConfig.getResultFactor("Duel", 1, 2)
+		for racerCount = 2, 8 do
+			assert(RewardConfig.getResultFactor("Multiplayer", 1, racerCount) > duelWin)
+			for place = 1, racerCount do
+				local factor = RewardConfig.getResultFactor("Multiplayer", place, racerCount)
+				local isPaid = place <= math.floor(racerCount / 2)
+				assert((factor > 0) == isPaid, `{place} su {racerCount}: {factor}`)
+				if place > 1 and isPaid then
+					assert(
+						factor < RewardConfig.getResultFactor("Multiplayer", place - 1, racerCount)
+					)
+				end
+			end
 		end
 	end,
 }

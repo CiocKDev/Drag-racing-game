@@ -122,7 +122,9 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 
 `distanza = potenziale dell'auto × effetto della rarità`
 
-**[P]** L'effetto cresce della stessa quantità ogni volta che N si moltiplica per 10: numeri enormi premiano senza far esplodere le distanze.
+**[P]** Oltre il riferimento l'effetto cresce della stessa quantità ogni volta che N si moltiplica per 10: numeri enormi premiano senza far esplodere le distanze. Sotto, invece, crolla in fretta.
+
+**[R]** Una corsa quasi tutta sbagliata si ferma molto presto: con la prima auto, di solito, prima di 100 metri. Con almeno 4 cambi sbagliati su 5 la rarità ha un tetto molto basso, che la fortuna non può superare **[P]**. Chi guida bene va molto più lontano.
 
 **Equilibrio cercato:** l'abilità premia nel lungo periodo, ma la singola corsa resta incerta. Un numero fortunato deve poter ribaltare una gara tra giocatori vicini; uno rarissimo anche una gara che sembrava persa.
 
@@ -133,14 +135,14 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 | Livello | Evento | Soglia di rarità | Cambi azzeccati **[R]** | Dove porta | Dipende da |
 |---|---|---|---|---|---|
 | 0 | **Nessun evento** | Sotto la prima | Qualsiasi | Distanza normale | Auto e rarità |
-| 1 | **Vento a favore** | 1 su 1.000.000 | Anche nessuno | Un po' oltre il normale | Auto e rarità |
-| 2 | **Super Turbo** | 1 su 10.000.000 | Almeno 1 su 5 | Nettamente oltre il normale | Auto e rarità |
-| 3 | **Mega Nitro** | 1 su 200.000.000 | Almeno 2 su 5 | Ben oltre il potenziale dell'auto | Soprattutto auto |
-| 4 | **Razzo Impazzito** | 1 su 5.000.000.000 | Almeno 3 su 5 | Molto lontano, più zone avanti | Soprattutto auto |
-| 5 | **Portale Cosmico** | 1 su 100.000.000.000 | Almeno 4 su 5 | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
+| 1 | **Vento a favore** | 1 su 10.000.000 | Almeno 2 su 5 | Un po' oltre il normale | Auto e rarità |
+| 2 | **Super Turbo** | 1 su 100.000.000 | Almeno 2 su 5 | Nettamente oltre il normale | Auto e rarità |
+| 3 | **Mega Nitro** | 1 su 2.000.000.000 | Almeno 3 su 5 | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 4 | **Razzo Impazzito** | 1 su 40.000.000.000 | Almeno 4 su 5 | Molto lontano, più zone avanti | Soprattutto auto |
+| 5 | **Portale Cosmico** | 1 su 400.000.000.000 | Tutti | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
 | ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **Tutti** | **La fine della mappa, o quasi** | **Non dall'auto** |
 
-Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, regolate al punto 1.5 guardando quanto spesso scattano davvero: con la prima auto un giocatore medio ha un evento in circa 1 corsa su 8.
+Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostrati, regolate al punto 1.5 guardando quanto spesso scattano davvero: con la prima auto un giocatore medio ha un evento in circa 1 corsa su 20, uno molto preciso in circa 1 su 7.
 
 **[R] La bravura apre gli eventi.** Un cambio è azzeccato se il click cade nella zona verde. Più cambi si azzeccano, più eventi diventano possibili; quelli sopra la propria fascia sono impossibili. Dentro ogni fascia, più un evento è potente, più è raro. Il numero della rarità rispetta la stessa regola: a ogni cambio sbagliato il suo tetto scende sotto la soglia del primo evento ormai impossibile. Le quote sono [P].
 
@@ -150,8 +152,9 @@ Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostr
 
 - **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
 - **[R]** FINE DEL MONDO chiede tutti i cambi azzeccati ma ignora l'auto: anche con la prima si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
+- **[R]** Alcuni eventi possono capitare solo con alcune auto. Quali, si decide con le auto più potenti (punto 2.3 della ROADMAP).
 - **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale.
-- **[P]** Fortuna e scintilla hanno le stesse probabilità con ogni auto e modalità. A parità di fortuna conta la precisione: alza la rarità e apre gli eventi più potenti.
+- **[P]** Fortuna e scintilla hanno le stesse probabilità con ogni auto e modalità, tranne gli eventi riservati ad alcune auto. A parità di fortuna conta la precisione: alza la rarità e apre gli eventi più potenti.
 - **[P]** Un evento non peggiora mai il risultato.
 - **[R]** Chi non parte (sezione 4.1) non ha una rarità e non riceve eventi.
 - **[P]** Se due avversari ottengono FINE DEL MONDO nella stessa gara, vince comunque chi arriva più lontano.
@@ -271,13 +274,14 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 ## 9. Monete e progressione
 
 - Le monete dipendono dalla distanza raggiunta, con un moltiplicatore per modalità e risultato.
-- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza.
+- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora un quarto di una vittoria 1v1 **[P]**.
+- **[R]** Chi perde l'1v1 non riceve monete.
+- **[R]** Nel Multiplayer si ricevono monete solo da un certo posto in su: per ora la prima metà della classifica, di più verso il primo posto **[P]**.
 
 Ordine dei premi, dal più basso al più alto [P]:
 
-Solo → gara persa → nuovo record in Solo → pareggio → vittoria 1v1 → vittoria Multiplayer
+Sconfitta (niente) → Solo → nuovo record in Solo → pareggio → ultimo posto premiato nel Multiplayer → vittoria 1v1 → vittoria Multiplayer
 
-- Nel Multiplayer anche i posti intermedi ricevono qualcosa in più dell'ultimo.
 - **Scoperta zona:** premio unico la prima volta che si entra in una zona con una corsa normale. Con un evento raro la zona viene mostrata sulla mappa, ma il premio resta da conquistare.
 - **Eventi rari:** premio speciale secondo la sezione 5.5.
 - **Classifiche in lobby:** record normale, vittorie totali e "Fortunati", cioè chi ha raggiunto la fine della mappa.

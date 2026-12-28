@@ -160,12 +160,18 @@ function RaceMath.getMissedStart(): Types.StartResult
 	return { rarity = RaceConfig.MIN_RARITY, hasStarted = false, isBurned = false }
 end
 
--- Ogni volta che la rarità si moltiplica per 10 la velocità cresce della stessa quantità.
+-- Quota del potenziale che si raggiunge con questa rarità. Sotto 1 crolla in fretta, così una corsa
+-- quasi tutta sbagliata si ferma presto; oltre cresce della stessa quantità ogni volta che la rarità
+-- si moltiplica per 10.
 function RaceMath.getSpeedFactor(rarity: number): number
 	local minRarity = RaceConfig.MIN_RARITY
 	local progress = math.log(rarity / minRarity)
 		/ math.log(RaceConfig.RARITY_AT_POTENTIAL / minRarity)
-	return RaceConfig.MIN_SPEED_FACTOR + (1 - RaceConfig.MIN_SPEED_FACTOR) * progress
+	if progress >= 1 then
+		return progress
+	end
+	return RaceConfig.MIN_SPEED_FACTOR
+		+ (1 - RaceConfig.MIN_SPEED_FACTOR) * progress ^ RaceConfig.BAD_RUN_SHARPNESS
 end
 
 function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Types.Run
