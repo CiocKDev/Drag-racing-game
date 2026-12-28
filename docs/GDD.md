@@ -4,7 +4,7 @@
 
 ## 0. Istruzioni per l'AI che legge questo file
 
-Questo file è la fonte di verità del progetto. Leggilo tutto prima di rispondere.
+Questo file è la fonte di verità del progetto. Per un punto della ROADMAP bastano le sezioni che cita, raccolte da `scripts/punto.sh`: non serve leggerlo tutto.
 
 - **[R]** = richiesto dall'autore. Non modificarlo senza il suo permesso.
 - **[P]** = proposta di design per riempire un vuoto. Usala come punto di partenza; l'autore può cambiarla.
