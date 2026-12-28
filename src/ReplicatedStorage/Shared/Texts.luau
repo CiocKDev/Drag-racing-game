@@ -66,6 +66,62 @@ local EVENT_NAMES: { [string]: string } = {
 	WorldEnd = "FINE DEL MONDO!",
 }
 
+-- La chiave è l'id in SouvenirConfig.
+local SOUVENIR_NAMES: { [string]: string } = {
+	ToyTaxi = "Taxi giocattolo",
+	GlowHeadphones = "Cuffie luminose",
+	MiniTrafficLight = "Semaforo in miniatura",
+	RubberHotDog = "Hot dog di gomma",
+	SingingShell = "Conchiglia canterina",
+	CoconutCup = "Cocco da bere",
+	RubberCrab = "Granchio di gomma",
+	PocketPalm = "Palma tascabile",
+	MiniCactus = "Cactus in miniatura",
+	GlassScorpion = "Scorpione di vetro",
+	WindupCamel = "Cammello a molla",
+	AncientVase = "Vaso antico",
+	RubberPenguin = "Pinguino di gomma",
+	PocketSnowman = "Pupazzo di neve tascabile",
+	FingerSkis = "Sci per le dita",
+	WarmGlove = "Guanto caldissimo",
+	MiniVolcano = "Vulcano in miniatura",
+	BottledFlame = "Fiamma in bottiglia",
+	LavaDragon = "Draghetto di lava",
+	HotEgg = "Uovo bollente",
+	GiantLollipop = "Lecca-lecca gigante",
+	BouncyDonut = "Ciambella rimbalzina",
+	MusicCupcake = "Dolcetto musicale",
+	EndlessCandy = "Caramella infinita",
+	PlushRex = "T-Rex di peluche",
+	InflatableLongneck = "Dinosauro gonfiabile",
+	AncientBone = "Osso antico",
+	GiantFern = "Felce gigante",
+	PlushOctopus = "Polpo di peluche",
+	RoundPuffer = "Pesce palla",
+	SunkenAnchor = "Ancora affondata",
+	AbyssTrident = "Tridente degli abissi",
+	PocketRobot = "Robot tascabile",
+	PixelMonster = "Mostriciattolo di pixel",
+	LostDisk = "Dischetto perduto",
+	EndlessBattery = "Batteria infinita",
+	ToyRocket = "Razzo giocattolo",
+	RubberAlien = "Alieno di gomma",
+	MoonPiece = "Pezzo di luna",
+	MiniSaucer = "Disco volante in miniatura",
+	BottledRainbow = "Arcobaleno in bottiglia",
+	TinyUnicorn = "Unicorno minuscolo",
+	VoidCrown = "Corona del vuoto",
+	LastStar = "Ultima stella",
+}
+
+-- La chiave è Types.SouvenirVersion, dalla più comune alla più rara.
+local SOUVENIR_VERSIONS = { "Normal", "Gold", "Rainbow" }
+local SOUVENIR_VERSION_NAMES: { [string]: string } = {
+	Normal = "Normale",
+	Gold = "Oro",
+	Rainbow = "Arcobaleno",
+}
+
 -- La chiave è Types.RaceMode.
 local MODE_NAMES: { [string]: string } = {
 	Solo = "SOLO",
@@ -100,6 +156,9 @@ local Texts = {
 	TO_LOBBY = "VAI ALLA LOBBY",
 	SELECT = "SCEGLI",
 	SHOP_MESSAGES = SHOP_MESSAGES,
+	SOUVENIR_MISSING = "???",
+	SOUVENIR_NAMES = SOUVENIR_NAMES,
+	SOUVENIR_NEW = "NUOVO SOUVENIR!",
 	STAT_NAMES = STAT_NAMES,
 	TEST_DRIVE_FINISHED = "PROVA FINITA",
 	TIER_NAMES = TIER_NAMES,
@@ -193,6 +252,38 @@ function Texts.formatRewardDetail(reward: Types.RaceReward): string
 		detail ..= `   Nuovo record +{formatInteger(reward.recordCoins)}`
 	end
 	return detail
+end
+
+-- Per esempio "Pinguino di gomma (Oro)".
+function Texts.formatSouvenir(souvenir: Types.SouvenirDrop): string
+	local name = SOUVENIR_NAMES[souvenir.souvenirId]
+	if souvenir.version == "Normal" then
+		return name
+	end
+	return `{name} ({SOUVENIR_VERSION_NAMES[souvenir.version]})`
+end
+
+function Texts.formatDuplicate(coins: number): string
+	return `Doppione: +{Texts.formatCoins(coins)}`
+end
+
+-- Le versioni trovate di un souvenir, sempre nello stesso ordine; vuoto se manca.
+function Texts.formatSouvenirVersions(foundVersions: { string }): string
+	local names = {}
+	for _, version in SOUVENIR_VERSIONS do
+		if table.find(foundVersions, version) then
+			table.insert(names, SOUVENIR_VERSION_NAMES[version])
+		end
+	end
+	return table.concat(names, "  ")
+end
+
+function Texts.formatFoundCount(foundCount: number, totalCount: number): string
+	return `{foundCount} su {totalCount}`
+end
+
+function Texts.formatAlbumTitle(foundCount: number, totalCount: number): string
+	return `{Texts.ALBUM}: {Texts.formatFoundCount(foundCount, totalCount)}`
 end
 
 function Texts.formatTimeLeft(secondsLeft: number): string

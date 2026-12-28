@@ -58,6 +58,30 @@ export type ZoneData = {
 	colorHex: string,
 }
 
+-- Una versione rara di un souvenir si trova con probabilità tra minChance (tutti i cambi sbagliati) e
+-- maxChance (tutti azzeccati).
+export type SouvenirVersion = "Normal" | "Gold" | "Rainbow"
+
+export type SouvenirVersionData = {
+	id: SouvenirVersion,
+	minChance: number,
+	maxChance: number,
+}
+
+export type SouvenirData = {
+	id: string,
+	-- Un'emoji.
+	icon: string,
+}
+
+-- Il souvenir trovato in una corsa.
+export type SouvenirDrop = {
+	souvenirId: string,
+	version: SouvenirVersion,
+	-- Monete date al suo posto se questa versione c'era già; 0 se è nuova.
+	duplicateCoins: number,
+}
+
 export type LuckEvent = {
 	id: string,
 	-- Rarità da cui scatta l'evento.
@@ -194,6 +218,8 @@ export type RacerResult = {
 	reward: RaceReward?,
 	-- nil se non ha battuto nessun record.
 	newRecord: RecordKind?,
+	-- nil se l'auto non è partita o se non è stato registrato.
+	souvenir: SouvenirDrop?,
 }
 
 -- Monete di una corsa, divise per motivo.
