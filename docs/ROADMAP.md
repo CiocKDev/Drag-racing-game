@@ -85,10 +85,10 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 2.1
 
 ### [x] 2.3 Il garage
-- **Vedrai:** da VAI ALLA LOBBY arrivi in un piazzale con il garage: 12 auto su pedane, ti avvicini e clicchi per sceglierne una. Compri la seconda dopo circa 7–8 vittorie 1v1 (in Solo serve molto di più) e senti subito che va più lontano.
+- **Vedrai:** da VAI ALLA LOBBY arrivi in un piazzale con il garage: 12 auto su pedane, ti avvicini e clicchi per sceglierne una. Compri la seconda dopo circa 7–8 vittorie 1v1 (in Solo serve molto di più) e senti subito che va più lontano. Dall'auto in uso si apre il pannello con i tre potenziamenti.
 - **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo, velocità base e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; piazzale semplice dietro il via con il garage, l'arco SOLO e il passaggio lobby–gara–lobby (anticipati dal punto 2.4 su richiesta dell'autore); un evento proprio per ogni Leggendaria; tre potenziamenti da 4 livelli per auto (`UpgradeConfig`, `BuyUpgrade`, `UpgradeController`).
-- **Finito quando:** prezzo e possesso sono verificati dal server; due richieste rapide non fanno pagare due volte; ogni auto supera la precedente a parità di click; aggiungere un'auto di prova richiede solo configurazione e modello.
-- **GDD:** 5.3, 8, 10, 13.6 · **File:** `Shared/CarConfig`, `Shared/LuckConfig`, `Services/ShopService`, `Workspace/Lobby`, `LobbyController`, `GarageController`, `CarRenderer`
+- **Finito quando:** prezzo e possesso sono verificati dal server; due richieste rapide non fanno pagare due volte; ogni auto supera la precedente a parità di click, e al massimo dei potenziamenti supera di poco la successiva appena comprata; aggiungere un'auto di prova richiede solo configurazione e modello.
+- **GDD:** 5.3, 8, 10, 13.6 · **File:** `Shared/CarConfig`, `Shared/UpgradeConfig`, `Shared/LuckConfig`, `Services/ShopService`, `Workspace/Lobby`, `LobbyController`, `GarageController`, `UpgradeController`, `CarRenderer`
 - **Dopo:** 2.2
 
 ### [ ] 2.4 La lobby
@@ -296,6 +296,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 - **Dopo:** 5.11
 
 ### [ ] 5.13 Auto leggendarie: Deep Drift, Glitch, Nova Prime
+- **Eventi propri:** oltre alla ricetta, ogni Leggendaria ha la scena del suo evento (Onda Abissale, Errore di Sistema, Supernova: GDD 5.3 e 11.2). Regole e numeri ci sono già dal punto 2.3.
 - **Vedrai:** un prototipo con le pinne, una hypercar che si scompone in pixel, un dragster-razzo con motore a stella.
 - **Dopo:** 5.12
 
@@ -303,7 +304,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 6.1 Il raduno notturno
 - **Vedrai:** la lobby diventa un vero raduno di tuner, con la Città al Neon davanti. Compri un'auto: il telo vola via tra riflettori e coriandoli.
-- **Da fare:** aspetto definitivo di piazzale, archi e concessionaria con pedane girevoli; animazione d'acquisto; posti già pronti per podio, maxischermo, modellino e Box.
+- **Da fare:** aspetto definitivo di piazzale, archi e garage con le sue pedane; animazione d'acquisto; posti già pronti per podio, maxischermo, modellino e Box.
 - **Finito quando:** ogni area si riconosce da lontano; un nuovo arrivato vede subito dove giocare; la lobby regge gli FPS su telefono.
 - **GDD:** 7, 10, 11.2 (acquisto auto) · **File:** `Workspace/Lobby`, `VFXController`, `UIController`
 - **Dopo:** 5.9, 5.13

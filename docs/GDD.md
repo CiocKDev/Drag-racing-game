@@ -320,14 +320,14 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 
 ## 10. Lobby
 
-**[R]** È il punto iniziale, dove si sceglie la modalità e si comprano auto.
+**[R]** È il punto iniziale, dove si sceglie la modalità e si comprano auto e potenziamenti.
 
 **Aspetto:** raduno notturno di tuner in un piazzale coperto, all'inizio della strada. La Città al Neon si vede davanti a tutti.
 
 | Area | Funzione |
 |---|---|
 | **3 archi colorati** | SOLO (blu), 1v1 (rosso), MULTIPLAYER (oro): ci si entra per giocare |
-| **Garage [R]** | Tutte le auto su pedane: le proprie a colori, da scegliere avvicinandosi e cliccando; quelle da comprare in ombra, con prezzo, metri ed eventi |
+| **Garage [R]** | Tutte le auto su pedane: le proprie a colori, da scegliere avvicinandosi e cliccando; quelle da comprare in ombra, con prezzo, statistiche, metri ed eventi. Dall'auto in uso si apre il pannello dei potenziamenti |
 | **Podio** | Statue dei giocatori con il record normale migliore |
 | **Box [N]** | L'Album e le monete da ritirare |
 | **Maxischermo** | Gara in corso vista dall'alto, con i segnalini dei giocatori |
@@ -388,6 +388,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | Cambio zona | Attraversamento del portale, nome della zona a tutto schermo per un attimo |
 | Fortuna, eventi comuni | Numero che gira, raffica di vento o fiammata, scia più grande |
 | Mega Nitro | Bombole che spuntano dal cofano, fiamme blu, asfalto che si illumina |
+| Eventi propri delle Leggendarie **[P]** | Onda Abissale: un'onda gigante porta avanti Deep Drift. Errore di Sistema: Glitch si scompone in pixel e si ricompone più avanti. Supernova: il motore a stella di Nova Prime esplode |
 | Razzo Impazzito | Un razzo si aggancia all'auto, che sbanda in aria e rimbalza tra le zone |
 | Portale Cosmico | Un portale inghiotte l'auto e la risputa molto più avanti |
 | **FINE DEL MONDO** | Scena unica descritta nella sezione 5.4 |
@@ -416,7 +417,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - sul lato sinistro: barra verticale della mappa con zone, giocatori e record; ogni zona occupa lo stesso spazio, non in scala **[P]**;
 - al centro: la nuova rarità dopo ogni click, per un istante; poi resta in alto a destra, sotto il tempo.
 
-**Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
+**Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **VAI ALLA LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
 
 **Mobile:** niente pulsanti piccoli in gara; elementi dentro l'area sicura dello schermo.
 
@@ -498,7 +499,7 @@ StarterPlayer/StarterPlayerScripts
     ├── CameraController
     ├── VFXController
     ├── SoundController
-    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-6 forzano un evento)
+    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-9 forzano un evento)
     └── UIController
 Workspace
 └── Lobby
