@@ -124,7 +124,7 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 
 - Si corre verso **-Z** (il davanti di Roblox). La strada è centrata sull'origine: il via è a Z positivo, la fine a Z negativo. Le corsie sono affiancate su X. L'asfalto è a Y = 0.
 - Il rapporto metri/studs è una sola costante in `RaceMath`.
-- **Auto:** Model con `PrimaryPart` chiamata `Root`, davanti verso -Z, pivot al centro a livello dell'asfalto. Ruote `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR`. Attachment `DriverSeat`, `TrailLeft`, `TrailRight`, `ExhaustLeft`, `ExhaustRight`. Nome del Model = id in `CarConfig`.
+- **Auto:** Model con `PrimaryPart` chiamata `Root`, davanti verso -Z, pivot al centro a livello dell'asfalto. Ruote `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR`. Attachment `DriverSeat`, `TrailLeft`, `TrailRight`, `ExhaustLeft`, `ExhaustRight`. Nome del Model = id in `CarConfig`. Dettagli dei potenziamenti (GDD 8.1) nella cartella `Upgrades` del Model: un Model per livello, nome = id in `UpgradeConfig` + livello, per esempio `StartSpeed2`; si vedono quelli fino al livello comprato.
 - **Modulo di zona:** Model con pivot all'inizio, al centro della strada, a Y = 0, che si estende verso -Z. Attributo `LengthStuds`. Nome: id zona + numero, `IceZone01`.
 - Tutto `Anchored = true`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false` (la lobby può avere collisioni).
 - Un modello finito va salvato come `.rbxm` nella cartella giusta: se resta solo in Studio, le altre AI non lo vedono. Mai due AI sullo stesso `.rbxm`: git non può unirli.
