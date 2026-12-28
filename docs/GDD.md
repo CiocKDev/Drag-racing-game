@@ -94,9 +94,8 @@ Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mos
 ### 4.2 Cambio marcia
 Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
 
-- **[P]** La zona verde è esatta: dentro la rarità sale, fuori scende (salvo un colpo di fortuna). Il momento migliore è al centro.
-
 - **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
+- **[P]** La zona verde è esatta: dentro la rarità sale, fuori scende (salvo un colpo di fortuna). Il momento migliore è al centro.
 - A fondo scala il motore batte sul limitatore; dopo poco la marcia cambia da sola e la rarità scende.
 - Cliccare a raffica non deve mai convenire.
 - Le finestre devono essere impegnative ma leali anche su telefono.
