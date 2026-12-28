@@ -10,6 +10,8 @@ main() {
 	cd "$(dirname "$0")/.." || exit 1
 	local root roadmap older previous number path place
 	root="$(git worktree list --porcelain | sed -n '1s/^worktree //p')"
+	# Cartelle vuote rimaste da pulizie precedenti.
+	find "$root/.claude/worktrees" -mindepth 1 -maxdepth 1 -type d -empty -delete 2>/dev/null
 	roadmap="$(git show origin/main:docs/ROADMAP.md)"
 
 	# "numero percorso" delle copie con numero più basso di quello indicato, in ordine.
