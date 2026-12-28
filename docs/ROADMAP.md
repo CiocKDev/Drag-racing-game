@@ -77,7 +77,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 1.6
 - **Serve l'autore:** pubblicare il place in privato e attivare l'accesso di Studio alle API.
 
-### [ ] 2.2 Il record da battere
+### [x] 2.2 Il record da battere
 - **Vedrai:** un cartello luminoso RECORD sulla strada nel tuo punto migliore. Lo superi: coriandoli, suono, "NUOVO RECORD!". A sinistra una barra mostra la mappa, te e il record.
 - **Da fare:** record normale (livelli 0–2) e fortunato separati; cartello sul record normale; premio per il nuovo record; barra verticale della mappa.
 - **Finito quando:** un evento raro aggiorna solo il record fortunato; il cartello è nel punto giusto dopo il riavvio; al primo ingresso non c'è un cartello a zero metri.

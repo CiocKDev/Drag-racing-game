@@ -69,6 +69,9 @@ local WORLD_END: Types.LuckEvent = {
 	sceneSeconds = 8, -- provvisorio
 }
 
+-- Da qui in su gli eventi sono rari: record a parte e premio che non dipende dai metri.
+local FIRST_RARE_EVENT_ID = "MegaNitro"
+
 local LuckConfig = {
 	EVENTS = EVENTS,
 	WORLD_END = WORLD_END,
@@ -94,6 +97,12 @@ function LuckConfig.getEvent(eventId: string): Types.LuckEvent?
 		end
 	end
 	return nil
+end
+
+function LuckConfig.isRareEvent(eventId: string): boolean
+	local event = LuckConfig.getEvent(eventId)
+	local firstRareEvent = LuckConfig.getEvent(FIRST_RARE_EVENT_ID)
+	return event ~= nil and firstRareEvent ~= nil and event.minRarity >= firstRareEvent.minRarity
 end
 
 -- L'evento che spetta a una rarità ottenuta con i click.

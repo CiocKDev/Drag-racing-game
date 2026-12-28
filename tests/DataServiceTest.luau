@@ -209,7 +209,8 @@ local function waitUntil(description: string, check: () -> any)
 end
 
 local function giveCoins(server, player, coins: number): boolean
-	return server.dataService.addRace(player, { distanceCoins = coins, eventCoins = 0 })
+	local reward = { distanceCoins = coins, eventCoins = 0, recordCoins = 0 }
+	return server.dataService.addRace(player, reward, "NoEvent", coins)
 end
 
 -- Un giocatore che ha già salvato queste monete, con una corsa.
@@ -232,7 +233,8 @@ return {
 		local player = server.join()
 		assert(server.dataService.waitForData(player))
 		assert(server.updates[1].coins == 120 and server.updates[1].races == 1)
-		assert(server.dataService.addRace(player, { distanceCoins = 30, eventCoins = 50 }))
+		local reward = { distanceCoins = 30, eventCoins = 40, recordCoins = 10 }
+		assert(server.dataService.addRace(player, reward, "MegaNitro", 900))
 		assert(server.updates[2].coins == 200 and server.updates[2].races == 2)
 		-- Si salva già all'uscita, senza aspettare la chiusura del server.
 		server.leave(player)
@@ -241,6 +243,19 @@ return {
 		end)
 		assert(cloud.saved[KEY].Data.coins == 200)
 		server.close()
+	end,
+
+	["il record normale resta dopo il riavvio e un evento raro non lo tocca"] = function()
+		local cloud = newCloudWithCoins(120.5)
+		local server = newServer(cloud)
+		local player = server.join()
+		assert(server.dataService.waitForData(player))
+		assert(server.dataService.getData(player).bestDistance == 120.5)
+		local reward = { distanceCoins = 0, eventCoins = 0, recordCoins = 0 }
+		assert(server.dataService.addRace(player, reward, "WorldEnd", 17000))
+		server.close()
+		local saved = cloud.saved[KEY].Data
+		assert(saved.bestDistance == 120.5 and saved.bestLuckyDistance == 17000)
 	end,
 
 	["alla chiusura del server si salva anche chi è ancora dentro"] = function()

@@ -280,7 +280,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 Ordine dei premi, dal più basso al più alto [P]:
 
-Sconfitta (niente) → Solo → nuovo record in Solo → pareggio → ultimo posto premiato nel Multiplayer → vittoria 1v1 → vittoria Multiplayer
+Sconfitta (niente) → Solo → nuovo record normale in Solo → pareggio → ultimo posto premiato nel Multiplayer → vittoria 1v1 → vittoria Multiplayer
 
 - **Scoperta zona:** premio unico la prima volta che si entra in una zona con una corsa normale. Con un evento raro la zona viene mostrata sulla mappa, ma il premio resta da conquistare.
 - **Eventi rari:** premio speciale secondo la sezione 5.5.
@@ -407,7 +407,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - in basso al centro: contagiri grande con zona verde e numero della marcia;
 - in alto al centro: distanza, enorme;
 - in alto a destra: tempo rimasto;
-- sul lato sinistro: barra verticale della mappa con zone, giocatori e record;
+- sul lato sinistro: barra verticale della mappa con zone, giocatori e record; ogni zona occupa lo stesso spazio, non in scala **[P]**;
 - al centro: la nuova rarità dopo ogni click, per un istante; poi resta in alto a destra, sotto il tempo.
 
 **Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.

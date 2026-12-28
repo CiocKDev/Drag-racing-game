@@ -35,8 +35,11 @@ local Texts = {
 	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
 	DATA_SESSION_ENDED = "Il gioco è stato aperto da un'altra parte o il server si è chiuso. Rientra per continuare!",
 	EVENT_NAMES = EVENT_NAMES,
+	NEW_RECORD = "NUOVO RECORD!",
+	NEW_LUCKY_RECORD = "NUOVO RECORD FORTUNATO!",
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
+	RECORD = "RECORD",
 	REPLAY = "RIGIOCA",
 	TEST_DRIVE_FINISHED = "PROVA FINITA",
 	ZONE_NAMES = ZONE_NAMES,
@@ -44,6 +47,11 @@ local Texts = {
 
 function Texts.formatDistance(distance: number): string
 	return `{math.round(distance)} m`
+end
+
+-- Il cartello sulla strada.
+function Texts.formatRecord(distance: number): string
+	return `{Texts.RECORD} {Texts.formatDistance(distance)}`
 end
 
 -- Con i punti delle migliaia, per esempio "12.093".
@@ -67,6 +75,9 @@ function Texts.formatRewardDetail(reward: Types.RaceReward): string
 	local detail = `Distanza +{formatInteger(reward.distanceCoins)}`
 	if reward.eventCoins > 0 then
 		detail ..= `   Evento raro +{formatInteger(reward.eventCoins)}`
+	end
+	if reward.recordCoins > 0 then
+		detail ..= `   Nuovo record +{formatInteger(reward.recordCoins)}`
 	end
 	return detail
 end

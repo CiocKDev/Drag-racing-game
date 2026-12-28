@@ -8,6 +8,7 @@ local RunService = game:GetService("RunService")
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local DataService = require(script.Parent.DataService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
+local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
@@ -57,24 +58,35 @@ local function getRace(player: Player, raceId: unknown): Race?
 	return if race and race.id == raceId then race else nil
 end
 
--- Dà le monete della corsa. nil se l'auto non è partita o se non si sono potute registrare.
+-- Dà le monete della corsa e aggiorna il record. nil se l'auto non è partita o se non si è potuto
+-- registrare nulla.
 local function giveReward(
 	race: Race,
 	run: Types.Run,
 	luckResult: Types.LuckResult?
-): Types.RaceReward?
+): (Types.RaceReward?, Types.RecordKind?)
 	if not luckResult then
-		return nil
+		return nil, nil
 	end
+	local eventId, distance = luckResult.eventId, luckResult.distance
 	-- run.distance non comprende i metri dell'evento.
 	local reward = RewardConfig.getRaceReward(
 		race.car,
-		luckResult.eventId,
+		eventId,
 		run.distance,
-		luckResult.distance,
+		distance,
 		RewardConfig.getResultFactor("Solo", 1, 1)
 	)
-	return if DataService.addRace(race.player, reward) then reward else nil
+	-- Va chiesto prima di registrare la corsa, che cambia il record.
+	local data = DataService.getData(race.player)
+	local newRecord = if data then PlayerData.getNewRecord(data, eventId, distance) else nil
+	if newRecord == "Normal" then
+		reward.recordCoins = RewardConfig.getRecordCoins(distance)
+	end
+	if not DataService.addRace(race.player, reward, eventId, distance) then
+		return nil, nil
+	end
+	return reward, newRecord
 end
 
 local function finishRace(race: Race, racer: Types.Racer)
@@ -85,13 +97,15 @@ local function finishRace(race: Race, racer: Types.Racer)
 	race.state = "Finished"
 	races[race.player] = nil
 	local luckResult = racer.luckResult
+	local reward, newRecord = giveReward(race, run, luckResult)
 	local results: { Types.RacerResult } = {
 		{
 			userId = race.player.UserId,
 			distance = if luckResult then luckResult.distance else 0,
 			rarity = if luckResult then luckResult.rarity else nil,
 			eventId = if luckResult then luckResult.eventId else nil,
-			reward = giveReward(race, run, luckResult),
+			reward = reward,
+			newRecord = newRecord,
 		},
 	}
 	Remotes.RaceResult:FireClient(race.player, race.id, results)
@@ -173,6 +187,10 @@ local function onJoinQueue(player: Player, mode: unknown)
 	if not DataService.waitForData(player) or races[player] then
 		return
 	end
+	local data = DataService.getData(player)
+	if not data then
+		return
+	end
 	lastRaceId += 1
 	local race: Race = {
 		id = lastRaceId,
@@ -183,7 +201,12 @@ local function onJoinQueue(player: Player, mode: unknown)
 	}
 	races[player] = race
 	local setups: { Types.RacerSetup } = {
-		{ userId = player.UserId, carId = race.car.id, lane = RaceMath.getCenterLane() },
+		{
+			userId = player.UserId,
+			carId = race.car.id,
+			lane = RaceMath.getCenterLane(),
+			bestDistance = data.bestDistance,
+		},
 	}
 	Remotes.RaceSetup:FireClient(player, race.id, setups)
 	task.delay(RaceConfig.READY_TIMEOUT_SECONDS, startLights, race)

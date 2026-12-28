@@ -83,14 +83,25 @@ function DataService.waitForData(player: Player): boolean
 	return profiles[player] ~= nil
 end
 
--- Conta la corsa e dà le monete. false, senza cambiare nulla, se i dati non si possono salvare.
-function DataService.addRace(player: Player, reward: Types.RaceReward): boolean
+-- I dati aperti qui; nil se non si possono salvare. Si leggono soltanto: per cambiarli c'è addRace.
+function DataService.getData(player: Player): Types.PlayerData?
+	local profile = profiles[player]
+	return if profile and profile:IsActive() then profile.Data else nil
+end
+
+-- Conta la corsa, dà le monete e aggiorna il record. false, senza cambiare nulla, se i dati non si possono salvare.
+function DataService.addRace(
+	player: Player,
+	reward: Types.RaceReward,
+	eventId: string,
+	distance: number
+): boolean
 	local profile = profiles[player]
 	if not profile or not profile:IsActive() then
 		warn(`Corsa di {player.UserId} non registrata: i suoi dati non sono aperti qui`)
 		return false
 	end
-	PlayerData.addRace(profile.Data, reward)
+	PlayerData.addRace(profile.Data, reward, eventId, distance)
 	sendData(player, profile)
 	return true
 end

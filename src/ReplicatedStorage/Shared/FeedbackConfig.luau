@@ -24,6 +24,10 @@ local FeedbackConfig = {
 	-- Se la rarità scende la scritta si restringe, meno di quanto cresce quando sale.
 	DROP_SCALE = -0.25, -- provvisorio
 
+	-- Coriandoli del record superato: quanti per ogni colore e per quanto cadono.
+	CONFETTI_PER_COLOR = 25, -- provvisorio
+	CONFETTI_SECONDS = 1.8, -- provvisorio
+
 	SHAKE_SECONDS = 0.25, -- provvisorio
 	-- Campo visivo normale della telecamera, in gradi.
 	FIELD_OF_VIEW_DEGREES = 70,
@@ -36,6 +40,7 @@ local FeedbackConfig = {
 	MISS_SOUND_ID = "rbxassetid://17208353912", -- Roblox GUI - Negative: tonfo sordo
 	HIT_SOUND_ID = "rbxassetid://16480567946", -- Pinball_Bumper_Weighted_Click_01: colpo caldo
 	PERFECT_SOUND_ID = "rbxassetid://16480570385", -- Pinball_Bumper_Low_Bells_05: campana morbida
+	RECORD_SOUND_ID = "rbxassetid://12222253", -- victory.wav: fanfara breve
 
 	-- Volume di tutto insieme: è il primo numero da toccare se è troppo forte o troppo piano.
 	MASTER_VOLUME = 0.8, -- provvisorio
@@ -45,6 +50,7 @@ local FeedbackConfig = {
 	HIT_VOLUME = 0.35, -- provvisorio
 	-- La campana si aggiunge al colpo dei click perfetti.
 	PERFECT_VOLUME = 0.2, -- provvisorio
+	RECORD_VOLUME = 0.35, -- provvisorio
 	-- Il click sale di tono con la rarità, di poco: 1 è il suono originale.
 	MIN_CLICK_PITCH = 0.9, -- provvisorio
 	MAX_CLICK_PITCH = 1.35, -- provvisorio

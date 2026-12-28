@@ -1,5 +1,5 @@
 --!strict
--- Suoni della corsa: motore, partenza e click dei cambi marcia.
+-- Suoni della corsa: motore, partenza, click dei cambi marcia e record superato.
 -- I suoni sono pochi e sempre gli stessi: dopo molte corse non se ne accumulano.
 
 local ContentProvider = game:GetService("ContentProvider")
@@ -21,6 +21,7 @@ local burnedSound: Sound
 local missSound: Sound
 local hitSound: Sound
 local perfectSound: Sound
+local recordSound: Sound
 -- Volume e tono a cui il motore si avvicina un po' a ogni fotogramma.
 local engineVolume = 0
 local enginePitch = FeedbackConfig.IDLE_ENGINE_PITCH
@@ -114,6 +115,10 @@ function SoundController.playBurned()
 	playFrom(burnedSound, 0)
 end
 
+function SoundController.playRecord()
+	playFrom(recordSound, 0)
+end
+
 -- Si spegne in dissolvenza: ci pensa updateEngine.
 function SoundController.stopEngine()
 	engineVolume = 0
@@ -162,6 +167,8 @@ function SoundController.init()
 	hitSound = createSound("Hit", FeedbackConfig.HIT_SOUND_ID, FeedbackConfig.HIT_VOLUME)
 	perfectSound =
 		createSound("Perfect", FeedbackConfig.PERFECT_SOUND_ID, FeedbackConfig.PERFECT_VOLUME)
+	recordSound =
+		createSound("Record", FeedbackConfig.RECORD_SOUND_ID, FeedbackConfig.RECORD_VOLUME)
 end
 
 function SoundController.start()
@@ -174,6 +181,7 @@ function SoundController.start()
 		missSound,
 		hitSound,
 		perfectSound,
+		recordSound,
 	})
 end
 

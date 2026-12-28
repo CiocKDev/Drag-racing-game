@@ -39,12 +39,13 @@ return {
 	end,
 
 	["ogni evento da Mega Nitro in su è raro"] = function()
-		local megaNitro = LuckConfig.getEvent("MegaNitro")
 		for _, event in LuckConfig.EVENTS do
 			local isRare = RewardConfig.RARE_EVENT_POTENTIALS[event.id] ~= nil
-			assert(isRare == (event.minRarity >= megaNitro.minRarity), event.id)
+			assert(isRare == LuckConfig.isRareEvent(event.id), event.id)
 		end
 		assert(RewardConfig.RARE_EVENT_POTENTIALS[LuckConfig.WORLD_END.id])
+		assert(LuckConfig.isRareEvent(LuckConfig.WORLD_END.id))
+		assert(LuckConfig.isRareEvent("MegaNitro") and not LuckConfig.isRareEvent("SuperTurbo"))
 	end,
 
 	["un evento più raro paga sempre di più"] = function()
@@ -84,6 +85,16 @@ return {
 		local reward = RewardConfig.getRaceReward(firstCar, "MegaNitro", 400, 1500, solo)
 		assert(reward.distanceCoins == math.round(400 * solo))
 		assert(reward.eventCoins == math.round(firstCar.potential * solo))
+	end,
+
+	["il nuovo record in Solo rende più del Solo e meno di ogni premio contro altri"] = function()
+		local solo = RewardConfig.getResultFactor("Solo", 1, 1)
+		local reward = RewardConfig.getRaceReward(firstCar, "NoEvent", 800, 800, solo)
+		reward.recordCoins = RewardConfig.getRecordCoins(800)
+		assert(reward.recordCoins > 0 and reward.recordCoins % 1 == 0)
+		local total = RewardConfig.getTotalCoins(reward)
+		assert(total == reward.distanceCoins + reward.recordCoins)
+		assert(total < 800 * RewardConfig.COINS_PER_METER * RewardConfig.LAST_PAID_PLACE_FACTOR)
 	end,
 
 	["chi perde l'1v1 non prende nulla, nemmeno con un evento raro"] = function()

@@ -17,6 +17,8 @@ local RewardConfig = {
 	COINS_PER_METER = 1, -- provvisorio
 	-- Quanto vale ogni risultato rispetto a una vittoria 1v1. Chi perde l'1v1 non prende nulla.
 	SOLO_FACTOR = 0.25, -- provvisorio
+	-- Il Solo quando si batte il record normale.
+	SOLO_RECORD_FACTOR = 0.35, -- provvisorio
 	DUEL_WIN_FACTOR = 1, -- provvisorio
 	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per difetto).
 	PAID_PLACES_SHARE = 0.5, -- provvisorio
@@ -59,12 +61,23 @@ function RewardConfig.getRaceReward(
 	end
 	local eventPotentials = RARE_EVENT_POTENTIALS[eventId]
 	if not eventPotentials then
-		return { distanceCoins = toCoins(distance), eventCoins = 0 }
+		return { distanceCoins = toCoins(distance), eventCoins = 0, recordCoins = 0 }
 	end
 	return {
 		distanceCoins = toCoins(normalDistance),
 		eventCoins = toCoins(car.potential * eventPotentials),
+		recordCoins = 0,
 	}
+end
+
+-- Monete in più per aver battuto in Solo il record normale.
+function RewardConfig.getRecordCoins(distance: number): number
+	local extraFactor = RewardConfig.SOLO_RECORD_FACTOR - RewardConfig.SOLO_FACTOR
+	return math.round(distance * RewardConfig.COINS_PER_METER * extraFactor)
+end
+
+function RewardConfig.getTotalCoins(reward: Types.RaceReward): number
+	return reward.distanceCoins + reward.eventCoins + reward.recordCoins
 end
 
 return RewardConfig

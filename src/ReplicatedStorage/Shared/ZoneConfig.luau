@@ -44,4 +44,18 @@ function ZoneConfig.getZoneAt(distance: number): Types.ZoneData
 	return ZONES[#ZONES]
 end
 
+-- Posizione sulla mappa da 0 (via) a 1 (fine). Ogni zona occupa lo stesso spazio: in scala reale le
+-- prime, le più giocate, sarebbero invisibili.
+function ZoneConfig.getMapPosition(distance: number): number
+	local zoneStart = 0
+	for index, zone in ZONES do
+		if distance < zoneStart + zone.length then
+			local zoneProgress = math.max(distance - zoneStart, 0) / zone.length
+			return (index - 1 + zoneProgress) / #ZONES
+		end
+		zoneStart += zone.length
+	end
+	return 1
+end
+
 return ZoneConfig

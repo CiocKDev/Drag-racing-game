@@ -4,6 +4,8 @@
 -- Se invece cambia la forma di un campo, va aumentata version e scritta la conversione.
 
 local CarConfig = require("./CarConfig")
+local LuckConfig = require("./LuckConfig")
+local RewardConfig = require("./RewardConfig")
 local Types = require("./Types")
 
 local PlayerData = {}
@@ -31,10 +33,34 @@ function PlayerData.new(): Types.PlayerData
 	}
 end
 
--- Una corsa finita: la conta e aggiunge le sue monete.
-function PlayerData.addRace(data: Types.PlayerData, reward: Types.RaceReward)
+-- Il record battuto da una corsa finita a distance metri; nil se nessuno. Gli eventi rari hanno un
+-- record a parte: altrimenti dopo un colpo di fortuna in Solo non resterebbe nulla da battere.
+function PlayerData.getNewRecord(
+	data: Types.PlayerData,
+	eventId: string,
+	distance: number
+): Types.RecordKind?
+	if LuckConfig.isRareEvent(eventId) then
+		return if distance > data.bestLuckyDistance then "Lucky" else nil
+	end
+	return if distance > data.bestDistance then "Normal" else nil
+end
+
+-- Una corsa finita: la conta, aggiunge le sue monete e aggiorna il record che le spetta.
+function PlayerData.addRace(
+	data: Types.PlayerData,
+	reward: Types.RaceReward,
+	eventId: string,
+	distance: number
+)
+	local newRecord = PlayerData.getNewRecord(data, eventId, distance)
+	if newRecord == "Normal" then
+		data.bestDistance = distance
+	elseif newRecord == "Lucky" then
+		data.bestLuckyDistance = distance
+	end
 	data.races += 1
-	data.coins += reward.distanceCoins + reward.eventCoins
+	data.coins += RewardConfig.getTotalCoins(reward)
 end
 
 return PlayerData
