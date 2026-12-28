@@ -66,6 +66,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	local prediction: Types.Prediction? = nil
 	local isStartDisplayed = true
 	local shownGear = 0
+	-- Inizio della zona verde sullo schermo; nil se non si cambia più.
+	local shownZoneStart: number? = nil
 	-- Marcia a cui si riferisce la rarità sullo schermo; 0 se non è ancora comparsa.
 	local shownRarityGear = 0
 	-- Quando togliere la rarità dal centro; nil se non c'è.
@@ -187,9 +189,12 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	-- La marcia cambia subito, la rarità solo quando è quella ufficiale.
 	local function updateGear(currentPrediction: Types.Prediction, now: number, elapsed: number)
 		local run = currentPrediction.run
-		if run.gear ~= shownGear then
+		-- Se il server rifiuta un click la zona verde può cambiare anche nella stessa marcia.
+		local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
+		if run.gear ~= shownGear or zoneStart ~= shownZoneStart then
 			shownGear = run.gear
-			UIController.setGear(shownGear, RaceMath.getGreenZone(run))
+			shownZoneStart = zoneStart
+			UIController.setGear(shownGear, zoneStart, zoneEnd)
 		end
 		UIController.setRevs(RaceMath.getRevs(run, elapsed))
 		if not RaceMath.canShift(run) then
