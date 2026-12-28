@@ -214,7 +214,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			if RaceMath.canShift(run) then
 				SoundController.enterGear()
 			else
-				SoundController.holdGear()
+				SoundController.enterFinalGear()
 			end
 		end
 		if run.gear ~= shownGear or zoneStart ~= shownZoneStart then
@@ -224,11 +224,14 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		end
 		local revs = RaceMath.getRevs(run, elapsed)
 		UIController.setRevs(revs)
-		SoundController.setRevs(revs)
 		if not RaceMath.canShift(run) then
+			local rise = RaceMath.getFinalRise(elapsed - run.gearStartSeconds)
+			SoundController.setFinalRise(run.finalStartRevs or 0, rise)
 			updateLuck(currentPrediction, now, elapsed)
 			return
-		elseif spinFromRarity then
+		end
+		SoundController.setRevs(revs)
+		if spinFromRarity then
 			-- Il server ha rifiutato l'ultimo click: si torna alla marcia di prima.
 			spinFromRarity = nil
 			hideRarityAt = now

@@ -93,8 +93,8 @@ function SoundController.enterGear()
 	playFrom(gearSound, FeedbackConfig.GEAR_SKIP_SECONDS)
 end
 
--- Dopo l'ultimo cambio: niente stacco, il motore resta ai giri che aveva fino alla fine.
-function SoundController.holdGear()
+-- Dopo l'ultimo cambio: niente stacco, il motore continua da dov'era.
+function SoundController.enterFinalGear()
 	engineVolume = FeedbackConfig.FINAL_ENGINE_VOLUME
 	gearFadeSeconds = FeedbackConfig.GEAR_FADE_SECONDS
 end
@@ -102,6 +102,11 @@ end
 -- Va chiamata a ogni fotogramma in marcia. revs va da 0 a 1.
 function SoundController.setRevs(revs: number)
 	enginePitch = FeedbackMath.getGearPitch(revs)
+end
+
+-- Come setRevs, ma dopo l'ultimo cambio.
+function SoundController.setFinalRise(startRevs: number, rise: number)
+	enginePitch = FeedbackMath.getFinalPitch(startRevs, rise)
 end
 
 function SoundController.playBurned()

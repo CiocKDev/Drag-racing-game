@@ -68,6 +68,12 @@ function FeedbackMath.getGearPitch(revs: number): number
 	return lowest + (FeedbackConfig.HIGH_REVS_PITCH - lowest) * math.clamp(revs, 0, 1)
 end
 
+-- Tono dopo l'ultimo cambio: riparte da quello che aveva e sale; rise va da 0 a 1.
+function FeedbackMath.getFinalPitch(startRevs: number, rise: number): number
+	local startPitch = FeedbackMath.getGearPitch(startRevs)
+	return startPitch + (FeedbackConfig.FINAL_ENGINE_PITCH - startPitch) * rise
+end
+
 -- Volume dell'accelerazione quando mancano secondsLeft secondi alla fine dell'audio.
 function FeedbackMath.getGearVolume(secondsLeft: number): number
 	return FeedbackConfig.GEAR_VOLUME

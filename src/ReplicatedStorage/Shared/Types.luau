@@ -94,8 +94,8 @@ export type Run = {
 	-- Passi fissi già calcolati dal verde.
 	stepCount: number,
 	speed: number,
-	-- Giri rimasti fermi dopo l'ultimo cambio; nil finché si può cambiare.
-	finalRevs: number?,
+	-- Giri da cui si riparte dopo l'ultimo cambio; nil finché si può cambiare.
+	finalStartRevs: number?,
 	-- Metri della corsa normale, senza quelli dell'evento.
 	distance: number,
 	-- nil prima del momento fortuna.

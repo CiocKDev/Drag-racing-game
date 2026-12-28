@@ -92,7 +92,7 @@ Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mos
 - Il cronometro parte al verde per tutti.
 
 ### 4.2 Cambio marcia
-Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse. **[R]** Si cambia fino a circa 3 secondi dalla fine: chi è in ritardo trova marce un po' più corte, così l'ultimo cambio non arriva mai più tardi. Dopo l'ultimo cambio i giri del motore restano fermi dov'erano, senza stacchi nel suono.
+Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse. **[R]** Si cambia fino a circa 3 secondi dalla fine: chi è in ritardo trova marce un po' più corte, così l'ultimo cambio non arriva mai più tardi. Dopo l'ultimo cambio i giri del motore ripartono da dov'erano e continuano a salire, più lentamente, fino alla fine: mai uno stacco verso il basso.
 
 - **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
 - **[R]** Suono e colpo di telecamera distinguono il click sbagliato, quello buono e quello perfetto (fascia gialla al centro), senza scritte: sulla rarità conta solo la precisione.

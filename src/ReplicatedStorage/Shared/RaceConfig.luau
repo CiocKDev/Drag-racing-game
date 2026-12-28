@@ -72,8 +72,12 @@ local RaceConfig = {
 	LIMITER_SECONDS = 0.4, -- provvisorio
 	-- L'ultimo cambio non arriva mai più tardi di così: meno tempo farebbe schizzare la velocità.
 	LAST_SHIFT_BEFORE_FINISH_SECONDS = 3, -- provvisorio
-	-- Dopo l'ultimo cambio i giri restano fermi dov'erano, ma sotto il limitatore.
-	MAX_FINAL_REVS = 0.9, -- provvisorio
+	-- Dopo l'ultimo cambio i giri ripartono da dov'erano, al massimo da qui.
+	MAX_FINAL_START_REVS = 0.9, -- provvisorio
+	-- Poi salgono sempre più piano verso questo valore, senza raggiungerlo: il limitatore resta lontano.
+	FINAL_REVS = 0.98, -- provvisorio
+	-- Più è alto, più salgono lentamente.
+	FINAL_REVS_SECONDS = 3, -- provvisorio
 	-- Dopo ogni cambio i click non contano per questo tempo: evita i doppi tocchi.
 	CLICK_LOCKOUT_SECONDS = 0.2, -- provvisorio
 

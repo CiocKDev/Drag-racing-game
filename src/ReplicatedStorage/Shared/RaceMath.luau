@@ -129,7 +129,8 @@ local function enterNextGear(
 )
 	local isHit = quality ~= "Miss"
 	if run.gear == #run.car.gearSeconds then
-		run.finalRevs = math.min(RaceMath.getRevs(run, shiftSeconds), RaceConfig.MAX_FINAL_REVS)
+		run.finalStartRevs =
+			math.min(RaceMath.getRevs(run, shiftSeconds), RaceConfig.MAX_FINAL_START_REVS)
 	end
 	run.gear += 1
 	run.hitCount += if isHit then 1 else 0
@@ -215,7 +216,7 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		targetSpeed = 0,
 		stepCount = 0,
 		speed = 0,
-		finalRevs = nil,
+		finalStartRevs = nil,
 		distance = 0,
 		luckBoost = nil,
 	}
@@ -300,10 +301,17 @@ function RaceMath.getFinishSeconds(run: Types.Run): number
 	return if run.luckBoost then run.luckBoost.finishSeconds else RaceConfig.DURATION_SECONDS
 end
 
+-- Quanto sono saliti i giri dopo l'ultimo cambio: da 0 verso 1, sempre più piano.
+function RaceMath.getFinalRise(secondsAfterShift: number): number
+	return 1 - math.exp(-math.max(secondsAfterShift, 0) / RaceConfig.FINAL_REVS_SECONDS)
+end
+
 -- Quanto è pieno il contagiri, da 0 a 1. A 1 il motore batte sul limitatore.
 function RaceMath.getRevs(run: Types.Run, elapsedSeconds: number): number
 	if not RaceMath.canShift(run) then
-		return run.finalRevs or 0
+		local startRevs = run.finalStartRevs or 0
+		local rise = RaceMath.getFinalRise(elapsedSeconds - run.gearStartSeconds)
+		return startRevs + (RaceConfig.FINAL_REVS - startRevs) * rise
 	end
 	return math.clamp((elapsedSeconds - run.gearStartSeconds) / RaceMath.getGearSeconds(run), 0, 1)
 end

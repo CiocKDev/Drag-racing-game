@@ -217,7 +217,7 @@ return {
 		end
 	end,
 
-	["dopo l'ultimo cambio i giri restano fermi, sotto il limitatore"] = function()
+	["dopo l'ultimo cambio i giri salgono piano da dov'erano, sotto il limitatore"] = function()
 		for _, errorSeconds in { -0.2, 0, 0.5 } do
 			local run = RaceMath.newRun(car, startWithRarity(500))
 			local before = 0
@@ -229,9 +229,15 @@ return {
 				assert(RaceMath.shift(run, clickSeconds, 0))
 			end
 			local held = RaceMath.getRevs(run, run.gearStartSeconds)
-			assert(held == math.min(before, RaceConfig.MAX_FINAL_REVS) and held > 0.5)
-			RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
-			assert(RaceMath.getRevs(run, RaceConfig.DURATION_SECONDS) == held)
+			assert(held == math.min(before, RaceConfig.MAX_FINAL_START_REVS) and held > 0.5)
+			-- Anche se un evento raro finisce tardi.
+			local previous, previousGain = held, math.huge
+			for seconds = 1, 12 do
+				local revs = RaceMath.getRevs(run, run.gearStartSeconds + seconds)
+				local gain = revs - previous
+				assert(gain > 0 and gain < previousGain and revs < 1)
+				previous, previousGain = revs, gain
+			end
 		end
 	end,
 

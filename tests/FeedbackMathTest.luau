@@ -79,6 +79,19 @@ return {
 		assert(FeedbackMath.getGearPitch(1) < FeedbackConfig.CHARGED_ENGINE_PITCH)
 	end,
 
+	["dopo l'ultimo cambio il tono riparte da dov'era e sale, meno che alla partenza"] = function()
+		for _, startRevs in { 0.1, 0.9 } do
+			local previous = FeedbackMath.getGearPitch(startRevs)
+			assert(FeedbackMath.getFinalPitch(startRevs, 0) == previous)
+			for step = 1, 10 do
+				local pitch = FeedbackMath.getFinalPitch(startRevs, step / 10)
+				assert(pitch > previous)
+				previous = pitch
+			end
+			assert(previous < FeedbackConfig.CHARGED_ENGINE_PITCH)
+		end
+	end,
+
 	["l'accelerazione sfuma prima che l'audio finisca"] = function()
 		assert(FeedbackMath.getGearVolume(2) == FeedbackConfig.GEAR_VOLUME)
 		assert(FeedbackMath.getGearVolume(0.1) < FeedbackConfig.GEAR_VOLUME)
