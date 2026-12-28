@@ -7,6 +7,7 @@ local Types = require("./Types")
 local ZoneConfig = require("./ZoneConfig")
 
 local STEP_SECONDS = 1 / 60
+local KMH_PER_METER_PER_SECOND = 3.6
 local TOTAL_STEPS = math.round(RaceConfig.DURATION_SECONDS / STEP_SECONDS)
 
 local RaceMath = {
@@ -33,6 +34,21 @@ local function getCoastSeconds(stepCount: number): number
 	return STEP_SECONDS * (1 + keptSpeed) / 2 * (1 - keptSpeed ^ stepCount) / (1 - keptSpeed)
 end
 
+-- Metri a cui punta la corsa con la rarità attuale.
+local function getGoalDistance(run: Types.Run): number
+	local distance = RaceMath.getRarityDistance(run.car, run.rarity)
+	return if RaceMath.canShift(run) then distance * RaceConfig.PACE_BEFORE_LAST_SHIFT else distance
+end
+
+-- Lo scatto di una partenza o di un cambio riuscito. Non supera la velocità costante che basta per
+-- arrivare alla meta: così si sente subito, ma non cambia i metri finali.
+local function addSpeed(run: Types.Run, speedKmh: number)
+	local secondsLeft = (TOTAL_STEPS - run.stepCount) * STEP_SECONDS
+	local steadySpeed = (getGoalDistance(run) - run.distance) / secondsLeft
+	local boostedSpeed = run.speed + speedKmh / KMH_PER_METER_PER_SECOND
+	run.speed = math.max(run.speed, math.min(boostedSpeed, steadySpeed))
+end
+
 -- Sceglie la velocità che porta alla distanza della rarità attuale proprio allo scadere:
 -- a fine corsa conta solo l'ultima rarità, non la strada fatta per arrivarci.
 local function updateTargetSpeed(run: Types.Run)
@@ -41,11 +57,7 @@ local function updateTargetSpeed(run: Types.Run)
 	end
 	local stepsLeft = TOTAL_STEPS - run.stepCount
 	local coastSeconds = getCoastSeconds(stepsLeft)
-	local finalDistance = run.car.potential * RaceMath.getSpeedFactor(run.rarity)
-	if RaceMath.canShift(run) then
-		finalDistance *= RaceConfig.PACE_BEFORE_LAST_SHIFT
-	end
-	local missingDistance = finalDistance - run.distance - run.speed * coastSeconds
+	local missingDistance = getGoalDistance(run) - run.distance - run.speed * coastSeconds
 	run.targetSpeed = math.max(missingDistance / (stepsLeft * STEP_SECONDS - coastSeconds), 0)
 end
 
@@ -142,8 +154,12 @@ local function enterNextGear(
 	local easeChange = if isHit then hitEase else hitEase ^ -recovery
 	run.shiftEase = math.min(run.shiftEase * easeChange, RaceConfig.MAX_SHIFT_EASE)
 	-- Ogni cambio sbagliato abbassa il tetto: gli eventi più potenti diventano impossibili.
-	run.rarity = math.min(rarity, LuckConfig.getMaxRarity(RaceMath.getBestHitShare(run)))
+	local maxRarity = LuckConfig.getMaxRarity(RaceMath.getBestHitShare(run), run.car)
+	run.rarity = math.min(rarity, maxRarity)
 	run.gearStartSeconds = shiftSeconds
+	if isHit then
+		addSpeed(run, run.car.shiftSpeedKmh)
+	end
 	updateTargetSpeed(run)
 end
 
@@ -189,18 +205,23 @@ function RaceMath.getMissedStart(): Types.StartResult
 	return { rarity = RaceConfig.MIN_RARITY, hasStarted = false, isBurned = false }
 end
 
--- Quota del potenziale che si raggiunge con questa rarità. Sotto 1 crolla in fretta, così una corsa
--- quasi tutta sbagliata si ferma presto; oltre cresce della stessa quantità ogni volta che la rarità
--- si moltiplica per 10.
-function RaceMath.getSpeedFactor(rarity: number): number
+-- Metri che l'auto fa anche con la rarità più bassa, alla sua velocità base.
+function RaceMath.getBaseDistance(car: Types.CarData): number
+	return car.baseSpeedKmh / KMH_PER_METER_PER_SECOND * RaceConfig.DURATION_SECONDS
+end
+
+-- Metri a cui porta questa rarità, senza eventi. Sotto il potenziale crolla in fretta verso la distanza
+-- base, così una corsa quasi tutta sbagliata si ferma presto; oltre cresce della stessa quantità ogni
+-- volta che la rarità si moltiplica per 10.
+function RaceMath.getRarityDistance(car: Types.CarData, rarity: number): number
 	local minRarity = RaceConfig.MIN_RARITY
 	local progress = math.log(rarity / minRarity)
 		/ math.log(RaceConfig.RARITY_AT_POTENTIAL / minRarity)
 	if progress >= 1 then
-		return progress
+		return car.potential * progress
 	end
-	return RaceConfig.MIN_SPEED_FACTOR
-		+ (1 - RaceConfig.MIN_SPEED_FACTOR) * progress ^ RaceConfig.BAD_RUN_SHARPNESS
+	local baseDistance = RaceMath.getBaseDistance(car)
+	return baseDistance + (car.potential - baseDistance) * progress ^ RaceConfig.BAD_RUN_SHARPNESS
 end
 
 function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Types.Run
@@ -220,6 +241,9 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		distance = 0,
 		luckBoost = nil,
 	}
+	if run.hasStarted then
+		addSpeed(run, car.startSpeedKmh)
+	end
 	updateTargetSpeed(run)
 	return run
 end
@@ -352,15 +376,31 @@ function RaceMath.getEventDistance(
 		local extraShare = (LuckConfig.WORLD_END_MAX_SHARE - minShare) * randomValue
 		return farthest + ZoneConfig.ROAD_LENGTH * extraShare
 	end
-	local distance = car.potential * RaceMath.getSpeedFactor(rarity) * event.distanceFactor
-	return math.max(math.min(distance, farthest), normalDistance)
+	local distance = RaceMath.getRarityDistance(car, rarity) * event.distanceFactor
+	local slowdownStart = ZoneConfig.ROAD_LENGTH * LuckConfig.SLOWDOWN_SHARE
+	if distance > slowdownStart then
+		-- Si avvicina a farthest senza arrivarci: un tetto secco darebbe gli stessi metri a più auto.
+		local range = farthest - slowdownStart
+		distance = farthest - range * math.exp((slowdownStart - distance) / range)
+	end
+	return math.max(distance, normalDistance)
+end
+
+-- Quanto dura la frenata per fermarsi entro maxDistance metri. Le auto più veloci frenano prima.
+local function getBrakeSeconds(run: Types.Run, maxDistance: number): number
+	-- Rallentando in modo costante si percorre velocità × tempo / 2.
+	local shortestSeconds = 2 * maxDistance / math.max(run.speed, 1)
+	return math.clamp(shortestSeconds, STEP_SECONDS, RaceConfig.BRAKE_SECONDS)
 end
 
 -- Distanza senza evento: aggiunge il pezzo tra un passo e l'altro e la frenata scenica finale.
-local function getNormalDistance(run: Types.Run, elapsedSeconds: number): number
+local function getNormalDistance(
+	run: Types.Run,
+	elapsedSeconds: number,
+	brakeSeconds: number
+): number
 	local secondsAfterFinish = elapsedSeconds - RaceConfig.DURATION_SECONDS
 	if secondsAfterFinish >= 0 then
-		local brakeSeconds = RaceConfig.BRAKE_SECONDS
 		local brakeTime = math.min(secondsAfterFinish, brakeSeconds)
 		return run.distance + run.speed * (brakeTime - brakeTime ^ 2 / (2 * brakeSeconds))
 	end
@@ -378,17 +418,31 @@ function RaceMath.applyLuck(run: Types.Run, luckResult: Types.LuckResult)
 	RaceMath.advance(finishedRun, RaceConfig.DURATION_SECONDS)
 	local startSeconds = finishedRun.gearStartSeconds + event.suspenseSeconds
 	local finishSeconds = math.max(startSeconds + event.sceneSeconds, RaceConfig.DURATION_SECONDS)
+	-- Se la scena copre tutta la frenata, il motore si ferma al massimo all'arrivo dell'evento: oltre,
+	-- la spinta dovrebbe tirare indietro l'auto. Altrimenti si frena dopo l'arrivo, dentro la strada.
+	local coversBrake = finishSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
+	local brakeSeconds = getBrakeSeconds(
+		finishedRun,
+		if coversBrake
+			then luckResult.distance - finishedRun.distance
+			else RaceConfig.MAX_BRAKE_DISTANCE
+	)
 	run.luckBoost = {
+		brakeSeconds = brakeSeconds,
 		startSeconds = startSeconds,
 		finishSeconds = finishSeconds,
-		bonusDistance = luckResult.distance - getNormalDistance(finishedRun, finishSeconds),
+		bonusDistance = luckResult.distance
+			- getNormalDistance(finishedRun, finishSeconds, brakeSeconds),
 	}
 end
 
 -- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.
 function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
-	local normalDistance = getNormalDistance(run, elapsedSeconds)
 	local boost = run.luckBoost
+	local brakeSeconds = if boost
+		then boost.brakeSeconds
+		else getBrakeSeconds(run, RaceConfig.MAX_BRAKE_DISTANCE)
+	local normalDistance = getNormalDistance(run, elapsedSeconds, brakeSeconds)
 	if not boost then
 		return normalDistance
 	end

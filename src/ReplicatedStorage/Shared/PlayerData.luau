@@ -7,6 +7,7 @@ local CarConfig = require("./CarConfig")
 local LuckConfig = require("./LuckConfig")
 local RewardConfig = require("./RewardConfig")
 local Types = require("./Types")
+local UpgradeConfig = require("./UpgradeConfig")
 
 local PlayerData = {}
 
@@ -16,6 +17,7 @@ function PlayerData.new(): Types.PlayerData
 		coins = 0,
 		ownedCars = { CarConfig.DEFAULT_CAR_ID },
 		selectedCar = CarConfig.DEFAULT_CAR_ID,
+		upgrades = {},
 		bestDistance = 0,
 		bestLuckyDistance = 0,
 		worldEndCount = 0,
@@ -61,6 +63,73 @@ function PlayerData.addRace(
 	end
 	data.races += 1
 	data.coins += RewardConfig.getTotalCoins(reward)
+end
+
+function PlayerData.ownsCar(data: Types.PlayerData, carId: string): boolean
+	return table.find(data.ownedCars, carId) ~= nil
+end
+
+-- L'auto scelta, senza potenziamenti. Se quella salvata non esiste più, si torna alla prima.
+function PlayerData.getSelectedCar(data: Types.PlayerData): Types.CarData
+	return CarConfig.CARS[data.selectedCar] or CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
+end
+
+function PlayerData.getUpgrades(data: Types.PlayerData, carId: string): Types.CarUpgrades
+	return data.upgrades[carId] or {}
+end
+
+-- Compra il livello successivo di una statistica.
+function PlayerData.buyUpgrade(
+	data: Types.PlayerData,
+	carId: string,
+	statId: string
+): Types.ShopResult
+	local car = CarConfig.CARS[carId]
+	if not car or not UpgradeConfig.isStat(statId) then
+		return "Unavailable"
+	elseif not PlayerData.ownsCar(data, carId) then
+		return "NotOwned"
+	end
+	local upgrades = PlayerData.getUpgrades(data, carId)
+	local nextLevel = UpgradeConfig.getLevel(upgrades, statId) + 1
+	if nextLevel > UpgradeConfig.MAX_LEVEL then
+		return "MaxLevel"
+	end
+	local price = UpgradeConfig.getPrice(car, nextLevel)
+	if data.coins < price then
+		return "NotEnoughCoins"
+	end
+	data.coins -= price
+	upgrades[statId] = nextLevel
+	data.upgrades[carId] = upgrades
+	return "Done"
+end
+
+-- Compra un'auto e la sceglie subito. Controllo e pagamento stanno nella stessa funzione, senza
+-- attese in mezzo: una seconda richiesta rapida trova l'auto già comprata e non paga.
+function PlayerData.buyCar(data: Types.PlayerData, carId: string): Types.ShopResult
+	local car = CarConfig.CARS[carId]
+	if not car then
+		return "Unavailable"
+	elseif PlayerData.ownsCar(data, carId) then
+		return "AlreadyOwned"
+	elseif data.coins < car.price then
+		return "NotEnoughCoins"
+	end
+	data.coins -= car.price
+	table.insert(data.ownedCars, carId)
+	data.selectedCar = carId
+	return "Done"
+end
+
+function PlayerData.selectCar(data: Types.PlayerData, carId: string): Types.ShopResult
+	if not CarConfig.CARS[carId] then
+		return "Unavailable"
+	elseif not PlayerData.ownsCar(data, carId) then
+		return "NotOwned"
+	end
+	data.selectedCar = carId
+	return "Done"
 end
 
 return PlayerData

@@ -1,7 +1,8 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
 -- tempo rimasto.
--- A fine corsa, schermata del risultato con RIGIOCA. In alto a sinistra, sempre, le monete.
+-- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY.
+-- In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -15,9 +16,11 @@ local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
+local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local Remotes = ReplicatedStorage.Remotes
+local createLabel = UIElements.createLabel
 
 local LIGHT_OFF_COLOR = Color3.fromRGB(55, 55, 55)
 local YELLOW_COLOR = Color3.fromRGB(255, 200, 0)
@@ -33,6 +36,8 @@ local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
+local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
+local LOBBY_MESSAGE_SECONDS = 3
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
 local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
 
@@ -63,6 +68,10 @@ local resultRarityLabel: TextLabel
 local resultEventLabel: TextLabel
 local resultCoinsLabel: TextLabel
 local resultDetailLabel: TextLabel
+local lobbyView: Frame
+local lobbyMessageLabel: TextLabel
+-- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
+local lobbyMessageCount = 0
 local coinsLabel: TextLabel
 -- Monete scritte in alto; nil finché non arrivano i dati.
 local shownCoins: number? = nil
@@ -70,6 +79,10 @@ local shownCoins: number? = nil
 local coinsConnection: RBXScriptConnection? = nil
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
+local lobbyHandler: (() -> ())? = nil
+-- Gli ultimi dati arrivati dal server; nil finché non arrivano.
+local playerData: Types.PlayerData? = nil
+local dataHandler: ((data: Types.PlayerData) -> ())? = nil
 
 local messageScale: UIScale
 local rarityScale: UIScale
@@ -95,25 +108,6 @@ local function getRarityColor(rarity: number): Color3
 		end
 	end
 	return color
-end
-
-local function createLabel(parent: Instance, name: string, position: UDim2, size: UDim2): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.AnchorPoint = Vector2.new(0.5, 0)
-	label.Position = position
-	label.Size = size
-	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = TEXT_COLOR
-	label.Text = ""
-	label.Parent = parent
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Parent = label
-	return label
 end
 
 local function createScale(label: TextLabel): UIScale
@@ -331,6 +325,14 @@ local function onReplayActivated()
 	end
 end
 
+local function onLobbyActivated()
+	resultView.Visible = false
+	GuiService.SelectedObject = nil
+	if lobbyHandler then
+		lobbyHandler()
+	end
+end
+
 local function createResultView(parent: Instance)
 	resultView = createView(parent, "ResultView")
 	resultTitleLabel =
@@ -347,22 +349,31 @@ local function createResultView(parent: Instance)
 	resultDetailLabel =
 		createLabel(resultView, "Detail", UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.8, 0.05))
 
-	replayButton = Instance.new("TextButton")
-	replayButton.Name = "Replay"
-	replayButton.AnchorPoint = Vector2.new(0.5, 0)
-	replayButton.Position = UDim2.fromScale(0.5, 0.73)
-	replayButton.Size = UDim2.fromScale(0.36, 0.17)
-	replayButton.BackgroundColor3 = REPLAY_COLOR
-	replayButton.Font = Enum.Font.FredokaOne
-	replayButton.TextScaled = true
-	replayButton.TextColor3 = TEXT_COLOR
-	replayButton.Text = Texts.REPLAY
-	replayButton.Parent = resultView
+	replayButton = UIElements.createButton(
+		resultView,
+		"Replay",
+		UDim2.fromScale(0.5, 0.73),
+		UDim2.fromScale(0.36, 0.17),
+		REPLAY_COLOR,
+		Texts.REPLAY
+	)
 	replayButton.Activated:Connect(onReplayActivated)
+	local lobbyButton = UIElements.createButton(
+		resultView,
+		"Lobby",
+		UDim2.fromScale(0.17, 0.755),
+		UDim2.fromScale(0.24, 0.12),
+		LOBBY_COLOR,
+		Texts.TO_LOBBY
+	)
+	lobbyButton.Activated:Connect(onLobbyActivated)
+end
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.25, 0)
-	corner.Parent = replayButton
+-- In lobby solo un messaggio che dura poco: per correre si attraversa un arco.
+local function createLobbyView(parent: Instance)
+	lobbyView = createView(parent, "LobbyView")
+	lobbyMessageLabel =
+		createLabel(lobbyView, "Message", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.7, 0.08))
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -508,6 +519,7 @@ end
 -- Riporta tutto com'era prima della partenza.
 function UIController.showRace()
 	resultView.Visible = false
+	lobbyView.Visible = false
 	raceView.Visible = true
 	revGauge.Visible = false
 	countFrom = nil
@@ -529,8 +541,12 @@ local function showCoins(coins: number)
 	coinsLabel.Text = Texts.formatCoins(coins)
 end
 
--- Al primo arrivo le monete compaiono e basta, poi salgono contando.
+-- Al primo arrivo le monete compaiono e basta, poi cambiano contando.
 local function onDataUpdate(data: Types.PlayerData)
+	playerData = data
+	if dataHandler then
+		dataHandler(data)
+	end
 	if coinsConnection then
 		coinsConnection:Disconnect()
 		coinsConnection = nil
@@ -580,8 +596,39 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 	end
 end
 
+function UIController.showLobby()
+	raceView.Visible = false
+	resultView.Visible = false
+	lobbyMessageLabel.Text = ""
+	lobbyView.Visible = true
+end
+
+function UIController.showLobbyMessage(text: string)
+	lobbyMessageLabel.Text = text
+	lobbyMessageCount += 1
+	local messageNumber = lobbyMessageCount
+	task.delay(LOBBY_MESSAGE_SECONDS, function()
+		-- Se intanto ne è arrivato un altro, a cancellarlo ci pensa il suo.
+		if messageNumber == lobbyMessageCount then
+			lobbyMessageLabel.Text = ""
+		end
+	end)
+end
+
 function UIController.setReplayHandler(onReplay: () -> ())
 	replayHandler = onReplay
+end
+
+function UIController.setLobbyHandler(onLobby: () -> ())
+	lobbyHandler = onLobby
+end
+
+-- Riceve i dati del giocatore ogni volta che cambiano, e subito quelli già arrivati.
+function UIController.setDataHandler(onData: (data: Types.PlayerData) -> ())
+	dataHandler = onData
+	if playerData then
+		onData(playerData)
+	end
 end
 
 function UIController.init()
@@ -618,6 +665,7 @@ function UIController.init()
 	createRevGauge(raceView)
 	gearScale = createScale(gearLabel)
 	createResultView(screen)
+	createLobbyView(screen)
 	coinsLabel =
 		createLabel(screen, "Coins", UDim2.fromScale(0.12, 0.03), UDim2.fromScale(0.2, 0.07))
 	coinsLabel.TextColor3 = COINS_COLOR

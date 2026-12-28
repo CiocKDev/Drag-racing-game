@@ -83,7 +83,8 @@ function DataService.waitForData(player: Player): boolean
 	return profiles[player] ~= nil
 end
 
--- I dati aperti qui; nil se non si possono salvare. Si leggono soltanto: per cambiarli c'è addRace.
+-- I dati aperti qui; nil se non si possono salvare. Si leggono soltanto: per cambiarli ci sono
+-- addRace e changeData.
 function DataService.getData(player: Player): Types.PlayerData?
 	local profile = profiles[player]
 	return if profile and profile:IsActive() then profile.Data else nil
@@ -104,6 +105,18 @@ function DataService.addRace(
 	PlayerData.addRace(profile.Data, reward, eventId, distance)
 	sendData(player, profile)
 	return true
+end
+
+-- Applica change ai dati e li rimanda al giocatore. change non deve aspettare: finché non finisce,
+-- nessun'altra richiesta può toccare gli stessi dati. nil, senza chiamarla, se non si possono salvare.
+function DataService.changeData<Result>(player: Player, change: (data: Types.PlayerData) -> Result): Result?
+	local data = DataService.getData(player)
+	if not data then
+		return nil
+	end
+	local result = change(data)
+	sendData(player, profiles[player])
+	return result
 end
 
 function DataService.init()

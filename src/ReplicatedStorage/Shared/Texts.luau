@@ -18,11 +18,49 @@ local ZONE_NAMES: { [string]: string } = {
 	RainbowVoid = "VUOTO ARCOBALENO",
 }
 
+-- La chiave è l'id in CarConfig.
+local CAR_NAMES: { [string]: string } = {
+	Rusty = "RUSTY",
+	Bubble = "BUBBLE",
+	Bassline = "BASSLINE",
+	Zigzag = "ZIGZAG",
+	NeonKitsune = "NEON KITSUNE",
+	Frostbite = "FROSTBITE",
+	Hothead = "HOTHEAD",
+	SugarRush = "SUGAR RUSH",
+	RaptorX = "RAPTOR X",
+	DeepDrift = "DEEP DRIFT",
+	Glitch = "GLITCH",
+	NovaPrime = "NOVA PRIME",
+}
+
+-- In ordine di fascia, da CarData.tier.
+local TIER_NAMES: { string } = { "INIZIO", "MEDIA", "ALTA", "LEGGENDARIA" }
+
+-- La chiave è l'id in UpgradeConfig.
+local STAT_NAMES: { [string]: string } = {
+	BaseSpeed = "VELOCITÀ BASE",
+	StartSpeed = "PARTENZA",
+	ShiftSpeed = "CAMBIO MARCIA",
+}
+
+-- Perché il server ha rifiutato una richiesta del garage.
+local SHOP_MESSAGES: { [string]: string } = {
+	AlreadyOwned = "Questa auto è già tua!",
+	MaxLevel = "È già al massimo!",
+	NotEnoughCoins = "Non hai abbastanza monete!",
+	NotOwned = "Prima devi comprarla!",
+	Unavailable = "Non ci siamo riusciti: riprova tra poco!",
+}
+
 -- La chiave è l'id in LuckConfig. Senza evento non si scrive nulla.
 local EVENT_NAMES: { [string]: string } = {
 	Tailwind = "VENTO A FAVORE!",
 	SuperTurbo = "SUPER TURBO!",
 	MegaNitro = "MEGA NITRO!",
+	AbyssWave = "ONDA ABISSALE!",
+	SystemError = "ERRORE DI SISTEMA!",
+	Supernova = "SUPERNOVA!",
 	CrazyRocket = "RAZZO IMPAZZITO!",
 	CosmicPortal = "PORTALE COSMICO!",
 	WorldEnd = "FINE DEL MONDO!",
@@ -30,20 +68,38 @@ local EVENT_NAMES: { [string]: string } = {
 
 local Texts = {
 	BURNED_START = "MOTORE BRUCIATO!",
+	MAX_LEVEL = "MASSIMO",
 	MISSED_START = "NON SEI PARTITO!",
+	BUY = "COMPRA",
+	CAR_NAMES = CAR_NAMES,
+	CAR_IN_USE = "IN USO",
+	CAR_OWNED = "TUA",
 	DATA_LOADING = "Carico i tuoi dati...",
 	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
 	DATA_SESSION_ENDED = "Il gioco è stato aperto da un'altra parte o il server si è chiuso. Rientra per continuare!",
 	EVENT_NAMES = EVENT_NAMES,
+	GARAGE = "GARAGE",
 	NEW_RECORD = "NUOVO RECORD!",
 	NEW_LUCKY_RECORD = "NUOVO RECORD FORTUNATO!",
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	RECORD = "RECORD",
 	REPLAY = "RIGIOCA",
+	SOLO = "SOLO",
+	TO_LOBBY = "VAI ALLA LOBBY",
+	SELECT = "SCEGLI",
+	SHOP_MESSAGES = SHOP_MESSAGES,
+	STAT_NAMES = STAT_NAMES,
 	TEST_DRIVE_FINISHED = "PROVA FINITA",
+	TIER_NAMES = TIER_NAMES,
+	UPGRADE = "POTENZIA",
 	ZONE_NAMES = ZONE_NAMES,
 }
+
+-- Un'auto di prova può non avere ancora un nome.
+function Texts.getCarName(carId: string): string
+	return CAR_NAMES[carId] or carId
+end
 
 function Texts.formatDistance(distance: number): string
 	return `{math.round(distance)} m`
@@ -68,6 +124,47 @@ end
 
 function Texts.formatCoins(coins: number): string
 	return `{formatInteger(coins)} monete`
+end
+
+-- Quando si sceglie o si compra un'auto.
+function Texts.formatCarChosen(carId: string): string
+	return `Ora guidi {Texts.getCarName(carId)}!`
+end
+
+function Texts.formatMissingCoins(coins: number): string
+	return `Ti mancano {Texts.formatCoins(coins)}`
+end
+
+-- Le tre statistiche in una riga, in km/h.
+function Texts.formatStats(car: Types.CarData): string
+	return `Base {car.baseSpeedKmh}   Partenza +{car.startSpeedKmh}   Cambio +{car.shiftSpeedKmh}`
+end
+
+-- Quanto cambia una statistica con il prossimo livello; nextValue è nil al livello massimo.
+function Texts.formatStatChange(statId: string, value: number, nextValue: number?): string
+	local change = if nextValue then `{value} > {nextValue}` else tostring(value)
+	return `{STAT_NAMES[statId]}: {change} km/h`
+end
+
+function Texts.formatUpgradeDone(statId: string): string
+	return `{STAT_NAMES[statId]} potenziata!`
+end
+
+-- I metri di una buona corsa con quest'auto.
+function Texts.formatPotential(potential: number): string
+	return `Una buona corsa: {formatInteger(potential)} m`
+end
+
+-- Gli eventi che non tutte le auto possono avere; vuoto se l'auto non ne ha.
+function Texts.formatSpecialEvents(eventIds: { string }): string
+	if #eventIds == 0 then
+		return ""
+	end
+	local names = {}
+	for _, eventId in eventIds do
+		table.insert(names, EVENT_NAMES[eventId] or eventId)
+	end
+	return `Può avere: {table.concat(names, "  ")}`
 end
 
 -- Da dove vengono le monete di una corsa.

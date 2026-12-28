@@ -6,17 +6,49 @@ export type RarityTier = {
 	colorHex: string,
 }
 
-export type CarData = {
+-- L'auto provvisoria fatta di blocchi: misure in studs.
+export type CarBlocks = {
+	accentHex: string,
+	width: number,
+	height: number,
+	length: number,
+	cabinHeight: number,
+	cabinLength: number,
+	-- Quanto l'abitacolo sta più indietro del centro.
+	cabinOffset: number,
+	wheelDiameter: number,
+	-- 0 per non avere l'alettone.
+	spoilerHeight: number,
+}
+
+-- Un'auto come è scritta in CarConfig.
+export type CarSpec = {
 	id: string,
-	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL.
-	potential: number,
+	-- Monete; 0 per l'auto iniziale.
+	price: number,
+	-- La fascia, da 1 (Inizio) a 4 (Leggendaria): decide quali eventi rari possono capitare.
+	tier: number,
+	-- Velocità media, in km/h, che l'auto tiene anche se si sbaglia tutto.
+	baseSpeedKmh: number,
+	-- Km/h in più che danno una partenza riuscita e ogni cambio azzeccato.
+	startSpeedKmh: number,
+	shiftSpeedKmh: number,
 	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Per chi è in ritardo si
 	-- accorciano da sole (RaceMath.getGearSeconds). Dopo l'ultimo cambio
 	-- resta una marcia in più, che non si cambia.
 	gearSeconds: { number },
 	-- Colore del modello provvisorio a blocchi, in esadecimale: i Config non usano tipi di Roblox.
 	colorHex: string,
+	blocks: CarBlocks,
 }
+
+export type CarData = CarSpec & {
+	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL: si calcolano dalle statistiche.
+	potential: number,
+}
+
+-- Livelli comprati di un'auto: id in UpgradeConfig.STAT_IDS -> livello. Se manca vale 0.
+export type CarUpgrades = { [string]: number }
 
 export type ZoneData = {
 	id: string,
@@ -32,6 +64,8 @@ export type LuckEvent = {
 	minRarity: number,
 	-- Quota di cambi azzeccati (nella zona verde) che serve, da 0 a 1: con meno è impossibile.
 	minHitShare: number,
+	-- Fascia minima dell'auto: con le altre l'evento non può capitare.
+	minCarTier: number,
 	-- Quante volte la distanza normale.
 	distanceFactor: number,
 	-- Per quanto gira il numero dopo l'ultimo cambio, prima dell'accelerazione. Più lungo del ritardo
@@ -54,6 +88,8 @@ export type LuckResult = {
 export type LuckBoost = {
 	startSeconds: number,
 	finishSeconds: number,
+	-- Durata della frenata dopo lo scadere.
+	brakeSeconds: number,
 	-- Metri aggiunti alla corsa normale tra startSeconds e finishSeconds.
 	bonusDistance: number,
 }
@@ -142,6 +178,7 @@ export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
 export type RacerSetup = {
 	userId: number,
 	carId: string,
+	upgrades: CarUpgrades,
 	lane: number,
 	-- Record normale in metri; 0 se non ne ha ancora uno.
 	bestDistance: number,
@@ -168,12 +205,23 @@ export type RaceReward = {
 	recordCoins: number,
 }
 
+-- Risposta dei remote BuyCar, SelectCar e BuyUpgrade.
+export type ShopResult =
+	"Done"
+	| "AlreadyOwned"
+	| "MaxLevel"
+	| "NotEnoughCoins"
+	| "NotOwned"
+	| "Unavailable"
+
 -- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.
 export type PlayerData = {
 	version: number,
 	coins: number,
 	ownedCars: { string },
 	selectedCar: string,
+	-- Id dell'auto -> livelli comprati.
+	upgrades: { [string]: CarUpgrades },
 	-- Record delle corse senza eventi rari.
 	bestDistance: number,
 	bestLuckyDistance: number,

@@ -87,8 +87,6 @@ local RaceConfig = {
 
 	-- Con questa rarità si raggiunge il potenziale dell'auto; oltre, lo si supera.
 	RARITY_AT_POTENTIAL = 250000, -- provvisorio
-	-- Quota del potenziale raggiunta con la rarità più bassa, MIN_RARITY.
-	MIN_SPEED_FACTOR = 0.04, -- provvisorio
 	-- Sotto il potenziale: più è alto, prima si ferma chi sbaglia molto.
 	BAD_RUN_SHARPNESS = 3, -- provvisorio
 
@@ -100,6 +98,8 @@ local RaceConfig = {
 	ACCELERATION_SECONDS = 2.5, -- provvisorio
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
 	BRAKE_SECONDS = 2, -- provvisorio
+	-- Le auto più veloci frenano in meno tempo: oltre questi metri uscirebbero dalla strada.
+	MAX_BRAKE_DISTANCE = 500, -- provvisorio
 
 	-- Corsie affiancate. Dispari, così in Solo si corre in quella centrale.
 	LANE_COUNT = 5, -- provvisorio

@@ -15,7 +15,7 @@ end
 
 -- Monete di un evento con la rarità data.
 local function getEventTotal(car, event, rarity: number): number
-	local normalDistance = car.potential * RaceMath.getSpeedFactor(rarity)
+	local normalDistance = RaceMath.getRarityDistance(car, rarity)
 	local distance = RaceMath.getEventDistance(event, car, rarity, normalDistance, 0.5)
 	return getTotal(car, event.id, normalDistance, distance)
 end
@@ -60,6 +60,15 @@ return {
 		assert(getEventTotal(firstCar, LuckConfig.WORLD_END, 2) > previousBest)
 	end,
 
+	["l'evento proprio rende più di Mega Nitro e meno di Razzo Impazzito"] = function()
+		local potentials = RewardConfig.RARE_EVENT_POTENTIALS
+		for _, event in LuckConfig.OWN_EVENTS do
+			assert(LuckConfig.isRareEvent(event.id))
+			assert(potentials[event.id] > potentials.MegaNitro, event.id)
+			assert(potentials[event.id] < potentials.CrazyRocket, event.id)
+		end
+	end,
+
 	["FINE DEL MONDO con la prima auto vale poche buone corse, non tutta la strada"] = function()
 		local rarity = LuckConfig.WORLD_END.minRarity
 		local coins = getEventTotal(firstCar, LuckConfig.WORLD_END, rarity)
@@ -81,7 +90,7 @@ return {
 	["il Solo paga molto meno di qualsiasi risultato premiato contro altri"] = function()
 		local solo = RewardConfig.getResultFactor("Solo", 1, 1)
 		assert(solo > 0 and solo * 2 < RewardConfig.LAST_PAID_PLACE_FACTOR)
-		assert(solo * 3 < RewardConfig.getResultFactor("Duel", 1, 2))
+		assert(solo * 6 < RewardConfig.getResultFactor("Duel", 1, 2))
 		local reward = RewardConfig.getRaceReward(firstCar, "MegaNitro", 400, 1500, solo)
 		assert(reward.distanceCoins == math.round(400 * solo))
 		assert(reward.eventCoins == math.round(firstCar.potential * solo))

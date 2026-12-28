@@ -120,7 +120,10 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 1. **Auto:** stabilisce il **potenziale**, cioè dove si arriva con una rarità di riferimento, tipica di una corsa molto precisa.
 2. **Rarità:** unisce tempismo e fortuna (sezione 4.3). Sotto il riferimento si resta sotto il potenziale; sopra, lo si supera.
 
-`distanza = potenziale dell'auto × effetto della rarità`
+3. **[R] Velocità base:** ogni auto ha la sua, sempre più alta della precedente. È la velocità media che tiene anche chi sbaglia tutto: a parità di click un'auto più avanti è sempre più veloce.
+4. **[R] Partenza e cambio marcia:** i km/h in più che danno una partenza riuscita e ogni cambio azzeccato. Le tre statistiche insieme fanno il potenziale: `(base + partenza + cambio × numero di cambi) × durata`. **[P]** Quanta parte se ne ottiene lo decide sempre la rarità unica della corsa; lo scatto al verde e a ogni cambio azzeccato si sente subito.
+
+`distanza = distanza alla velocità base + (potenziale − distanza alla velocità base) × effetto della rarità`
 
 **[P]** Oltre il riferimento l'effetto cresce della stessa quantità ogni volta che N si moltiplica per 10: numeri enormi premiano senza far esplodere le distanze. Sotto, invece, crolla in fretta.
 
@@ -138,6 +141,7 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 | 1 | **Vento a favore** | 1 su 10.000.000 | Almeno 2 su 5 | Un po' oltre il normale | Auto e rarità |
 | 2 | **Super Turbo** | 1 su 100.000.000 | Almeno 2 su 5 | Nettamente oltre il normale | Auto e rarità |
 | 3 | **Mega Nitro** | 1 su 2.000.000.000 | Almeno 3 su 5 | Ben oltre il potenziale dell'auto | Soprattutto auto |
+| 3+ | **Evento proprio** dell'auto Leggendaria **[R]** | 1 su 8.000.000.000 | Almeno 4 su 5 | Tra Mega Nitro e Razzo | Soprattutto auto |
 | 4 | **Razzo Impazzito** | 1 su 40.000.000.000 | Almeno 4 su 5 | Molto lontano, più zone avanti | Soprattutto auto |
 | 5 | **Portale Cosmico** | 1 su 400.000.000.000 | Tutti | Lontanissimo, in zone mai viste con quell'auto | Soprattutto auto |
 | ★ | **FINE DEL MONDO** [R] | **1 su 1.000.000.000.000, solo con la scintilla** | **Tutti** | **La fine della mappa, o quasi** | **Non dall'auto** |
@@ -152,8 +156,8 @@ Nomi, numero e soglie dei livelli da 0 a 5 sono [P]. Le soglie sono numeri mostr
 
 - **[R]** Nei livelli rari la distanza **cresce con l'auto**: lo stesso Razzo Impazzito porta un'auto forte molto più avanti di una debole.
 - **[R]** FINE DEL MONDO chiede tutti i cambi azzeccati ma ignora l'auto: anche con la prima si arriva nell'ultimo tratto della mappa. Il punto esatto varia un po' ogni volta, per far restare emozionante l'arrivo.
-- **[R]** Alcuni eventi possono capitare solo con alcune auto. Quali, si decide con le auto più potenti (punto 2.3 della ROADMAP).
-- **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale.
+- **[R]** Alcuni eventi possono capitare solo da una certa fascia di auto (sezione 8) in su: MEGA NITRO dalla Media, RAZZO IMPAZZITO dalla Alta, PORTALE COSMICO solo con le Leggendarie. **[R]** Ogni Leggendaria ha anche un evento che capita solo a lei **[P: nomi e idee]**: ONDA ABISSALE (Deep Drift, un'onda gigante la porta avanti), ERRORE DI SISTEMA (Glitch, si scompone in pixel e riappare più lontano), SUPERNOVA (Nova Prime, il motore a stella esplode). Gli altri, FINE DEL MONDO compreso, capitano con tutte. Con le altre auto la rarità si ferma appena sotto l'evento che non possono avere.
+- **[P]** Con le auto deboli, gli altri eventi non raggiungono la fine della mappa: quel traguardo deve restare speciale. Nella seconda metà della strada gli eventi rendono sempre meno: ci si avvicina alla fine senza raggiungerla, ma un'auto migliore va comunque più lontano.
 - **[P]** Fortuna e scintilla hanno le stesse probabilità con ogni auto e modalità, tranne gli eventi riservati ad alcune auto. A parità di fortuna conta la precisione: alza la rarità e apre gli eventi più potenti.
 - **[P]** Un evento non peggiora mai il risultato.
 - **[R]** Chi non parte (sezione 4.1) non ha una rarità e non riceve eventi.
@@ -248,11 +252,13 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 - **[R]** Le auto si comprano con le monete. La prima è gratuita.
 - Ogni auto ha un potenziale maggiore della precedente. Il salto deve notarsi subito.
-- Le prime si comprano dopo poche corse; poi l'attesa cresce gradualmente.
+- **[R]** La seconda si compra dopo circa 7–8 vittorie 1v1; poi l'attesa cresce. Le ultime devono essere molto difficili da sbloccare: le Leggendarie chiedono da circa 150 a oltre 400 vittorie ciascuna **[P]**.
 - Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova.
 - Un'auto migliore porta più lontano anche con gli eventi rari, tranne FINE DEL MONDO.
 - Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
+- **[R]** Le auto si scelgono nel **garage della lobby**: ci si avvicina e si clicca. **[P]** Nello stesso posto quelle da comprare sono sagome scure con il prezzo: si comprano tenendo premuto, così non si spende per sbaglio. Comprare un'auto la sceglie anche.
 - Il conducente è l'avatar del giocatore, visibile nell'auto.
+- **[R] Potenziamenti:** velocità base, partenza e cambio marcia si potenziano fino a 4 volte ciascuno, con le stesse monete delle auto. Un'auto potenziata al massimo è leggermente più potente di quella dopo appena comprata. **[P]** Valgono solo per quell'auto; si comprano nel garage dall'auto in uso; ogni livello costa più del precedente e potenziare tutto costa circa il 60% dell'auto dopo.
 
 **Idee, dalla più debole alla più forte (elenco aperto):**
 
@@ -274,7 +280,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 ## 9. Monete e progressione
 
 - Le monete dipendono dalla distanza raggiunta, con un moltiplicatore per modalità e risultato.
-- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora un quarto di una vittoria 1v1 **[P]**.
+- **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora circa un settimo di una vittoria 1v1 **[P]**.
 - **[R]** Chi perde l'1v1 non riceve monete.
 - **[R]** Nel Multiplayer si ricevono monete solo da un certo posto in su: per ora la prima metà della classifica, di più verso il primo posto **[P]**.
 
@@ -314,20 +320,20 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 
 ## 10. Lobby
 
-**[R]** È il punto iniziale, dove si sceglie la modalità e si comprano auto.
+**[R]** È il punto iniziale, dove si sceglie la modalità e si comprano auto e potenziamenti.
 
 **Aspetto:** raduno notturno di tuner in un piazzale coperto, all'inizio della strada. La Città al Neon si vede davanti a tutti.
 
 | Area | Funzione |
 |---|---|
 | **3 archi colorati** | SOLO (blu), 1v1 (rosso), MULTIPLAYER (oro): ci si entra per giocare |
-| **Concessionaria** | Auto su pedane girevoli: anteprima, statistiche, compra, seleziona |
+| **Garage [R]** | Tutte le auto su pedane: le proprie a colori, da scegliere avvicinandosi e cliccando; quelle da comprare in ombra, con prezzo, statistiche, metri ed eventi. Dall'auto in uso si apre il pannello dei potenziamenti |
 | **Podio** | Statue dei giocatori con il record normale migliore |
-| **Box [N]** | Le auto del giocatore in mostra, l'Album e le monete da ritirare |
+| **Box [N]** | L'Album e le monete da ritirare |
 | **Maxischermo** | Gara in corso vista dall'alto, con i segnalini dei giocatori |
 | **Modellino della mappa** | Tutte le zone; quelle non raggiunte sono in ombra con "?", la fine è un punto luminoso misterioso |
 
-Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, GARAGE, ALBUM **[N]**, MAPPA, IMPOSTAZIONI), per chi non vuole camminare.
+Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). **[R]** Niente pulsante GIOCA: per correre si attraversa un arco.
 
 **Primo accesso:** il giocatore va direttamente a una corsa Solo guidata, con "CLICCA ORA!" al momento giusto e contagiri più lento. Dopo la corsa arriva in lobby. La corsa guidata dà un piccolo premio fisso, non ha eventi rari e non vale come record.
 
@@ -335,7 +341,7 @@ Le stesse funzioni sono anche in pulsanti sullo schermo (GIOCA, GARAGE, ALBUM **
 
 - Il primo click arriva entro pochi secondi dall'ingresso: niente menu né testi lunghi prima.
 - La corsa guidata termina con un souvenir fisso e il primo spazio dell'Album riempito.
-- La seconda auto si compra già nella prima sessione, dopo pochissime corse.
+- La seconda auto si compra dopo circa 7–8 vittorie 1v1 **[R]**: un obiettivo vicino, ma da guadagnare.
 - Missioni, Box e amici compaiono uno alla volta nelle corse successive, non tutti insieme.
 
 ### 10.1 Eventi del server [N]
@@ -382,6 +388,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | Cambio zona | Attraversamento del portale, nome della zona a tutto schermo per un attimo |
 | Fortuna, eventi comuni | Numero che gira, raffica di vento o fiammata, scia più grande |
 | Mega Nitro | Bombole che spuntano dal cofano, fiamme blu, asfalto che si illumina |
+| Eventi propri delle Leggendarie **[P]** | Onda Abissale: un'onda gigante porta avanti Deep Drift. Errore di Sistema: Glitch si scompone in pixel e si ricompone più avanti. Supernova: il motore a stella di Nova Prime esplode |
 | Razzo Impazzito | Un razzo si aggancia all'auto, che sbanda in aria e rimbalza tra le zone |
 | Portale Cosmico | Un portale inghiotte l'auto e la risputa molto più avanti |
 | **FINE DEL MONDO** | Scena unica descritta nella sezione 5.4 |
@@ -410,7 +417,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - sul lato sinistro: barra verticale della mappa con zone, giocatori e record; ogni zona occupa lo stesso spazio, non in scala **[P]**;
 - al centro: la nuova rarità dopo ogni click, per un istante; poi resta in alto a destra, sotto il tempo.
 
-**Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
+**Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **VAI ALLA LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
 
 **Mobile:** niente pulsanti piccoli in gara; elementi dentro l'area sicura dello schermo.
 
@@ -427,7 +434,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 4. **Più gare insieme sulla stessa strada:** ogni client mostra solo le auto della propria gara. Non servono copie della mappa né altri place.
 5. **Stesso calcolo ovunque:** `RaceMath` è condiviso tra server e client e usa un passo di tempo fisso, così la distanza mostrata coincide con quella ufficiale.
 6. **Eventi rari:** il server decide il punto di arrivo e lo comunica; il client costruisce un'accelerazione fluida che finisce esattamente lì.
-7. **Durante la corsa** il personaggio vero resta fermo in un'area nascosta; nell'auto c'è una sua copia visiva.
+7. **Durante la corsa** il personaggio vero resta fermo in un'area nascosta (`Lobby/HiddenArea`) e a fine corsa, con VAI ALLA LOBBY, torna nel piazzale; nell'auto c'è una sua copia visiva.
 
 ### 13.2 Mappa e prestazioni
 - La strada è molto lunga: centrarla sull'origine del mondo per limitare gli errori di precisione. La lunghezza massima va scelta con una prova tecnica.
@@ -446,6 +453,7 @@ ReplicatedStorage
 │   ├── RacePrediction    (la propria corsa sul client in attesa del server)
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
+│   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
@@ -483,12 +491,15 @@ StarterPlayer/StarterPlayerScripts
 └── Controllers
     ├── InputController
     ├── RaceController
+    ├── LobbyController   (passaggio lobby-gara)
+    ├── GarageController  (auto sulle pedane)
+    ├── UpgradeController (pannello dei potenziamenti)
     ├── CarRenderer
     ├── MapStreamer
     ├── CameraController
     ├── VFXController
     ├── SoundController
-    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-6 forzano un evento)
+    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-9 forzano un evento)
     └── UIController
 Workspace
 └── Lobby
@@ -505,7 +516,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | Nome | Direzione | Contenuto |
 |---|---|---|
 | `JoinQueue` / `LeaveQueue` | Client → Server | modalità |
-| `RaceSetup` | Server → Client | id gara, giocatori, auto, corsie, record |
+| `RaceSetup` | Server → Client | id gara, giocatori, auto e potenziamenti, corsie, record |
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
@@ -513,6 +524,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `LuckReveal` | Server → Client della gara | id gara, giocatore, evento, rarità definitiva, punto di arrivo |
 | `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
+| `BuyUpgrade` | Client → Server (RemoteFunction) | id auto, id statistica → esito |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
 | `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
@@ -531,7 +543,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 - Il client invia solo **quando** ha premuto, lasciato o cliccato, mai distanza, monete, fortuna o rarità.
 - Il server controlla: gara esistente, giocatore iscritto, click in ordine e non troppo ravvicinati, istante non nel futuro e arrivato con un ritardo accettabile.
 - Se un click non è valido o non arriva, il server applica il cambio automatico.
-- Prezzi e possesso delle auto si verificano solo sul server.
+- Prezzi e possesso di auto e potenziamenti si verificano solo sul server.
 - **[N]** Anche souvenir, missioni, regali e monete del Box sono calcolati solo dal server, con l'orario del server.
 - Un programma che clicca da solo non si può escludere del tutto: segnalare chi clicca al momento esatto con errori quasi identici per molte corse di fila.
 
@@ -543,6 +555,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 	coins = 0,
 	ownedCars = { "Rusty" },
 	selectedCar = "Rusty",
+	upgrades = {},           -- id auto -> livelli di BaseSpeed, StartSpeed, ShiftSpeed
 	bestDistance = 0,        -- record normale
 	bestLuckyDistance = 0,   -- record con eventi rari
 	worldEndCount = 0,       -- volte in cui è uscito FINE DEL MONDO
@@ -613,7 +626,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 - [ ] **[N]** Ogni corsa valida lascia un souvenir della zona di arrivo.
 - [ ] **[N]** Correre rende molto più del Box, a parità di tempo.
 - [ ] **[N]** Nessuna novità cambia distanza, rarità o probabilità degli eventi.
-- [ ] **[N]** Un nuovo giocatore clicca entro pochi secondi e compra la seconda auto nella prima sessione.
+- [ ] **[N]** Un nuovo giocatore clicca entro pochi secondi e compra la seconda auto dopo circa 7–8 vittorie 1v1.
 
 ## 16. Decisioni aperte per l'autore
 
