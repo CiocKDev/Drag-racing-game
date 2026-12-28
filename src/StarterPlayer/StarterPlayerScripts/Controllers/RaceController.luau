@@ -1,6 +1,7 @@
 --!strict
--- Conduce la corsa sul client: semaforo, partenza, corsa e arresto.
+-- Conduce la corsa sul client: semaforo, partenza, cambi marcia e arresto.
 
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,8 +19,10 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
 
 local LIGHTS_SECONDS = RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
--- Per quanto restano sullo schermo il semaforo e la rarità dopo la partenza.
-local START_DISPLAY_SECONDS = 2
+-- Per quanto resta sullo schermo il semaforo dopo la partenza.
+local LIGHTS_DISPLAY_SECONDS = 1.5
+-- Per quanto la nuova rarità resta al centro dello schermo.
+local RARITY_DISPLAY_SECONDS = 1
 
 -- Provvisorio: dal punto 1.3 la fortuna viene estratta dal server.
 local random = Random.new()
@@ -46,11 +49,34 @@ local function runRace(carData: Types.CarData)
 	local run: Types.Run? = nil
 	local hasStarted = false
 	local isStartDisplayed = true
+	local shownGear = 0
+	-- Quando togliere la rarità dal centro; nil se non c'è.
+	local hideRarityAt: number? = nil
 	local isFinished = false
 	local frameConnection: RBXScriptConnection
 
+	local function onShiftPressed(inputAt: number)
+		if run then
+			RaceMath.shift(run, inputAt - greenAt, random:NextNumber())
+		end
+	end
+
+	-- Mostra marcia e rarità quando cambiano, sia per un click sia per un cambio automatico.
+	local function updateGear(currentRun: Types.Run, now: number, elapsedSeconds: number)
+		if currentRun.gear ~= shownGear then
+			shownGear = currentRun.gear
+			UIController.setGear(shownGear, RaceMath.getGreenZone(currentRun))
+			UIController.showRarity(currentRun.rarity)
+			hideRarityAt = now + RARITY_DISPLAY_SECONDS
+		elseif hideRarityAt and now >= hideRarityAt then
+			hideRarityAt = nil
+			UIController.showMessage("")
+		end
+		UIController.setRevs(RaceMath.getRevs(currentRun, elapsedSeconds))
+	end
+
 	local function startRun(startResult: Types.StartResult)
-		InputController.setHandlers(nil, nil)
+		InputController.setHandlers(if startResult.hasStarted then onShiftPressed else nil, nil)
 		pressedAt = nil
 		run = RaceMath.newRun(carData, startResult)
 		hasStarted = startResult.hasStarted
@@ -109,10 +135,9 @@ local function runRace(carData: Types.CarData)
 				RaceMath.getLitYellowCount(-elapsedSeconds),
 				elapsedSeconds >= 0
 			)
-			if hasStarted and elapsedSeconds >= START_DISPLAY_SECONDS then
+			if hasStarted and elapsedSeconds >= LIGHTS_DISPLAY_SECONDS then
 				isStartDisplayed = false
 				UIController.setStartVisible(false)
-				UIController.showMessage("")
 			end
 		end
 
@@ -120,6 +145,9 @@ local function runRace(carData: Types.CarData)
 			RaceMath.advance(run, elapsedSeconds)
 			CarRenderer.setDistance(car, RaceMath.getVisualDistance(run, elapsedSeconds))
 			UIController.setDistance(run.distance)
+			if hasStarted and not isFinished then
+				updateGear(run, now, elapsedSeconds)
+			end
 		end
 		UIController.setTimeLeft(
 			math.clamp(RaceConfig.DURATION_SECONDS - elapsedSeconds, 0, RaceConfig.DURATION_SECONDS)
@@ -128,6 +156,7 @@ local function runRace(carData: Types.CarData)
 
 		if not isFinished and now >= finishAt then
 			isFinished = true
+			InputController.setHandlers(nil, nil)
 			if hasStarted then
 				UIController.showMessage(Texts.RACE_FINISHED)
 			else
@@ -160,6 +189,9 @@ function RaceController.start()
 	end
 	-- L'elenco dei giocatori coprirebbe il tempo rimasto.
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
+
+	-- Su telefono levetta e pulsante di salto ruberebbero i tocchi della corsa.
+	GuiService.TouchControlsEnabled = false
 
 	MapStreamer.createRoad()
 	runRace(CarConfig.CARS[CarConfig.DEFAULT_CAR_ID])
