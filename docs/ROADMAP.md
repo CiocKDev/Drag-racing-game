@@ -43,7 +43,7 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 - **GDD:** 12 (fine corsa), 13.1, 13.4, 13.5, 13.6 · **File:** `Services/RaceService`, `RaceController`, `UIController`
 - **Dopo:** 1.2
 
-### [ ] 1.4 La strada lunghissima
+### [x] 1.4 La strada lunghissima
 - **Vedrai:** la strada non finisce più: attraversi zone di colori diversi, con il nome della zona e cartelli dei metri.
 - **Da fare:** `ZoneConfig` con tutte le zone del GDD, lunghezze crescenti e un colore ciascuna; `MapStreamer` che riutilizza moduli grigi davanti e poco dietro l'auto; corsie con spartitraffico basso; cartelli della distanza. Prova tecnica della lunghezza massima senza tremolii.
 - **Finito quando:** un comando di prova porta l'auto fino in fondo senza buchi né scatti; il numero di moduli in memoria resta costante; la lunghezza massima misurata è scritta in LEARNINGS.

@@ -118,7 +118,7 @@ local function onJoinQueue(player: Player, mode: unknown)
 	}
 	races[player] = race
 	local setups: { Types.RacerSetup } = {
-		{ userId = player.UserId, carId = race.car.id, lane = 1 },
+		{ userId = player.UserId, carId = race.car.id, lane = RaceMath.getCenterLane() },
 	}
 	Remotes.RaceSetup:FireClient(player, race.id, setups)
 	task.delay(RaceConfig.READY_TIMEOUT_SECONDS, startLights, race)

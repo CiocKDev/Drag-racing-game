@@ -53,8 +53,9 @@ local function freezeCharacter(character: Model)
 	end
 end
 
-local function createRace(raceId: number, carData: Types.CarData): ActiveRace
-	local car = CarRenderer.create(carData)
+local function createRace(raceId: number, carData: Types.CarData, lane: number): ActiveRace
+	local car = CarRenderer.create(carData, lane)
+	MapStreamer.update(0)
 	-- nil finché il server non comunica l'istante del verde.
 	local greenAt: number? = nil
 	local pressedAt: number? = nil
@@ -167,7 +168,9 @@ local function createRace(raceId: number, carData: Types.CarData): ActiveRace
 		local run = currentPrediction.run
 		RaceMath.advance(run, elapsedSeconds)
 		correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
-		CarRenderer.setDistance(car, RaceMath.getVisualDistance(run, elapsedSeconds) + correction)
+		local visualDistance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
+		CarRenderer.setDistance(car, visualDistance)
+		MapStreamer.update(visualDistance)
 		UIController.setDistance(math.max(run.distance + correction, 0))
 		if not run.hasStarted or isTimeUp then
 			return
@@ -273,14 +276,21 @@ local function createRace(raceId: number, carData: Types.CarData): ActiveRace
 	}
 end
 
-local function onRaceSetup(raceId: number, setups: { Types.RacerSetup })
-	if activeRace then
-		activeRace.destroy()
-		activeRace = nil
+-- Toglie la corsa dallo schermo. Restituisce false se non ce n'era una.
+function RaceController.stopRace(): boolean
+	if not activeRace then
+		return false
 	end
+	activeRace.destroy()
+	activeRace = nil
+	return true
+end
+
+local function onRaceSetup(raceId: number, setups: { Types.RacerSetup })
+	RaceController.stopRace()
 	for _, setup in setups do
 		if setup.userId == Players.LocalPlayer.UserId then
-			activeRace = createRace(raceId, CarConfig.CARS[setup.carId])
+			activeRace = createRace(raceId, CarConfig.CARS[setup.carId], setup.lane)
 			Remotes.RaceReady:FireServer(raceId)
 		end
 	end
@@ -336,7 +346,6 @@ function RaceController.start()
 	-- Su telefono levetta e pulsante di salto ruberebbero i tocchi della corsa.
 	GuiService.TouchControlsEnabled = false
 
-	MapStreamer.createRoad()
 	Remotes.RaceSetup.OnClientEvent:Connect(onRaceSetup)
 	Remotes.RaceStart.OnClientEvent:Connect(onRaceStart)
 	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)

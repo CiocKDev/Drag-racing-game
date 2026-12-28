@@ -1,23 +1,48 @@
 --!strict
--- Strada grigia di prova, creata una volta sola. I moduli riutilizzati arrivano col punto 1.4.
+-- La strada: pochi moduli grigi creati una volta sola, che da dietro l'auto tornano davanti e
+-- prendono il colore della zona in cui finiscono.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
+local Texts = require(ReplicatedStorage.Shared.Texts)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
-local SEGMENT_METERS = 100
-local DASH_SPACING_METERS = 10
-local POST_SPACING_METERS = 50
--- Strada in più prima del via e dopo la fine, per non vederne il bordo.
-local MARGIN_METERS = 200
+local MODULES_BEHIND = 1
+-- A questa distanza un modulo che compare è alto pochi pixel: non si nota.
+local MODULES_AHEAD = 13
+local MODULE_COUNT = MODULES_BEHIND + 1 + MODULES_AHEAD
 
-local ROAD_WIDTH_STUDS = 30
+local MODULE_STUDS = ZoneConfig.MODULE_LENGTH * RaceMath.STUDS_PER_METER
+local ROAD_WIDTH_STUDS = RaceConfig.LANE_COUNT * RaceConfig.LANE_WIDTH_STUDS
 local GROUND_WIDTH_STUDS = 1000
+-- Blocchi chiari sugli spartitraffico e paletti: fanno percepire la velocità.
+local BLOCKS_PER_MODULE = 5
+local POSTS_PER_MODULE = 2
+
+local ROAD_COLOR = Color3.fromRGB(80, 80, 85)
+local LIGHT_COLOR = Color3.fromRGB(235, 235, 235)
+local SIGN_COLOR = Color3.fromRGB(35, 35, 40)
+-- Quanto gli spartitraffico sono più chiari del terreno, da 0 a 1.
+local DIVIDER_LIGHTNESS = 0.35
+
+type RoadModule = {
+	-- Posto sulla strada: il modulo 0 inizia al via. nil finché non è stato posato.
+	index: number?,
+	model: Model,
+	ground: Part,
+	coloredParts: { Part },
+	signParts: { Part },
+	signGui: SurfaceGui,
+	signLabel: TextLabel,
+}
+
+local roadModules: { RoadModule } = {}
 
 local MapStreamer = {}
 
-local function createPart(parent: Instance, size: Vector3, position: Vector3, color: Color3)
+local function createPart(parent: Instance, size: Vector3, position: Vector3, color: Color3): Part
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
@@ -28,65 +53,143 @@ local function createPart(parent: Instance, size: Vector3, position: Vector3, co
 	part.Position = position
 	part.Color = color
 	part.Parent = parent
+	return part
 end
 
--- Crea la strada e la restituisce: per toglierla basta distruggerla.
-function MapStreamer.createRoad(): Model
+-- Cartello con i metri, sul bordo destro all'inizio del modulo, rivolto verso chi arriva.
+local function createSign(model: Model): ({ Part }, SurfaceGui, TextLabel)
+	local x = ROAD_WIDTH_STUDS / 2 + 16
+	local pole = createPart(model, Vector3.new(1.5, 10, 1), Vector3.new(x, 5, -1), SIGN_COLOR)
+	local board = createPart(model, Vector3.new(26, 10, 1), Vector3.new(x, 15, -1), SIGN_COLOR)
+
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.Parent = board
+
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = LIGHT_COLOR
+	label.Parent = gui
+	return { pole, board }, gui, label
+end
+
+-- Il modulo nasce sull'origine: inizia a Z = 0 e si estende verso -Z, come descritto in AGENTS.md.
+local function createModule(parent: Instance): RoadModule
+	local model = Instance.new("Model")
+	model.Name = "GrayModule"
+	model:SetAttribute("LengthStuds", MODULE_STUDS)
+
+	createPart(
+		model,
+		Vector3.new(ROAD_WIDTH_STUDS, 1, MODULE_STUDS),
+		Vector3.new(0, -0.5, -MODULE_STUDS / 2),
+		ROAD_COLOR
+	)
+	local ground = createPart(
+		model,
+		Vector3.new(GROUND_WIDTH_STUDS, 1, MODULE_STUDS),
+		Vector3.new(0, -1, -MODULE_STUDS / 2),
+		LIGHT_COLOR
+	)
+
+	local coloredParts: { Part } = {}
+	-- Dal bordo sinistro al destro: tra una corsia e l'altra c'è uno spartitraffico.
+	for divider = 0, RaceConfig.LANE_COUNT do
+		local x = divider * RaceConfig.LANE_WIDTH_STUDS - ROAD_WIDTH_STUDS / 2
+		table.insert(
+			coloredParts,
+			createPart(
+				model,
+				Vector3.new(1, 0.8, MODULE_STUDS),
+				Vector3.new(x, 0.4, -MODULE_STUDS / 2),
+				LIGHT_COLOR
+			)
+		)
+		for block = 1, BLOCKS_PER_MODULE do
+			local z = -(block - 0.5) * MODULE_STUDS / BLOCKS_PER_MODULE
+			createPart(model, Vector3.new(1.4, 1.2, 10), Vector3.new(x, 0.6, z), LIGHT_COLOR)
+		end
+	end
+	for post = 1, POSTS_PER_MODULE do
+		local z = -(post - 0.5) * MODULE_STUDS / POSTS_PER_MODULE
+		for _, side in { -1, 1 } do
+			local position = Vector3.new(side * (ROAD_WIDTH_STUDS / 2 + 4), 6, z)
+			table.insert(
+				coloredParts,
+				createPart(model, Vector3.new(1, 12, 1), position, LIGHT_COLOR)
+			)
+		end
+	end
+
+	local signParts, signGui, signLabel = createSign(model)
+	model.WorldPivot = CFrame.identity
+	model.Parent = parent
+	return {
+		index = nil,
+		model = model,
+		ground = ground,
+		coloredParts = coloredParts,
+		signParts = signParts,
+		signGui = signGui,
+		signLabel = signLabel,
+	}
+end
+
+local function placeModule(roadModule: RoadModule, index: number)
+	roadModule.index = index
+	local startMeter = index * ZoneConfig.MODULE_LENGTH
+	roadModule.model:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(startMeter)))
+
+	local color = Color3.fromHex(ZoneConfig.getZoneAt(startMeter).colorHex)
+	roadModule.ground.Color = color
+	local dividerColor = color:Lerp(LIGHT_COLOR, DIVIDER_LIGHTNESS)
+	for _, part in roadModule.coloredParts do
+		part.Color = dividerColor
+	end
+
+	-- Niente cartelli prima del via e oltre la fine della strada.
+	local hasSign = startMeter > 0 and startMeter <= ZoneConfig.ROAD_LENGTH
+	for _, part in roadModule.signParts do
+		part.Transparency = if hasSign then 0 else 1
+	end
+	roadModule.signGui.Enabled = hasSign
+	roadModule.signLabel.Text = Texts.formatDistance(startMeter)
+end
+
+-- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
+-- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro.
+function MapStreamer.update(distance: number)
+	local firstIndex = math.floor(distance / ZoneConfig.MODULE_LENGTH) - MODULES_BEHIND
+	for index = firstIndex, firstIndex + MODULE_COUNT - 1 do
+		local roadModule = roadModules[index % MODULE_COUNT + 1]
+		if roadModule.index ~= index then
+			placeModule(roadModule, index)
+		end
+	end
+end
+
+function MapStreamer.init()
 	local road = Instance.new("Model")
 	road.Name = "Road"
-
-	local firstMeter = -MARGIN_METERS
-	local lastMeter = RaceConfig.ROAD_LENGTH + MARGIN_METERS
-
-	local segmentStuds = SEGMENT_METERS * RaceMath.STUDS_PER_METER
-	for meter = firstMeter, lastMeter - SEGMENT_METERS, SEGMENT_METERS do
-		local centerZ = RaceMath.getRoadZ(meter + SEGMENT_METERS / 2)
-		createPart(
-			road,
-			Vector3.new(ROAD_WIDTH_STUDS, 1, segmentStuds),
-			Vector3.new(0, -0.5, centerZ),
-			Color3.fromRGB(80, 80, 85)
-		)
-		createPart(
-			road,
-			Vector3.new(GROUND_WIDTH_STUDS, 1, segmentStuds),
-			Vector3.new(0, -1, centerZ),
-			Color3.fromRGB(125, 125, 130)
-		)
+	for _ = 1, MODULE_COUNT do
+		table.insert(roadModules, createModule(road))
 	end
 
-	-- Strisce e paletti servono a percepire la velocità su una strada tutta grigia.
-	for meter = firstMeter, lastMeter, DASH_SPACING_METERS do
-		for _, side in { -1, 1 } do
-			createPart(
-				road,
-				Vector3.new(0.6, 0.1, 10),
-				Vector3.new(side * 6, 0.05, RaceMath.getRoadZ(meter)),
-				Color3.fromRGB(220, 220, 220)
-			)
-		end
-	end
-	for meter = firstMeter, lastMeter, POST_SPACING_METERS do
-		for _, side in { -1, 1 } do
-			createPart(
-				road,
-				Vector3.new(1, 12, 1),
-				Vector3.new(side * (ROAD_WIDTH_STUDS / 2 + 3), 6, RaceMath.getRoadZ(meter)),
-				Color3.fromRGB(170, 170, 175)
-			)
-		end
-	end
-
-	-- Linea di partenza.
-	createPart(
+	local startLine = createPart(
 		road,
 		Vector3.new(ROAD_WIDTH_STUDS, 0.1, 2),
 		Vector3.new(0, 0.06, RaceMath.getRoadZ(0) - 7),
 		Color3.fromRGB(255, 255, 255)
 	)
+	startLine.Name = "StartLine"
 
+	MapStreamer.update(0)
 	road.Parent = workspace
-	return road
 end
 
 return MapStreamer

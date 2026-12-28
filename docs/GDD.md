@@ -474,6 +474,7 @@ StarterPlayer/StarterPlayerScripts
     ├── CameraController
     ├── VFXController
     ├── SoundController
+    ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada)
     └── UIController
 Workspace
 └── Lobby

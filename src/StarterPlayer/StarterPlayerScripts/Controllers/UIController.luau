@@ -10,6 +10,7 @@ local UserInputService = game:GetService("UserInputService")
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local LIGHT_OFF_COLOR = Color3.fromRGB(55, 55, 55)
 local YELLOW_COLOR = Color3.fromRGB(255, 200, 0)
@@ -29,6 +30,7 @@ local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 -- Contiene tutto ciò che si vede durante la corsa.
 local raceView: Frame
 local distanceLabel: TextLabel
+local zoneLabel: TextLabel
 local timeLabel: TextLabel
 local rarityLabel: TextLabel
 local messageLabel: TextLabel
@@ -100,7 +102,7 @@ local function createTrafficLight(parent: Instance)
 	trafficLight = Instance.new("Frame")
 	trafficLight.Name = "TrafficLight"
 	trafficLight.AnchorPoint = Vector2.new(0.5, 0)
-	trafficLight.Position = UDim2.fromScale(0.5, 0.2)
+	trafficLight.Position = UDim2.fromScale(0.5, 0.235)
 	trafficLight.Size = UDim2.fromScale(0.12 * lightCount, 0.12)
 	trafficLight.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	trafficLight.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
@@ -263,8 +265,10 @@ function UIController.setTrafficLight(litYellowCount: number, isGreen: boolean)
 	greenLight.BackgroundColor3 = if isGreen then GREEN_COLOR else LIGHT_OFF_COLOR
 end
 
+-- Metri percorsi e nome della zona in cui ci si trova.
 function UIController.setDistance(distance: number)
 	distanceLabel.Text = Texts.formatDistance(distance)
+	zoneLabel.Text = Texts.ZONE_NAMES[ZoneConfig.getZoneAt(distance).id]
 end
 
 function UIController.setTimeLeft(secondsLeft: number)
@@ -356,12 +360,14 @@ function UIController.init()
 	raceView = createView(screen, "RaceView")
 	distanceLabel =
 		createLabel(raceView, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
+	zoneLabel =
+		createLabel(raceView, "Zone", UDim2.fromScale(0.5, 0.175), UDim2.fromScale(0.5, 0.05))
 	timeLabel =
 		createLabel(raceView, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
 	rarityLabel =
 		createLabel(raceView, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
 	messageLabel =
-		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.35), UDim2.fromScale(0.8, 0.12))
+		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.365), UDim2.fromScale(0.8, 0.12))
 	createTrafficLight(raceView)
 	createChargeBar(raceView)
 	createRevGauge(raceView)

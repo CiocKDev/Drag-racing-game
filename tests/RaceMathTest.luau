@@ -4,6 +4,7 @@ local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
 local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
+local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
 local IDEAL_HOLD = RaceConfig.IDEAL_HOLD_SECONDS
@@ -345,7 +346,7 @@ return {
 			previousDistance = distance
 		end
 		assert(previousDistance == RaceMath.getVisualDistance(run, stopSeconds))
-		assert(previousDistance < RaceConfig.ROAD_LENGTH, "la strada è troppo corta")
+		assert(previousDistance < ZoneConfig.ROAD_LENGTH, "la strada è troppo corta")
 		-- Caso peggiore: tutta la fortuna all'ultimo cambio, con poco tempo per accelerare.
 		local count = 0
 		run = runWithShifts(car, startWithRarity(2), 0.39, function()
@@ -354,7 +355,7 @@ return {
 		end)
 		assert(run.rarity == RaceConfig.MAX_CLICK_RARITY)
 		local lastDistance = RaceMath.getVisualDistance(run, stopSeconds)
-		assert(lastDistance < RaceConfig.ROAD_LENGTH, `la strada è troppo corta: {lastDistance}`)
+		assert(lastDistance < ZoneConfig.ROAD_LENGTH, `la strada è troppo corta: {lastDistance}`)
 	end,
 
 	["le luci gialle si accendono a ritmo costante"] = function()
@@ -368,7 +369,7 @@ return {
 	end,
 
 	["la strada è centrata e si corre verso -Z"] = function()
-		assert(RaceMath.getRoadZ(0) == -RaceMath.getRoadZ(RaceConfig.ROAD_LENGTH))
+		assert(RaceMath.getRoadZ(0) == -RaceMath.getRoadZ(ZoneConfig.ROAD_LENGTH))
 		assert(RaceMath.getRoadZ(0) > RaceMath.getRoadZ(1))
 	end,
 }

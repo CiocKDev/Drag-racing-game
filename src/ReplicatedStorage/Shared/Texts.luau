@@ -1,12 +1,29 @@
 --!strict
 -- Tutti i testi mostrati ai giocatori.
 
+-- La chiave è l'id in ZoneConfig.
+local ZONE_NAMES: { [string]: string } = {
+	NeonCity = "CITTÀ AL NEON",
+	TropicalBeach = "SPIAGGIA TROPICALE",
+	DesertCanyon = "CANYON DEL DESERTO",
+	IceZone = "ZONA DEL GHIACCIO",
+	LavaZone = "ZONA DELLA LAVA",
+	CandyWorld = "MONDO DELLE CARAMELLE",
+	DinosaurJungle = "GIUNGLA DEI DINOSAURI",
+	UnderwaterAbyss = "ABISSO SOTTOMARINO",
+	CyberCity = "CYBER CITTÀ",
+	OuterSpace = "SPAZIO",
+	RainbowVoid = "VUOTO ARCOBALENO",
+}
+
 local Texts = {
 	BURNED_START = "MOTORE BRUCIATO!",
 	MISSED_START = "NON SEI PARTITO!",
 	RACE_READY = "Premi al momento giusto e tieni premuto fino al verde!",
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	REPLAY = "RIGIOCA",
+	TEST_DRIVE_FINISHED = "PROVA FINITA",
+	ZONE_NAMES = ZONE_NAMES,
 }
 
 function Texts.formatDistance(distance: number): string

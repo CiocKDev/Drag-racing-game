@@ -68,7 +68,10 @@ local RaceConfig = {
 	ACCELERATION_SECONDS = 2.5, -- provvisorio
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
 	BRAKE_SECONDS = 2, -- provvisorio
-	ROAD_LENGTH = 1600, -- provvisorio, fino a ZoneConfig (punto 1.4)
+
+	-- Corsie affiancate. Dispari, così in Solo si corre in quella centrale.
+	LANE_COUNT = 5, -- provvisorio
+	LANE_WIDTH_STUDS = 14, -- provvisorio
 
 	-- Quanto può metterci un click ad arrivare al server: oltre, non vale.
 	MAX_CLICK_DELAY_SECONDS = 1, -- provvisorio

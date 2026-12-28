@@ -3,6 +3,7 @@
 
 local RaceConfig = require("./RaceConfig")
 local Types = require("./Types")
+local ZoneConfig = require("./ZoneConfig")
 
 local STEP_SECONDS = 1 / 60
 local TOTAL_STEPS = math.round(RaceConfig.DURATION_SECONDS / STEP_SECONDS)
@@ -245,7 +246,16 @@ end
 
 -- Posizione sull'asse Z: la strada è centrata sull'origine e si corre verso -Z.
 function RaceMath.getRoadZ(distance: number): number
-	return (RaceConfig.ROAD_LENGTH / 2 - distance) * RaceMath.STUDS_PER_METER
+	return (ZoneConfig.ROAD_LENGTH / 2 - distance) * RaceMath.STUDS_PER_METER
+end
+
+-- Posizione sull'asse X del centro di una corsia. La corsia 1 è la prima a sinistra.
+function RaceMath.getLaneX(lane: number): number
+	return (lane - (RaceConfig.LANE_COUNT + 1) / 2) * RaceConfig.LANE_WIDTH_STUDS
+end
+
+function RaceMath.getCenterLane(): number
+	return math.ceil(RaceConfig.LANE_COUNT / 2)
 end
 
 return RaceMath
