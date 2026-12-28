@@ -1,6 +1,6 @@
 --!strict
 -- La strada: pochi moduli grigi creati una volta sola, che da dietro l'auto tornano davanti e
--- prendono il colore della zona in cui finiscono.
+-- prendono il colore della zona in cui finiscono. Sopra la strada, il cartello del record.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -27,6 +27,13 @@ local SIGN_COLOR = Color3.fromRGB(35, 35, 40)
 -- Quanto gli spartitraffico sono più chiari del terreno, da 0 a 1.
 local DIVIDER_LIGHTNESS = 0.35
 
+local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
+-- Appena sopra la telecamera, che ci passa sotto: più in alto lo coprirebbe il nome della zona.
+local RECORD_BOARD_BOTTOM = 14
+local RECORD_BOARD_HEIGHT = 12
+-- Oltre i moduli visibili: il cartello si deve leggere appena compare.
+local RECORD_VISIBLE_STUDS = 5000
+
 type RoadModule = {
 	-- Posto sulla strada: il modulo 0 inizia al via. nil finché non è stato posato.
 	index: number?,
@@ -39,6 +46,9 @@ type RoadModule = {
 }
 
 local roadModules: { RoadModule } = {}
+
+local recordSign: Model
+local recordLabel: TextLabel
 
 local MapStreamer = {}
 
@@ -140,6 +150,57 @@ local function createModule(parent: Instance): RoadModule
 	}
 end
 
+-- Arco luminoso su tutta la strada. Nasce sull'origine, come i moduli.
+local function createRecordSign()
+	recordSign = Instance.new("Model")
+	recordSign.Name = "RecordSign"
+	local width = ROAD_WIDTH_STUDS + 4
+	local top = RECORD_BOARD_BOTTOM + RECORD_BOARD_HEIGHT
+	local neonParts = {
+		createPart(recordSign, Vector3.new(width, 0.1, 3), Vector3.new(0, 0.07, 0), RECORD_COLOR),
+		createPart(recordSign, Vector3.new(width, 1, 2), Vector3.new(0, top, 0), RECORD_COLOR),
+		createPart(
+			recordSign,
+			Vector3.new(width, 1, 2),
+			Vector3.new(0, RECORD_BOARD_BOTTOM, 0),
+			RECORD_COLOR
+		),
+	}
+	for _, side in { -1, 1 } do
+		local position = Vector3.new(side * width / 2, top / 2, 0)
+		table.insert(
+			neonParts,
+			createPart(recordSign, Vector3.new(2, top + 1, 2), position, RECORD_COLOR)
+		)
+	end
+	for _, part in neonParts do
+		part.Material = Enum.Material.Neon
+	end
+
+	local board = createPart(
+		recordSign,
+		Vector3.new(width, RECORD_BOARD_HEIGHT, 1),
+		Vector3.new(0, RECORD_BOARD_BOTTOM + RECORD_BOARD_HEIGHT / 2, 0),
+		SIGN_COLOR
+	)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 10
+	gui.LightInfluence = 0
+	gui.MaxDistance = RECORD_VISIBLE_STUDS
+	gui.Parent = board
+
+	recordLabel = Instance.new("TextLabel")
+	recordLabel.Size = UDim2.fromScale(1, 1)
+	recordLabel.BackgroundTransparency = 1
+	recordLabel.Font = Enum.Font.FredokaOne
+	recordLabel.TextScaled = true
+	recordLabel.TextColor3 = RECORD_COLOR
+	recordLabel.Parent = gui
+	recordSign.WorldPivot = CFrame.identity
+end
+
 local function placeModule(roadModule: RoadModule, index: number)
 	roadModule.index = index
 	local startMeter = index * ZoneConfig.MODULE_LENGTH
@@ -173,7 +234,15 @@ function MapStreamer.update(distance: number)
 	end
 end
 
+-- Mette il cartello al record, in metri. Con 0 non c'è ancora un record e non c'è il cartello.
+function MapStreamer.setRecord(distance: number)
+	recordSign.Parent = if distance > 0 then workspace else nil
+	recordSign:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(distance)))
+	recordLabel.Text = Texts.formatRecord(distance)
+end
+
 function MapStreamer.init()
+	createRecordSign()
 	local road = Instance.new("Model")
 	road.Name = "Road"
 	for _ = 1, MODULE_COUNT do

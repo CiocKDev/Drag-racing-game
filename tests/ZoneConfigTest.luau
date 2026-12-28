@@ -38,6 +38,23 @@ return {
 		assert(ZoneConfig.getZoneAt(zoneStart + 50) == ZoneConfig.ZONES[#ZoneConfig.ZONES])
 	end,
 
+	["sulla mappa ogni zona occupa lo stesso spazio e si va sempre in avanti"] = function()
+		local zoneStart = 0
+		for index, zone in ZoneConfig.ZONES do
+			local middle = ZoneConfig.getMapPosition(zoneStart + zone.length / 2)
+			assert(math.abs(middle - (index - 0.5) / #ZoneConfig.ZONES) < 1e-9, zone.id)
+			zoneStart += zone.length
+		end
+		local previous = -1
+		for distance = 0, ZoneConfig.ROAD_LENGTH, 50 do
+			local position = ZoneConfig.getMapPosition(distance)
+			assert(position > previous, `{distance} m`)
+			previous = position
+		end
+		assert(ZoneConfig.getMapPosition(-50) == 0 and ZoneConfig.getMapPosition(0) == 0)
+		assert(ZoneConfig.getMapPosition(ZoneConfig.ROAD_LENGTH + 50) == 1)
+	end,
+
 	["le corsie sono affiancate e quella centrale è sull'origine"] = function()
 		assert(RaceMath.getLaneX(RaceMath.getCenterLane()) == 0)
 		assert(RaceMath.getLaneX(1) == -RaceMath.getLaneX(RaceConfig.LANE_COUNT))

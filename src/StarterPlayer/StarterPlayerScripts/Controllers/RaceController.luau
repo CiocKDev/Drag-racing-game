@@ -13,6 +13,7 @@ local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
 local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
+local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
@@ -59,9 +60,12 @@ local function freezeCharacter(character: Model)
 	end
 end
 
-local function createRace(raceId: number, carData: Types.CarData, lane: number): ActiveRace
-	local car = CarRenderer.create(carData, lane)
+local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
+	local carData = CarConfig.CARS[setup.carId]
+	local car = CarRenderer.create(carData, setup.lane)
+	local bestDistance = setup.bestDistance
 	MapStreamer.update(0)
+	MapStreamer.setRecord(bestDistance)
 	-- nil finché il server non comunica l'istante del verde.
 	local greenAt: number? = nil
 	local pressedAt: number? = nil
@@ -80,6 +84,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	local spinFromRarity: number? = nil
 	local nextSpinAt = 0
 	local isLuckShown = false
+	-- true se il cartello del record è già esploso, o se non c'è.
+	local isRecordPassed = bestDistance <= 0
 	-- Metri tra l'auto disegnata e quella calcolata: evita lo scatto quando risponde il server.
 	local correction = 0
 	local isTimeUp = false
@@ -179,6 +185,10 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			if not isLuckShown then
 				isLuckShown = true
 				UIController.showLuck(luckResult)
+				if LuckConfig.isRareEvent(luckResult.eventId) then
+					-- Da qui la corsa conta solo per il record fortunato.
+					UIController.setRecordMessageVisible(false)
+				end
 			end
 			return
 		end
@@ -246,6 +256,23 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		end
 	end
 
+	-- distance sono i metri che contano, senza la frenata: chi si ferma prima del cartello e ci scivola
+	-- sotto non ha battuto il record.
+	local function updateRecord(currentPrediction: Types.Prediction, distance: number)
+		if isRecordPassed or distance <= bestDistance then
+			return
+		end
+		isRecordPassed = true
+		MapStreamer.setRecord(0)
+		VFXController.playConfetti()
+		SoundController.playRecord()
+		local luckResult = currentPrediction.luckResult
+		-- Un evento raro ancora da rivelare non va anticipato.
+		if not (isLuckShown and luckResult and LuckConfig.isRareEvent(luckResult.eventId)) then
+			UIController.setRecordMessageVisible(true)
+		end
+	end
+
 	local function updateRun(
 		currentPrediction: Types.Prediction,
 		now: number,
@@ -266,6 +293,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 			return
 		end
 		updateGear(currentPrediction, now, elapsedSeconds)
+		updateRecord(currentPrediction, raceDistance)
 		if elapsedSeconds >= finishSeconds then
 			isTimeUp = true
 			InputController.setHandlers(nil, nil)
@@ -371,6 +399,7 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	end
 
 	UIController.showRace()
+	UIController.setRecord(bestDistance)
 	SoundController.startEngine()
 	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
@@ -407,7 +436,7 @@ local function onRaceSetup(raceId: number, setups: { Types.RacerSetup })
 	RaceController.stopRace()
 	for _, setup in setups do
 		if setup.userId == Players.LocalPlayer.UserId then
-			activeRace = createRace(raceId, CarConfig.CARS[setup.carId], setup.lane)
+			activeRace = createRace(raceId, setup)
 			Remotes.RaceReady:FireServer(raceId)
 		end
 	end

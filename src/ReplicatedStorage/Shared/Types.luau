@@ -133,6 +133,9 @@ export type Prediction = {
 
 export type RaceMode = "Solo" | "Duel" | "Multiplayer"
 
+-- Normal: corse senza eventi rari. Lucky: tutte le altre.
+export type RecordKind = "Normal" | "Lucky"
+
 export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
 
 -- Contenuto dei remote RaceSetup e RaceResult: una voce per giocatore.
@@ -140,6 +143,8 @@ export type RacerSetup = {
 	userId: number,
 	carId: string,
 	lane: number,
+	-- Record normale in metri; 0 se non ne ha ancora uno.
+	bestDistance: number,
 }
 
 export type RacerResult = {
@@ -150,6 +155,8 @@ export type RacerResult = {
 	eventId: string?,
 	-- nil anche se le monete non sono state registrate.
 	reward: RaceReward?,
+	-- nil se non ha battuto nessun record.
+	newRecord: RecordKind?,
 }
 
 -- Monete di una corsa, divise per motivo.
@@ -157,6 +164,8 @@ export type RaceReward = {
 	distanceCoins: number,
 	-- Premio dell'evento raro; 0 se non c'è stato.
 	eventCoins: number,
+	-- In più per il nuovo record in Solo; 0 se non c'è stato.
+	recordCoins: number,
 }
 
 -- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.

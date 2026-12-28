@@ -1,5 +1,6 @@
 --!strict
--- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza e tempo rimasto.
+-- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
+-- tempo rimasto.
 -- A fine corsa, schermata del risultato con RIGIOCA. In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
@@ -13,6 +14,7 @@ local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local Remotes = ReplicatedStorage.Remotes
@@ -32,6 +34,7 @@ local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 local COINS_COLOR = Color3.fromRGB(255, 210, 60)
+local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
 
 -- Contiene tutto ciò che si vede durante la corsa.
 local raceView: Frame
@@ -41,6 +44,9 @@ local timeLabel: TextLabel
 local rarityLabel: TextLabel
 local messageLabel: TextLabel
 local eventLabel: TextLabel
+local recordLabel: TextLabel
+local mapPlayerMarker: Frame
+local mapRecordMarker: Frame
 local trafficLight: Frame
 local yellowLights: { Frame } = {}
 local greenLight: Frame
@@ -68,12 +74,14 @@ local replayHandler: (() -> ())? = nil
 local messageScale: UIScale
 local rarityScale: UIScale
 local gearScale: UIScale
+local recordScale: UIScale
 -- La rarità sta contando da countFrom a countTo; nil finché non ce n'è una.
 local countFrom: number? = nil
 local countTo = 0
 -- Secondi dall'ultima rarità e dall'ultimo cambio: servono a contare e a rimbalzare.
 local raritySeconds = math.huge
 local gearSeconds = math.huge
+local recordSeconds = math.huge
 -- true se al centro c'è la rarità, e non un messaggio.
 local isRarityCentered = false
 
@@ -234,6 +242,76 @@ local function createRevGauge(parent: Instance)
 	gearLabel = createLabel(revGauge, "Gear", UDim2.fromScale(0.5, -1.7), UDim2.fromScale(0.2, 1.5))
 end
 
+-- Barra verticale a sinistra: il via in basso, la fine della strada in alto.
+local function createMapBar(parent: Instance)
+	local mapBar = Instance.new("Frame")
+	mapBar.Name = "MapBar"
+	mapBar.Position = UDim2.fromScale(0.035, 0.16)
+	mapBar.Size = UDim2.fromScale(0.016, 0.76)
+	mapBar.BorderSizePixel = 0
+	mapBar.Parent = parent
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = 3
+	stroke.Parent = mapBar
+
+	local zoneStart = 0
+	for _, zone in ZoneConfig.ZONES do
+		local bottom = ZoneConfig.getMapPosition(zoneStart)
+		zoneStart += zone.length
+		local top = ZoneConfig.getMapPosition(zoneStart)
+		local segment = Instance.new("Frame")
+		segment.Name = zone.id
+		segment.Position = UDim2.fromScale(0, 1 - top)
+		segment.Size = UDim2.fromScale(1, top - bottom)
+		segment.BackgroundColor3 = Color3.fromHex(zone.colorHex)
+		segment.BorderSizePixel = 0
+		segment.Parent = mapBar
+	end
+
+	mapRecordMarker = Instance.new("Frame")
+	mapRecordMarker.Name = "Record"
+	mapRecordMarker.ZIndex = 2
+	mapRecordMarker.AnchorPoint = Vector2.new(0.5, 0.5)
+	mapRecordMarker.Size = UDim2.new(1.8, 0, 0, 5)
+	mapRecordMarker.BackgroundColor3 = RECORD_COLOR
+	mapRecordMarker.BorderSizePixel = 0
+	mapRecordMarker.Visible = false
+	mapRecordMarker.Parent = mapBar
+
+	local markerStroke = Instance.new("UIStroke")
+	markerStroke.Thickness = 2
+	markerStroke.Parent = mapRecordMarker
+
+	local label =
+		createLabel(mapRecordMarker, "Label", UDim2.fromScale(2.5, 0.5), UDim2.new(2.6, 0, 0, 22))
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.TextColor3 = RECORD_COLOR
+	label.Text = Texts.RECORD
+
+	mapPlayerMarker = Instance.new("Frame")
+	mapPlayerMarker.Name = "Player"
+	mapPlayerMarker.ZIndex = 3
+	mapPlayerMarker.AnchorPoint = Vector2.new(0.5, 0.5)
+	mapPlayerMarker.Size = UDim2.fromScale(1.3, 1.3)
+	mapPlayerMarker.SizeConstraint = Enum.SizeConstraint.RelativeXX
+	mapPlayerMarker.BackgroundColor3 = TEXT_COLOR
+	mapPlayerMarker.Parent = mapBar
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0.5, 0)
+	corner.Parent = mapPlayerMarker
+
+	local playerStroke = Instance.new("UIStroke")
+	playerStroke.Thickness = 3
+	playerStroke.Parent = mapPlayerMarker
+end
+
+local function getMapBarPosition(distance: number): UDim2
+	return UDim2.fromScale(0.5, 1 - ZoneConfig.getMapPosition(distance))
+end
+
 local function createView(parent: Instance, name: string): Frame
 	local view = Instance.new("Frame")
 	view.Name = name
@@ -309,6 +387,19 @@ end
 function UIController.setDistance(distance: number)
 	distanceLabel.Text = Texts.formatDistance(distance)
 	zoneLabel.Text = Texts.ZONE_NAMES[ZoneConfig.getZoneAt(distance).id]
+	mapPlayerMarker.Position = getMapBarPosition(distance)
+end
+
+-- Il record sulla mappa, in metri; con 0 non c'è ancora.
+function UIController.setRecord(distance: number)
+	mapRecordMarker.Visible = distance > 0
+	mapRecordMarker.Position = getMapBarPosition(distance)
+end
+
+-- La scritta NUOVO RECORD!, che entra rimbalzando.
+function UIController.setRecordMessageVisible(isVisible: boolean)
+	recordLabel.Visible = isVisible
+	recordSeconds = 0
 end
 
 function UIController.setTimeLeft(secondsLeft: number)
@@ -362,6 +453,8 @@ end
 function UIController.updateBounces(frameSeconds: number)
 	raritySeconds += frameSeconds
 	gearSeconds += frameSeconds
+	recordSeconds += frameSeconds
+	recordScale.Scale = FeedbackMath.getBounceScale(recordSeconds, false)
 	gearScale.Scale = FeedbackMath.getBounceScale(gearSeconds, false)
 	if countFrom then
 		drawRarity(countFrom)
@@ -422,6 +515,7 @@ function UIController.showRace()
 	gearSeconds = math.huge
 	rarityLabel.Text = ""
 	eventLabel.Text = ""
+	recordLabel.Visible = false
 	UIController.setStartVisible(true)
 	UIController.setTrafficLight(0, false)
 	UIController.setCharge(0)
@@ -461,14 +555,22 @@ end
 function UIController.showResult(title: string, result: Types.RacerResult)
 	local rarity, eventId, reward = result.rarity, result.eventId, result.reward
 	raceView.Visible = false
-	resultTitleLabel.Text = title
+	if result.newRecord then
+		resultTitleLabel.Text = if result.newRecord == "Lucky"
+			then Texts.NEW_LUCKY_RECORD
+			else Texts.NEW_RECORD
+		resultTitleLabel.TextColor3 = RECORD_COLOR
+	else
+		resultTitleLabel.Text = title
+		resultTitleLabel.TextColor3 = TEXT_COLOR
+	end
 	resultDistanceLabel.Text = Texts.formatDistance(result.distance)
 	resultRarityLabel.Text = if rarity then Texts.formatRarity(rarity) else ""
 	resultRarityLabel.TextColor3 = if rarity then getRarityColor(rarity) else TEXT_COLOR
 	resultEventLabel.Text = if eventId then Texts.EVENT_NAMES[eventId] or "" else ""
 	resultEventLabel.TextColor3 = resultRarityLabel.TextColor3
 	resultCoinsLabel.Text = if reward
-		then `+{Texts.formatCoins(reward.distanceCoins + reward.eventCoins)}`
+		then `+{Texts.formatCoins(RewardConfig.getTotalCoins(reward))}`
 		else ""
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
 	resultView.Visible = true
@@ -502,6 +604,13 @@ function UIController.init()
 		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.365), UDim2.fromScale(0.8, 0.12))
 	eventLabel =
 		createLabel(raceView, "Event", UDim2.fromScale(0.5, 0.485), UDim2.fromScale(0.8, 0.1))
+	recordLabel =
+		createLabel(raceView, "Record", UDim2.fromScale(0.5, 0.59), UDim2.fromScale(0.7, 0.1))
+	recordLabel.Text = Texts.NEW_RECORD
+	recordLabel.TextColor3 = RECORD_COLOR
+	recordLabel.Visible = false
+	recordScale = createScale(recordLabel)
+	createMapBar(raceView)
 	messageScale = createScale(messageLabel)
 	rarityScale = createScale(rarityLabel)
 	createTrafficLight(raceView)
