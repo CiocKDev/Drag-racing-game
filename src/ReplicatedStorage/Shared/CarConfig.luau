@@ -3,17 +3,21 @@
 -- il suo nome in Texts.CAR_NAMES, e un modello in Assets/Cars che si chiama come il suo id. Finché il
 -- modello non c'è, l'auto è fatta di blocchi (blocks).
 
+local RaceConfig = require("./RaceConfig")
 local Types = require("./Types")
+
+local KMH_PER_METER_PER_SECOND = 3.6
 
 -- Per ora uguali per tutte: le auto si distinguono dal potenziale, non dal ritmo dei click.
 local GEAR_SECONDS = { 2, 2.35, 2.7, 3, 3.35 } -- provvisorio
 
-local CAR_LIST: { Types.CarData } = {
+local CAR_SPECS: { Types.CarSpec } = {
 	{
 		id = "Rusty",
 		price = 0, -- la prima è gratuita
 		baseSpeedKmh = 8, -- provvisorio
-		potential = 800, -- provvisorio
+		startSpeedKmh = 44, -- provvisorio
+		shiftSpeedKmh = 28, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#B5653A", -- provvisorio
@@ -34,7 +38,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "Bubble",
 		price = 5000, -- provvisorio
 		baseSpeedKmh = 20, -- provvisorio
-		potential = 1000, -- provvisorio
+		startSpeedKmh = 50, -- provvisorio
+		shiftSpeedKmh = 34, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF8AC4", -- provvisorio
@@ -55,7 +60,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "Bassline",
 		price = 9000, -- provvisorio
 		baseSpeedKmh = 35, -- provvisorio
-		potential = 1200, -- provvisorio
+		startSpeedKmh = 58, -- provvisorio
+		shiftSpeedKmh = 39, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#3E4A8C", -- provvisorio
@@ -76,7 +82,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "Zigzag",
 		price = 16000, -- provvisorio
 		baseSpeedKmh = 55, -- provvisorio
-		potential = 1450, -- provvisorio
+		startSpeedKmh = 68, -- provvisorio
+		shiftSpeedKmh = 45, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FFD21F", -- provvisorio
@@ -97,7 +104,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "NeonKitsune",
 		price = 27000, -- provvisorio
 		baseSpeedKmh = 80, -- provvisorio
-		potential = 1750, -- provvisorio
+		startSpeedKmh = 80, -- provvisorio
+		shiftSpeedKmh = 52, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#8A2BE2", -- provvisorio
@@ -118,7 +126,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "Frostbite",
 		price = 46000, -- provvisorio
 		baseSpeedKmh = 110, -- provvisorio
-		potential = 2150, -- provvisorio
+		startSpeedKmh = 96, -- provvisorio
+		shiftSpeedKmh = 62, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#A8E6FF", -- provvisorio
@@ -139,7 +148,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "Hothead",
 		price = 80000, -- provvisorio
 		baseSpeedKmh = 150, -- provvisorio
-		potential = 2600, -- provvisorio
+		startSpeedKmh = 114, -- provvisorio
+		shiftSpeedKmh = 72, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#D8301F", -- provvisorio
@@ -160,7 +170,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "SugarRush",
 		price = 140000, -- provvisorio
 		baseSpeedKmh = 195, -- provvisorio
-		potential = 3200, -- provvisorio
+		startSpeedKmh = 138, -- provvisorio
+		shiftSpeedKmh = 87, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF6FB5", -- provvisorio
@@ -181,7 +192,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "RaptorX",
 		price = 250000, -- provvisorio
 		baseSpeedKmh = 250, -- provvisorio
-		potential = 3900, -- provvisorio
+		startSpeedKmh = 166, -- provvisorio
+		shiftSpeedKmh = 104, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#4F8F2F", -- provvisorio
@@ -202,7 +214,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "DeepDrift",
 		price = 480000, -- provvisorio
 		baseSpeedKmh = 320, -- provvisorio
-		potential = 4700, -- provvisorio
+		startSpeedKmh = 198, -- provvisorio
+		shiftSpeedKmh = 122, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#0F6E9C", -- provvisorio
@@ -223,7 +236,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "Glitch",
 		price = 1000000, -- provvisorio
 		baseSpeedKmh = 410, -- provvisorio
-		potential = 5700, -- provvisorio
+		startSpeedKmh = 238, -- provvisorio
+		shiftSpeedKmh = 144, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#1A1A1A", -- provvisorio
@@ -244,7 +258,8 @@ local CAR_LIST: { Types.CarData } = {
 		id = "NovaPrime",
 		price = 2000000, -- provvisorio
 		baseSpeedKmh = 520, -- provvisorio
-		potential = 7000, -- provvisorio
+		startSpeedKmh = 290, -- provvisorio
+		shiftSpeedKmh = 174, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#F4F4FF", -- provvisorio
@@ -263,9 +278,22 @@ local CAR_LIST: { Types.CarData } = {
 	},
 }
 
+-- Aggiunge il potenziale: i metri fatti alla velocità che si ottiene sommando le tre statistiche, con la
+-- partenza e tutti i cambi riusciti.
+local function createCar(spec: Types.CarSpec): Types.CarData
+	local speedKmh = spec.baseSpeedKmh + spec.startSpeedKmh + spec.shiftSpeedKmh * #spec.gearSeconds
+	-- any: alla copia manca ancora il campo potential.
+	local car = table.clone(spec) :: any
+	car.potential = math.round(speedKmh * RaceConfig.DURATION_SECONDS / KMH_PER_METER_PER_SECOND)
+	return car
+end
+
+local CAR_LIST: { Types.CarData } = {}
 -- La chiave è l'id, uguale al nome del modello in Assets/Cars.
 local CARS: { [string]: Types.CarData } = {}
-for _, car in CAR_LIST do
+for index, spec in CAR_SPECS do
+	local car = createCar(spec)
+	CAR_LIST[index] = car
 	CARS[car.id] = car
 end
 
@@ -273,6 +301,7 @@ local CarConfig = {
 	DEFAULT_CAR_ID = "Rusty",
 	CAR_LIST = CAR_LIST,
 	CARS = CARS,
+	createCar = createCar,
 }
 
 return CarConfig

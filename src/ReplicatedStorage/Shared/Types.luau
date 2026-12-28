@@ -21,7 +21,8 @@ export type CarBlocks = {
 	spoilerHeight: number,
 }
 
-export type CarData = {
+-- Un'auto come è scritta in CarConfig.
+export type CarSpec = {
 	id: string,
 	-- Monete; 0 per l'auto iniziale.
 	price: number,
@@ -29,8 +30,9 @@ export type CarData = {
 	tier: number,
 	-- Velocità media, in km/h, che l'auto tiene anche se si sbaglia tutto.
 	baseSpeedKmh: number,
-	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL.
-	potential: number,
+	-- Km/h in più che danno una partenza riuscita e ogni cambio azzeccato.
+	startSpeedKmh: number,
+	shiftSpeedKmh: number,
 	-- Secondi che il contagiri impiega a riempirsi, una voce per ogni cambio. Per chi è in ritardo si
 	-- accorciano da sole (RaceMath.getGearSeconds). Dopo l'ultimo cambio
 	-- resta una marcia in più, che non si cambia.
@@ -39,6 +41,14 @@ export type CarData = {
 	colorHex: string,
 	blocks: CarBlocks,
 }
+
+export type CarData = CarSpec & {
+	-- Metri raggiunti con la rarità RaceConfig.RARITY_AT_POTENTIAL: si calcolano dalle statistiche.
+	potential: number,
+}
+
+-- Livelli comprati di un'auto: id in UpgradeConfig.STAT_IDS -> livello. Se manca vale 0.
+export type CarUpgrades = { [string]: number }
 
 export type ZoneData = {
 	id: string,
@@ -168,6 +178,7 @@ export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
 export type RacerSetup = {
 	userId: number,
 	carId: string,
+	upgrades: CarUpgrades,
 	lane: number,
 	-- Record normale in metri; 0 se non ne ha ancora uno.
 	bestDistance: number,
@@ -194,8 +205,14 @@ export type RaceReward = {
 	recordCoins: number,
 }
 
--- Risposta dei remote BuyCar e SelectCar.
-export type ShopResult = "Done" | "AlreadyOwned" | "NotEnoughCoins" | "NotOwned" | "Unavailable"
+-- Risposta dei remote BuyCar, SelectCar e BuyUpgrade.
+export type ShopResult =
+	"Done"
+	| "AlreadyOwned"
+	| "MaxLevel"
+	| "NotEnoughCoins"
+	| "NotOwned"
+	| "Unavailable"
 
 -- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.
 export type PlayerData = {
@@ -203,6 +220,8 @@ export type PlayerData = {
 	coins: number,
 	ownedCars: { string },
 	selectedCar: string,
+	-- Id dell'auto -> livelli comprati.
+	upgrades: { [string]: CarUpgrades },
 	-- Record delle corse senza eventi rari.
 	bestDistance: number,
 	bestLuckyDistance: number,

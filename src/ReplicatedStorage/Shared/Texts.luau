@@ -37,9 +37,17 @@ local CAR_NAMES: { [string]: string } = {
 -- In ordine di fascia, da CarData.tier.
 local TIER_NAMES: { string } = { "INIZIO", "MEDIA", "ALTA", "LEGGENDARIA" }
 
+-- La chiave è l'id in UpgradeConfig.
+local STAT_NAMES: { [string]: string } = {
+	BaseSpeed = "VELOCITÀ BASE",
+	StartSpeed = "PARTENZA",
+	ShiftSpeed = "CAMBIO MARCIA",
+}
+
 -- Perché il server ha rifiutato una richiesta del garage.
 local SHOP_MESSAGES: { [string]: string } = {
 	AlreadyOwned = "Questa auto è già tua!",
+	MaxLevel = "È già al massimo!",
 	NotEnoughCoins = "Non hai abbastanza monete!",
 	NotOwned = "Prima devi comprarla!",
 	Unavailable = "Non ci siamo riusciti: riprova tra poco!",
@@ -60,6 +68,7 @@ local EVENT_NAMES: { [string]: string } = {
 
 local Texts = {
 	BURNED_START = "MOTORE BRUCIATO!",
+	MAX_LEVEL = "MASSIMO",
 	MISSED_START = "NON SEI PARTITO!",
 	BUY = "COMPRA",
 	CAR_NAMES = CAR_NAMES,
@@ -80,8 +89,10 @@ local Texts = {
 	TO_LOBBY = "VAI ALLA LOBBY",
 	SELECT = "SCEGLI",
 	SHOP_MESSAGES = SHOP_MESSAGES,
+	STAT_NAMES = STAT_NAMES,
 	TEST_DRIVE_FINISHED = "PROVA FINITA",
 	TIER_NAMES = TIER_NAMES,
+	UPGRADE = "POTENZIA",
 	ZONE_NAMES = ZONE_NAMES,
 }
 
@@ -124,8 +135,19 @@ function Texts.formatMissingCoins(coins: number): string
 	return `Ti mancano {Texts.formatCoins(coins)}`
 end
 
-function Texts.formatBaseSpeed(baseSpeedKmh: number): string
-	return `Velocità base: {formatInteger(baseSpeedKmh)} km/h`
+-- Le tre statistiche in una riga, in km/h.
+function Texts.formatStats(car: Types.CarData): string
+	return `Base {car.baseSpeedKmh}   Partenza +{car.startSpeedKmh}   Cambio +{car.shiftSpeedKmh}`
+end
+
+-- Quanto cambia una statistica con il prossimo livello; nextValue è nil al livello massimo.
+function Texts.formatStatChange(statId: string, value: number, nextValue: number?): string
+	local change = if nextValue then `{value} > {nextValue}` else tostring(value)
+	return `{STAT_NAMES[statId]}: {change} km/h`
+end
+
+function Texts.formatUpgradeDone(statId: string): string
+	return `{STAT_NAMES[statId]} potenziata!`
 end
 
 -- I metri di una buona corsa con quest'auto.

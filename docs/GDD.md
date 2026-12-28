@@ -121,6 +121,7 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 2. **Rarità:** unisce tempismo e fortuna (sezione 4.3). Sotto il riferimento si resta sotto il potenziale; sopra, lo si supera.
 
 3. **[R] Velocità base:** ogni auto ha la sua, sempre più alta della precedente. È la velocità media che tiene anche chi sbaglia tutto: a parità di click un'auto più avanti è sempre più veloce.
+4. **[R] Partenza e cambio marcia:** i km/h in più che danno una partenza riuscita e ogni cambio azzeccato. Le tre statistiche insieme fanno il potenziale: `(base + partenza + cambio × numero di cambi) × durata`. **[P]** Quanta parte se ne ottiene lo decide sempre la rarità unica della corsa; lo scatto al verde e a ogni cambio azzeccato si sente subito.
 
 `distanza = distanza alla velocità base + (potenziale − distanza alla velocità base) × effetto della rarità`
 
@@ -257,6 +258,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 - Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
 - **[R]** Le auto si scelgono nel **garage della lobby**: ci si avvicina e si clicca. **[P]** Nello stesso posto quelle da comprare sono sagome scure con il prezzo: si comprano tenendo premuto, così non si spende per sbaglio. Comprare un'auto la sceglie anche.
 - Il conducente è l'avatar del giocatore, visibile nell'auto.
+- **[R] Potenziamenti:** velocità base, partenza e cambio marcia si potenziano fino a 4 volte ciascuno, con le stesse monete delle auto. Un'auto potenziata al massimo è leggermente più potente di quella dopo appena comprata. **[P]** Valgono solo per quell'auto; si comprano nel garage dall'auto in uso; ogni livello costa più del precedente e potenziare tutto costa circa il 60% dell'auto dopo.
 
 **Idee, dalla più debole alla più forte (elenco aperto):**
 
@@ -450,6 +452,7 @@ ReplicatedStorage
 │   ├── RacePrediction    (la propria corsa sul client in attesa del server)
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
+│   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
@@ -487,6 +490,9 @@ StarterPlayer/StarterPlayerScripts
 └── Controllers
     ├── InputController
     ├── RaceController
+    ├── LobbyController   (passaggio lobby-gara)
+    ├── GarageController  (auto sulle pedane)
+    ├── UpgradeController (pannello dei potenziamenti)
     ├── CarRenderer
     ├── MapStreamer
     ├── CameraController
@@ -509,7 +515,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | Nome | Direzione | Contenuto |
 |---|---|---|
 | `JoinQueue` / `LeaveQueue` | Client → Server | modalità |
-| `RaceSetup` | Server → Client | id gara, giocatori, auto, corsie, record |
+| `RaceSetup` | Server → Client | id gara, giocatori, auto e potenziamenti, corsie, record |
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
@@ -517,6 +523,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `LuckReveal` | Server → Client della gara | id gara, giocatore, evento, rarità definitiva, punto di arrivo |
 | `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
+| `BuyUpgrade` | Client → Server (RemoteFunction) | id auto, id statistica → esito |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
 | `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
@@ -535,7 +542,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 - Il client invia solo **quando** ha premuto, lasciato o cliccato, mai distanza, monete, fortuna o rarità.
 - Il server controlla: gara esistente, giocatore iscritto, click in ordine e non troppo ravvicinati, istante non nel futuro e arrivato con un ritardo accettabile.
 - Se un click non è valido o non arriva, il server applica il cambio automatico.
-- Prezzi e possesso delle auto si verificano solo sul server.
+- Prezzi e possesso di auto e potenziamenti si verificano solo sul server.
 - **[N]** Anche souvenir, missioni, regali e monete del Box sono calcolati solo dal server, con l'orario del server.
 - Un programma che clicca da solo non si può escludere del tutto: segnalare chi clicca al momento esatto con errori quasi identici per molte corse di fila.
 
@@ -547,6 +554,7 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 	coins = 0,
 	ownedCars = { "Rusty" },
 	selectedCar = "Rusty",
+	upgrades = {},           -- id auto -> livelli di BaseSpeed, StartSpeed, ShiftSpeed
 	bestDistance = 0,        -- record normale
 	bestLuckyDistance = 0,   -- record con eventi rari
 	worldEndCount = 0,       -- volte in cui è uscito FINE DEL MONDO

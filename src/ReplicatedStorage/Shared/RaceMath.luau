@@ -34,6 +34,21 @@ local function getCoastSeconds(stepCount: number): number
 	return STEP_SECONDS * (1 + keptSpeed) / 2 * (1 - keptSpeed ^ stepCount) / (1 - keptSpeed)
 end
 
+-- Metri a cui punta la corsa con la rarità attuale.
+local function getGoalDistance(run: Types.Run): number
+	local distance = RaceMath.getRarityDistance(run.car, run.rarity)
+	return if RaceMath.canShift(run) then distance * RaceConfig.PACE_BEFORE_LAST_SHIFT else distance
+end
+
+-- Lo scatto di una partenza o di un cambio riuscito. Non supera la velocità costante che basta per
+-- arrivare alla meta: così si sente subito, ma non cambia i metri finali.
+local function addSpeed(run: Types.Run, speedKmh: number)
+	local secondsLeft = (TOTAL_STEPS - run.stepCount) * STEP_SECONDS
+	local steadySpeed = (getGoalDistance(run) - run.distance) / secondsLeft
+	local boostedSpeed = run.speed + speedKmh / KMH_PER_METER_PER_SECOND
+	run.speed = math.max(run.speed, math.min(boostedSpeed, steadySpeed))
+end
+
 -- Sceglie la velocità che porta alla distanza della rarità attuale proprio allo scadere:
 -- a fine corsa conta solo l'ultima rarità, non la strada fatta per arrivarci.
 local function updateTargetSpeed(run: Types.Run)
@@ -42,11 +57,7 @@ local function updateTargetSpeed(run: Types.Run)
 	end
 	local stepsLeft = TOTAL_STEPS - run.stepCount
 	local coastSeconds = getCoastSeconds(stepsLeft)
-	local finalDistance = RaceMath.getRarityDistance(run.car, run.rarity)
-	if RaceMath.canShift(run) then
-		finalDistance *= RaceConfig.PACE_BEFORE_LAST_SHIFT
-	end
-	local missingDistance = finalDistance - run.distance - run.speed * coastSeconds
+	local missingDistance = getGoalDistance(run) - run.distance - run.speed * coastSeconds
 	run.targetSpeed = math.max(missingDistance / (stepsLeft * STEP_SECONDS - coastSeconds), 0)
 end
 
@@ -146,6 +157,9 @@ local function enterNextGear(
 	local maxRarity = LuckConfig.getMaxRarity(RaceMath.getBestHitShare(run), run.car)
 	run.rarity = math.min(rarity, maxRarity)
 	run.gearStartSeconds = shiftSeconds
+	if isHit then
+		addSpeed(run, run.car.shiftSpeedKmh)
+	end
 	updateTargetSpeed(run)
 end
 
@@ -227,6 +241,9 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		distance = 0,
 		luckBoost = nil,
 	}
+	if run.hasStarted then
+		addSpeed(run, car.startSpeedKmh)
+	end
 	updateTargetSpeed(run)
 	return run
 end

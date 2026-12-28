@@ -4,6 +4,8 @@ local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
 
+local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
+
 local NO_COINS = { distanceCoins = 0, eventCoins = 0, recordCoins = 0 }
 
 return {
@@ -68,6 +70,37 @@ return {
 		assert(data.selectedCar == CarConfig.DEFAULT_CAR_ID)
 		table.insert(data.ownedCars, car.id)
 		assert(PlayerData.selectCar(data, car.id) == "Done" and data.selectedCar == car.id)
+	end,
+
+	["un potenziamento si paga, sale di un livello alla volta e si ferma al massimo"] = function()
+		local data = PlayerData.new()
+		local car = CarConfig.CAR_LIST[1]
+		local prices = 0
+		for level = 1, UpgradeConfig.MAX_LEVEL do
+			prices += UpgradeConfig.getPrice(car, level)
+		end
+		data.coins = prices + 7
+		for level = 1, UpgradeConfig.MAX_LEVEL do
+			assert(PlayerData.buyUpgrade(data, car.id, "StartSpeed") == "Done")
+			local upgrades = PlayerData.getUpgrades(data, car.id)
+			assert(UpgradeConfig.getLevel(upgrades, "StartSpeed") == level)
+			assert(UpgradeConfig.getLevel(upgrades, "BaseSpeed") == 0)
+		end
+		assert(data.coins == 7)
+		assert(PlayerData.buyUpgrade(data, car.id, "StartSpeed") == "MaxLevel" and data.coins == 7)
+		assert(next(PlayerData.getUpgrades(data, "Bubble")) == nil)
+	end,
+
+	["non si potenzia senza monete, un'auto non propria o una statistica inventata"] = function()
+		local data = PlayerData.new()
+		local car = CarConfig.CAR_LIST[1]
+		data.coins = UpgradeConfig.getPrice(car, 1) - 1
+		assert(PlayerData.buyUpgrade(data, car.id, "BaseSpeed") == "NotEnoughCoins")
+		data.coins = 1000000
+		assert(PlayerData.buyUpgrade(data, car.id, "Boh") == "Unavailable")
+		assert(PlayerData.buyUpgrade(data, "Boh", "BaseSpeed") == "Unavailable")
+		assert(PlayerData.buyUpgrade(data, "Bubble", "BaseSpeed") == "NotOwned")
+		assert(data.coins == 1000000 and next(data.upgrades) == nil)
 	end,
 
 	["se l'auto salvata non esiste più si corre con la prima"] = function()

@@ -86,7 +86,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [x] 2.3 Il garage
 - **Vedrai:** da VAI ALLA LOBBY arrivi in un piazzale con il garage: 12 auto su pedane, ti avvicini e clicchi per sceglierne una. Compri la seconda dopo circa 7–8 vittorie 1v1 (in Solo serve molto di più) e senti subito che va più lontano.
-- **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo, velocità base e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; piazzale semplice dietro il via con il garage, l'arco SOLO e il passaggio lobby–gara–lobby (anticipati dal punto 2.4 su richiesta dell'autore); un evento proprio per ogni Leggendaria.
+- **Da fare:** quali eventi sono riservati a quali auto (GDD 5.3); le 12 auto in `CarConfig` con prezzo, velocità base e potenziale crescenti, per ora blocchi di colore e forma diversi; `ShopService` con `BuyCar` e `SelectCar`; piazzale semplice dietro il via con il garage, l'arco SOLO e il passaggio lobby–gara–lobby (anticipati dal punto 2.4 su richiesta dell'autore); un evento proprio per ogni Leggendaria; tre potenziamenti da 4 livelli per auto (`UpgradeConfig`, `BuyUpgrade`, `UpgradeController`).
 - **Finito quando:** prezzo e possesso sono verificati dal server; due richieste rapide non fanno pagare due volte; ogni auto supera la precedente a parità di click; aggiungere un'auto di prova richiede solo configurazione e modello.
 - **GDD:** 5.3, 8, 10, 13.6 · **File:** `Shared/CarConfig`, `Shared/LuckConfig`, `Services/ShopService`, `Workspace/Lobby`, `LobbyController`, `GarageController`, `CarRenderer`
 - **Dopo:** 2.2

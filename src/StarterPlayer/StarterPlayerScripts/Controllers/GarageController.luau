@@ -1,7 +1,7 @@
 --!strict
--- Il garage della lobby: ogni auto sta su una pedana. Ci si avvicina e si clicca per sceglierla; quelle
--- da comprare sono sagome scure con il prezzo. Ognuno vede le sue. Prezzo e possesso li controlla il
--- server (ShopService).
+-- Il garage della lobby: ogni auto sta su una pedana. Ci si avvicina e si clicca per sceglierla, e di
+-- nuovo per potenziarla; quelle da comprare sono sagome scure con il prezzo. Ognuno vede le sue. Prezzo
+-- e possesso li controlla il server (ShopService).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +13,8 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
 local UIElements = require(script.Parent.UIElements)
+local UpgradeConfig = require(ReplicatedStorage.Shared.UpgradeConfig)
+local UpgradeController = require(script.Parent.UpgradeController)
 
 local Remotes = ReplicatedStorage.Remotes
 
@@ -43,6 +45,8 @@ type Stand = {
 	car: Types.CarData,
 	platform: Part,
 	stateLabel: TextLabel,
+	statsLabel: TextLabel,
+	potentialLabel: TextLabel,
 	prompt: ProximityPrompt,
 	clickDetector: ClickDetector,
 	model: Model?,
@@ -69,31 +73,64 @@ local function createPart(parent: Instance, name: string, size: Vector3, positio
 	return part
 end
 
--- Compra l'auto, o la sceglie se è già del giocatore.
-local function requestCar(car: Types.CarData)
+-- Manda una richiesta al server, se le monete bastano, e ne scrive l'esito.
+local function sendRequest(
+	remote: RemoteFunction,
+	price: number,
+	doneText: string,
+	carId: string,
+	statId: string?
+)
 	local data = playerData
 	if isWaiting or not data then
 		return
 	end
-	local isOwned = PlayerData.ownsCar(data, car.id)
-	if not isOwned and data.coins < car.price then
-		UIController.showLobbyMessage(Texts.formatMissingCoins(car.price - data.coins))
+	if data.coins < price then
+		UIController.showLobbyMessage(Texts.formatMissingCoins(price - data.coins))
 		return
 	end
 	isWaiting = true
-	local remote = if isOwned then Remotes.SelectCar else Remotes.BuyCar
 	-- Se il server non risponde il garage deve restare utilizzabile.
-	local hasAnswer, answer = pcall(remote.InvokeServer, remote, car.id)
+	local hasAnswer, answer = pcall(remote.InvokeServer, remote, carId, statId)
 	isWaiting = false
 	if not hasAnswer then
-		warn(`Richiesta del garage per {car.id} non riuscita: {answer}`)
+		warn(`{remote.Name} per {carId} non riuscita: {answer}`)
 		answer = "Unavailable"
 	end
 	UIController.showLobbyMessage(
 		if answer == "Done"
-			then Texts.formatCarChosen(car.id)
+			then doneText
 			else Texts.SHOP_MESSAGES[answer] or Texts.SHOP_MESSAGES.Unavailable
 	)
+end
+
+local function requestUpgrade(car: Types.CarData, statId: string)
+	local data = playerData
+	if not data then
+		return
+	end
+	local level = UpgradeConfig.getLevel(PlayerData.getUpgrades(data, car.id), statId)
+	if level < UpgradeConfig.MAX_LEVEL then
+		local price = UpgradeConfig.getPrice(car, level + 1)
+		sendRequest(Remotes.BuyUpgrade, price, Texts.formatUpgradeDone(statId), car.id, statId)
+	end
+end
+
+-- Compra l'auto, la sceglie se è già del giocatore, o la potenzia se è quella in uso.
+local function useStand(car: Types.CarData, platform: Part)
+	local data = playerData
+	if not data then
+		return
+	end
+	if not PlayerData.ownsCar(data, car.id) then
+		sendRequest(Remotes.BuyCar, car.price, Texts.formatCarChosen(car.id), car.id)
+	elseif PlayerData.getSelectedCar(data) ~= car then
+		sendRequest(Remotes.SelectCar, 0, Texts.formatCarChosen(car.id), car.id)
+	else
+		UpgradeController.open(car, data, platform.Position, function(statId: string)
+			requestUpgrade(car, statId)
+		end)
+	end
 end
 
 local function drawCar(stand: Stand, isOwned: boolean)
@@ -132,13 +169,17 @@ local function refresh(data: Types.PlayerData)
 			then Texts.CAR_IN_USE
 			elseif isOwned then Texts.CAR_OWNED
 			else Texts.formatCoins(car.price)
-		stand.prompt.Enabled = not isSelected
-		stand.prompt.ActionText = if isOwned then Texts.SELECT else Texts.BUY
+		local upgradedCar = UpgradeConfig.getUpgradedCar(car, PlayerData.getUpgrades(data, car.id))
+		stand.statsLabel.Text = Texts.formatStats(upgradedCar)
+		stand.potentialLabel.Text = Texts.formatPotential(upgradedCar.potential)
+		stand.prompt.Enabled = true
+		stand.prompt.ActionText = if isSelected
+			then Texts.UPGRADE
+			elseif isOwned then Texts.SELECT
+			else Texts.BUY
 		stand.prompt.HoldDuration = if isOwned then 0 else BUY_HOLD_SECONDS
-		-- Il click diretto sull'auto sceglie soltanto: a 0 il cursore non cambia.
-		stand.clickDetector.MaxActivationDistance = if isOwned and not isSelected
-			then CLICK_STUDS
-			else 0
+		-- Il click diretto sull'auto non compra: a 0 il cursore non cambia.
+		stand.clickDetector.MaxActivationDistance = if isOwned then CLICK_STUDS else 0
 	end
 end
 
@@ -167,7 +208,7 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 	local clickDetector = Instance.new("ClickDetector")
 	clickDetector.Parent = hitbox
 	clickDetector.MouseClick:Connect(function()
-		requestCar(car)
+		useStand(car, platform)
 	end)
 
 	-- Davanti al muso, dove arriva chi si avvicina.
@@ -175,12 +216,13 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 	front.Position = Vector3.new(0, 0, -HITBOX_SIZE.Z / 2)
 	front.Parent = hitbox
 	local prompt = Instance.new("ProximityPrompt")
+	prompt.Enabled = false
 	prompt.ObjectText = Texts.getCarName(car.id)
 	prompt.MaxActivationDistance = PROMPT_STUDS
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = front
 	prompt.Triggered:Connect(function()
-		requestCar(car)
+		useStand(car, platform)
 	end)
 
 	local billboard = Instance.new("BillboardGui")
@@ -200,13 +242,15 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 	createLine("CarName", 0, 0.3).Text = Texts.getCarName(car.id)
 	local stateLabel = createLine("State", 0.3, 0.24)
 	stateLabel.TextColor3 = COINS_COLOR
-	createLine("BaseSpeed", 0.55, 0.15).Text = Texts.formatBaseSpeed(car.baseSpeedKmh)
-	createLine("Potential", 0.7, 0.15).Text = Texts.formatPotential(car.potential)
+	local statsLabel = createLine("Stats", 0.55, 0.15)
+	local potentialLabel = createLine("Potential", 0.7, 0.15)
 	createLine("Events", 0.85, 0.15).Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
 	return {
 		car = car,
 		platform = platform,
 		stateLabel = stateLabel,
+		statsLabel = statsLabel,
+		potentialLabel = potentialLabel,
 		prompt = prompt,
 		clickDetector = clickDetector,
 		model = nil,
@@ -236,6 +280,7 @@ function GarageController.start()
 	UIController.setDataHandler(function(data: Types.PlayerData)
 		playerData = data
 		refresh(data)
+		UpgradeController.refresh(data)
 	end)
 end
 

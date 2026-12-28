@@ -14,6 +14,7 @@ local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
 local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
+local UpgradeConfig = require(ReplicatedStorage.Shared.UpgradeConfig)
 
 local Remotes = ReplicatedStorage.Remotes
 
@@ -173,11 +174,14 @@ local function onJoinQueue(player: Player, mode: unknown)
 	if not data then
 		return
 	end
+	local car = PlayerData.getSelectedCar(data)
+	-- Copia: chi potenzia l'auto durante la corsa non cambia quella in gara.
+	local upgrades = table.clone(PlayerData.getUpgrades(data, car.id))
 	lastRaceId += 1
 	local race: Race = {
 		id = lastRaceId,
 		player = player,
-		car = PlayerData.getSelectedCar(data),
+		car = UpgradeConfig.getUpgradedCar(car, upgrades),
 		state = "Preparing",
 		racer = nil,
 	}
@@ -185,7 +189,8 @@ local function onJoinQueue(player: Player, mode: unknown)
 	local setups: { Types.RacerSetup } = {
 		{
 			userId = player.UserId,
-			carId = race.car.id,
+			carId = car.id,
+			upgrades = upgrades,
 			lane = RaceMath.getCenterLane(),
 			bestDistance = data.bestDistance,
 		},

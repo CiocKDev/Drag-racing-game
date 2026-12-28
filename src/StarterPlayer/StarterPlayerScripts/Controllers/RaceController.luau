@@ -21,6 +21,7 @@ local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
 local SoundController = require(script.Parent.SoundController)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local UpgradeConfig = require(ReplicatedStorage.Shared.UpgradeConfig)
 local UIController = require(script.Parent.UIController)
 local VFXController = require(script.Parent.VFXController)
 
@@ -51,7 +52,7 @@ local activeRace: ActiveRace? = nil
 local RaceController = {}
 
 local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
-	local carData = CarConfig.CARS[setup.carId]
+	local carData = UpgradeConfig.getUpgradedCar(CarConfig.CARS[setup.carId], setup.upgrades)
 	local car = CarRenderer.create(carData, setup.lane)
 	local bestDistance = setup.bestDistance
 	MapStreamer.update(0)
