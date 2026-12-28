@@ -36,7 +36,7 @@ Tutto grigio e senza grafica. Si va avanti solo se cliccare è già divertente.
 - **GDD:** 4, 12 · **File:** `RaceMath`, `RaceConfig`, `CarConfig`, `InputController`, `RaceController`, `UIController`, `tests/RaceMathTest`
 - **Dopo:** 1.1
 
-### [ ] 1.3 Risultato ufficiale e RIGIOCA
+### [x] 1.3 Risultato ufficiale e RIGIOCA
 - **Vedrai:** a fine corsa una schermata con distanza e rarità finale. Premi RIGIOCA e riparti subito, quante volte vuoi.
 - **Da fare:** la gara passa sotto il controllo del server: stati della gara, remote `RaceSetup`, `RaceReady`, `RaceStart`, `Click`, `ClickResult`, `RaceResult`, controllo di ogni click, fortuna della rarità estratta dal server (ora la estrae `RaceController`), cambio automatico se un click manca o non è valido. Il client anima subito e il server decide.
 - **Finito quando:** client e server mostrano la stessa rarità e gli stessi metri, anche con ritardo di rete simulato; click falsi, doppi, nel futuro o fuori ordine sono rifiutati; dieci corse di fila non lasciano istanze o connessioni.
