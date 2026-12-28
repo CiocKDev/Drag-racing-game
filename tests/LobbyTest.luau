@@ -28,6 +28,23 @@ return {
 		end
 	end,
 
+	["ogni arco si attraversa da solo e sta dentro il piazzale"] = function()
+		local plaza = readParts("Plaza")
+		local floorEdge = plaza.Floor.Size[1] / 2
+		local previousEnd = -floorEdge
+		for _, mode in { "Duel", "Solo", "Multiplayer" } do
+			local trigger, board = plaza[`{mode}Trigger`], plaza[`{mode}Board`]
+			local left, right = plaza[`{mode}PillarLeft`], plaza[`{mode}PillarRight`]
+			assert(trigger.CanCollide == false, `{mode}: l'arco non si attraversa`)
+			assert(trigger.CFrame[1] - trigger.Size[1] / 2 >= left.CFrame[1] + left.Size[1] / 2)
+			assert(trigger.CFrame[1] + trigger.Size[1] / 2 <= right.CFrame[1] - right.Size[1] / 2)
+			local boardStart = board.CFrame[1] - board.Size[1] / 2
+			assert(boardStart >= previousEnd + 5, `{mode}: troppo vicino a quello prima`)
+			previousEnd = board.CFrame[1] + board.Size[1] / 2
+		end
+		assert(previousEnd <= floorEdge - 5, "L'ultimo arco esce dal piazzale")
+	end,
+
 	["ogni auto ha la sua pedana nel garage, senza toccare le vicine"] = function()
 		local spacing = readParts("Garage").Floor.Size[1] / math.ceil(#CarConfig.CAR_LIST / 2)
 		assert(spacing > 12, `{spacing} studs per auto: allungare il pavimento del garage`)

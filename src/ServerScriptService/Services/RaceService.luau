@@ -161,17 +161,10 @@ local function startLights(race: Race)
 	end)
 end
 
--- Provvisorio: dal punto 2.4 le code, Solo compreso, passano a QueueService.
-local function onJoinQueue(player: Player, mode: unknown)
-	if not MessageLimiter.canSend(player) or mode ~= "Solo" then
-		return
-	end
-	-- Mentre si aspettano i dati può arrivare un'altra richiesta: le gare si controllano dopo.
-	if not DataService.waitForData(player) or races[player] then
-		return
-	end
+-- Prepara una corsa in Solo. Non fa nulla se il giocatore è già in gara o non ha ancora i dati.
+function RaceService.startSolo(player: Player)
 	local data = DataService.getData(player)
-	if not data then
+	if not data or races[player] then
 		return
 	end
 	local car = PlayerData.getSelectedCar(data)
@@ -266,7 +259,6 @@ local function onPlayerRemoving(player: Player)
 end
 
 function RaceService.init()
-	Remotes.JoinQueue.OnServerEvent:Connect(onJoinQueue)
 	Remotes.RaceReady.OnServerEvent:Connect(onRaceReady)
 	Remotes.Click.OnServerEvent:Connect(onClickReceived)
 	if RunService:IsStudio() then
