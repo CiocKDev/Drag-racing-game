@@ -17,6 +17,14 @@ export type CarData = {
 	colorHex: string,
 }
 
+export type ZoneData = {
+	id: string,
+	-- Metri, un multiplo di ZoneConfig.MODULE_LENGTH.
+	length: number,
+	-- Colore dei moduli provvisori, in esadecimale.
+	colorHex: string,
+}
+
 export type StartResult = {
 	-- La N di "1 su N": più è alta, più l'auto è veloce.
 	rarity: number,

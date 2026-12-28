@@ -35,7 +35,7 @@ local function createPart(
 end
 
 -- Crea l'auto provvisoria a blocchi, con i nomi e il pivot descritti in AGENTS.md.
-function CarRenderer.create(carData: Types.CarData): Model
+function CarRenderer.create(carData: Types.CarData, lane: number): Model
 	local car = Instance.new("Model")
 	car.Name = carData.id
 
@@ -71,13 +71,14 @@ function CarRenderer.create(carData: Types.CarData): Model
 		wheel.Shape = Enum.PartType.Cylinder
 	end
 
-	CarRenderer.setDistance(car, 0)
+	car:PivotTo(CFrame.new(RaceMath.getLaneX(lane), 0, RaceMath.getRoadZ(0)))
 	car.Parent = workspace
 	return car
 end
 
+-- L'auto resta nella sua corsia.
 function CarRenderer.setDistance(car: Model, distance: number)
-	car:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(distance)))
+	car:PivotTo(CFrame.new(car:GetPivot().X, 0, RaceMath.getRoadZ(distance)))
 end
 
 -- Fumo dal cofano per la partenza bruciata.
