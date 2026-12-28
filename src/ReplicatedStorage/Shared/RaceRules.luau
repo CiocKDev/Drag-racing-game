@@ -134,7 +134,10 @@ function RaceRules.decideLuck(
 	if forcedEvent then
 		event = forcedEvent
 		rarity = forcedEvent.minRarity
-	elseif sparkValue < LuckConfig.WORLD_END_CHANCE then
+	elseif
+		sparkValue < LuckConfig.WORLD_END_CHANCE
+		and RaceMath.getBestHitShare(run) >= LuckConfig.WORLD_END.minHitShare
+	then
 		event = LuckConfig.WORLD_END
 		rarity = event.minRarity
 	end

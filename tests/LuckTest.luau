@@ -66,7 +66,8 @@ end
 
 -- Una corsa che finisce i cambi con questa rarità: i primi si fanno subito o si lasciano al motore,
 -- l'ultimo porta tutta la rarità. Così si provano i momenti fortuna più precoci e più tardivi.
-local function finishShifts(car, rarity: number, isEarly: boolean)
+-- hitCount è quanti cambi contano come azzeccati: tutti, se non è indicato.
+local function finishShifts(car, rarity: number, isEarly: boolean, hitCount: number?)
 	local racer = startRacer(car, 2)
 	local run = racer.run
 	for gear = 1, #car.gearSeconds do
@@ -74,6 +75,7 @@ local function finishShifts(car, rarity: number, isEarly: boolean)
 		local clickSeconds = run.gearStartSeconds
 			+ (if isEarly then RaceConfig.CLICK_LOCKOUT_SECONDS + 0.001 else limitSeconds - 0.001)
 		local newRarity = if gear == #car.gearSeconds then rarity else 2
+		run.hitCount = hitCount or #car.gearSeconds
 		assert(RaceMath.replayShift(run, clickSeconds, newRarity))
 	end
 	return racer
@@ -101,6 +103,7 @@ return {
 				assert(event.minRarity > previous.minRarity, `{event.id}: soglia troppo bassa`)
 				assert(event.suspenseSeconds >= previous.suspenseSeconds, event.id)
 				assert(event.sceneSeconds > 0, event.id)
+				assert(event.minHitShare >= previous.minHitShare, event.id)
 				assert(Texts.EVENT_NAMES[event.id], `manca il nome di {event.id}`)
 			end
 			previous = event
@@ -136,51 +139,75 @@ return {
 		end
 	end,
 
-	["tabella: chi è più bravo ha più eventi, e quelli rari restano rari"] = function()
+	["tabella: eventi più rari se più potenti, e solo con abbastanza cambi azzeccati"] = function()
 		math.randomseed(1)
-		print("Frequenza degli eventi, su " .. RACES_PER_SKILL .. " corse per giocatore")
+		local events = getAllEvents()
+		local shiftCount = #firstCar.gearSeconds
+		-- Corse e punteggi divisi per cambi azzeccati, sommando tutti i giocatori.
+		local byHits = {}
+		for hits = 0, shiftCount do
+			byHits[hits] = { total = 0 }
+		end
+		local function printRow(label: string, counts)
+			local row = {}
+			for _, event in events do
+				local percent = (counts[event.id] or 0) / counts.total * 100
+				table.insert(row, string.format("%s %.2f%%", event.id, percent))
+			end
+			print(`  {label}: {table.concat(row, ", ")} ({counts.total} corse)`)
+		end
+		print("Frequenza degli eventi per giocatore")
 		local previousShare = 0
 		for _, skill in SKILLS do
-			local counts = {}
-			local startedCount = 0
+			local counts = { total = 0 }
 			for _ = 1, RACES_PER_SKILL do
 				local racer = playRace(firstCar, skill.errorSeconds)
 				local luckResult = RaceRules.decideLuck(racer, math.random(), math.random())
-				local id = if luckResult then luckResult.eventId else "NonPartito"
-				counts[id] = (counts[id] or 0) + 1
-				startedCount += if luckResult then 1 else 0
+				if luckResult then
+					local hits = racer.run.hitCount
+					for _, group in { counts, byHits[hits] } do
+						group.total += 1
+						group[luckResult.eventId] = (group[luckResult.eventId] or 0) + 1
+					end
+				end
 			end
-			local row = {}
-			for _, event in getAllEvents() do
-				local percent = (counts[event.id] or 0) / startedCount * 100
-				table.insert(row, string.format("%s %.2f%%", event.id, percent))
-			end
-			print(
-				`  {skill.name} ({skill.errorSeconds} s), partenze riuscite {startedCount}: {table.concat(
-					row,
-					", "
-				)}`
-			)
-			local eventShare = 1 - counts.NoEvent / startedCount
+			printRow(`{skill.name} ({skill.errorSeconds} s)`, counts)
+			local eventShare = 1 - counts.NoEvent / counts.total
 			assert(
 				eventShare > previousShare,
 				`{skill.name}: non ha più eventi di chi è peggiore`
 			)
 			previousShare = eventShare
-			for level = 2, 5 do
-				local rarer = counts[LuckConfig.EVENTS[level + 1].id] or 0
-				local common = counts[LuckConfig.EVENTS[level].id] or 0
-				assert(rarer <= common, `{skill.name}: il livello {level} è troppo comune`)
+		end
+		print("Frequenza degli eventi per cambi azzeccati")
+		for hits = 0, shiftCount do
+			local counts = byHits[hits]
+			printRow(`{hits} su {shiftCount}`, counts)
+			for index = 2, #events do
+				local event = events[index]
+				local count = counts[event.id] or 0
+				if event.minHitShare > hits / shiftCount then
+					assert(count == 0, `{event.id} con {hits} cambi azzeccati`)
+				elseif index > 2 then
+					local easier = counts[events[index - 1].id] or 0
+					assert(count <= easier, `{hits} azzeccati: {event.id} è troppo comune`)
+				end
 			end
 		end
 	end,
 
-	["FINE DEL MONDO esce circa 1 volta su 1000 con click ottimi o pessimi"] = function()
+	["FINE DEL MONDO esce circa 1 volta su 1000 solo con tutti i cambi azzeccati"] = function()
 		math.randomseed(2)
-		for _, rarity in { RaceConfig.MIN_RARITY, RaceConfig.MAX_CLICK_RARITY } do
+		local shiftCount = #firstCar.gearSeconds
+		for hits = 0, shiftCount do
 			-- La corsa è già finita: ogni prova rifà solo l'estrazione, quella vera del server.
-			local racer = finishShifts(firstCar, rarity, false)
+			local racer = finishShifts(firstCar, RaceConfig.MAX_CLICK_RARITY, false, hits)
 			RaceMath.advance(racer.run, DURATION)
+			if hits < shiftCount then
+				-- La scintilla più fortunata possibile non basta.
+				assert(RaceRules.decideLuck(racer, 0, 0.5).eventId ~= WORLD_END.id)
+				continue
+			end
 			local count = 0
 			for _ = 1, SPARK_RACES do
 				racer.luckResult = nil
@@ -191,8 +218,20 @@ return {
 				end
 			end
 			-- Lo scarto normale è circa 32 su 1000.
-			assert(math.abs(count - 1000) < 130, `rarità {rarity}: {count} volte`)
+			assert(math.abs(count - 1000) < 130, `{count} volte`)
 		end
+	end,
+
+	["ogni cambio sbagliato abbassa il tetto della rarità"] = function()
+		local previousRarity = 0
+		for hits = 0, #firstCar.gearSeconds do
+			local rarity =
+				finishShifts(firstCar, RaceConfig.MAX_CLICK_RARITY, false, hits).run.rarity
+			-- Con un solo errore resta il Portale, quindi lo stesso tetto di chi non sbaglia.
+			assert(rarity > previousRarity or hits == #firstCar.gearSeconds)
+			previousRarity = rarity
+		end
+		assert(previousRarity == RaceConfig.MAX_CLICK_RARITY)
 	end,
 
 	["ogni evento porta almeno alla distanza normale e più è raro più va lontano"] = function()
@@ -223,7 +262,7 @@ return {
 		end
 	end,
 
-	["solo FINE DEL MONDO porta la prima auto in fondo, anche con click pessimi"] = function()
+	["solo FINE DEL MONDO porta la prima auto in fondo, qualunque sia la rarità"] = function()
 		local lastZone = ZoneConfig.ZONES[#ZoneConfig.ZONES]
 		local worst = finishShifts(firstCar, RaceConfig.MIN_RARITY, false)
 		local worldEnd = RaceRules.decideLuck(worst, 0, 0)

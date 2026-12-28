@@ -1,6 +1,7 @@
 --!strict
 -- Gli eventi del momento fortuna. Scattano quando la rarità finale raggiunge minRarity; solo
--- FINE DEL MONDO dipende da un'estrazione a parte, la scintilla.
+-- FINE DEL MONDO dipende da un'estrazione a parte, la scintilla. Ogni evento chiede anche una
+-- bravura minima: più è potente, più cambi bisogna azzeccare.
 
 local Types = require("./Types")
 
@@ -9,6 +10,7 @@ local EVENTS: { Types.LuckEvent } = {
 	{
 		id = "NoEvent",
 		minRarity = 2,
+		minHitShare = 0,
 		distanceFactor = 1,
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 0,
@@ -16,6 +18,7 @@ local EVENTS: { Types.LuckEvent } = {
 	{
 		id = "Tailwind",
 		minRarity = 1000000, -- provvisorio
+		minHitShare = 0, -- provvisorio
 		distanceFactor = 1.1, -- provvisorio
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 1.5, -- provvisorio
@@ -23,6 +26,7 @@ local EVENTS: { Types.LuckEvent } = {
 	{
 		id = "SuperTurbo",
 		minRarity = 10000000, -- provvisorio
+		minHitShare = 0.2, -- provvisorio
 		distanceFactor = 1.3, -- provvisorio
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 1.5, -- provvisorio
@@ -30,6 +34,7 @@ local EVENTS: { Types.LuckEvent } = {
 	{
 		id = "MegaNitro",
 		minRarity = 200000000, -- provvisorio
+		minHitShare = 0.4, -- provvisorio
 		distanceFactor = 2, -- provvisorio
 		suspenseSeconds = 2, -- provvisorio
 		sceneSeconds = 4, -- provvisorio
@@ -37,6 +42,7 @@ local EVENTS: { Types.LuckEvent } = {
 	{
 		id = "CrazyRocket",
 		minRarity = 5000000000, -- provvisorio
+		minHitShare = 0.6, -- provvisorio
 		distanceFactor = 4, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
 		sceneSeconds = 5, -- provvisorio
@@ -44,6 +50,7 @@ local EVENTS: { Types.LuckEvent } = {
 	{
 		id = "CosmicPortal",
 		minRarity = 100000000000, -- provvisorio
+		minHitShare = 0.8, -- provvisorio
 		distanceFactor = 8, -- provvisorio
 		suspenseSeconds = 3, -- provvisorio
 		sceneSeconds = 6, -- provvisorio
@@ -54,6 +61,8 @@ local WORLD_END: Types.LuckEvent = {
 	id = "WorldEnd",
 	-- La rarità mostrata: i click da soli si fermano prima (RaceConfig.MAX_CLICK_RARITY).
 	minRarity = 1000000000000,
+	-- Solo a chi azzecca tutti i cambi.
+	minHitShare = 1,
 	-- Non dipende dall'auto: il punto di arrivo sta nelle due quote qui sotto.
 	distanceFactor = 1,
 	suspenseSeconds = 3.5, -- provvisorio
@@ -63,7 +72,7 @@ local WORLD_END: Types.LuckEvent = {
 local LuckConfig = {
 	EVENTS = EVENTS,
 	WORLD_END = WORLD_END,
-	-- La scintilla: probabilità vera di FINE DEL MONDO, uguale per tutti e con qualsiasi click.
+	-- La scintilla: probabilità vera di FINE DEL MONDO per chi azzecca tutti i cambi.
 	WORLD_END_CHANCE = 1 / 1000,
 	-- FINE DEL MONDO si ferma tra queste due quote della strada. Gli altri eventi non superano la
 	-- prima; oltre la seconda resta lo spazio per la frenata.
@@ -92,6 +101,17 @@ function LuckConfig.getEventForRarity(rarity: number): Types.LuckEvent
 		end
 	end
 	return reached
+end
+
+-- La rarità più alta permessa a chi azzecca questa quota di cambi: si ferma appena sotto il primo
+-- evento che non può avere, così numero ed evento vanno sempre d'accordo.
+function LuckConfig.getMaxRarity(hitShare: number): number
+	for _, event in EVENTS do
+		if event.minHitShare > hitShare then
+			return event.minRarity - 1
+		end
+	end
+	return WORLD_END.minRarity - 1
 end
 
 return LuckConfig

@@ -62,9 +62,35 @@ local function getShiftedRarity(run: Types.Run, score: number, luck: number): nu
 	return clampRarity(run.rarity * score ^ (1 / #run.car.gearSeconds) * luck)
 end
 
-local function enterNextGear(run: Types.Run, shiftSeconds: number, rarity: number)
-	run.rarity = rarity
+-- Errore massimo, in secondi, di un cambio azzeccato: è il bordo della zona verde, dove guadagno e
+-- perdita si annullano.
+local function getGreenHalfSeconds(): number
+	local gain = math.log(RaceConfig.SHIFTS_MAX_GAIN)
+	local loss = math.log(RaceConfig.SHIFTS_MAX_LOSS)
+	local closeness = (loss / (gain + loss)) ^ (1 / RaceConfig.SHIFT_SHARPNESS)
+	return (1 - closeness) * RaceConfig.SHIFT_RANGE_SECONDS
+end
+
+-- Secondi tra un click e il momento esatto della marcia attuale.
+local function getShiftError(run: Types.Run, elapsedSeconds: number): number
+	local idealSeconds = run.car.gearSeconds[run.gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+	return math.abs(elapsedSeconds - run.gearStartSeconds - idealSeconds)
+end
+
+-- La quota di cambi azzeccati, da 0 a 1, che si può ancora raggiungere. A cambi finiti è quella vera.
+function RaceMath.getBestHitShare(run: Types.Run): number
+	local shiftCount = #run.car.gearSeconds
+	if shiftCount == 0 then
+		return 1
+	end
+	return (run.hitCount + shiftCount + 1 - run.gear) / shiftCount
+end
+
+local function enterNextGear(run: Types.Run, shiftSeconds: number, rarity: number, isHit: boolean)
 	run.gear += 1
+	run.hitCount += if isHit then 1 else 0
+	-- Ogni cambio sbagliato abbassa il tetto: gli eventi più potenti diventano impossibili.
+	run.rarity = math.min(rarity, LuckConfig.getMaxRarity(RaceMath.getBestHitShare(run)))
 	run.gearStartSeconds = shiftSeconds
 	updateTargetSpeed(run)
 end
@@ -116,6 +142,7 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		hasStarted = startResult.hasStarted,
 		rarity = startResult.rarity,
 		gear = 1,
+		hitCount = 0,
 		gearStartSeconds = 0,
 		targetSpeed = 0,
 		stepCount = 0,
@@ -146,7 +173,8 @@ function RaceMath.advance(run: Types.Run, elapsedSeconds: number)
 		enterNextGear(
 			run,
 			autoShiftSeconds,
-			getShiftedRarity(run, 1 / RaceConfig.SHIFTS_MAX_LOSS, 1)
+			getShiftedRarity(run, 1 / RaceConfig.SHIFTS_MAX_LOSS, 1),
+			false
 		)
 	end
 	if elapsedSeconds >= RaceConfig.DURATION_SECONDS then
@@ -171,9 +199,8 @@ function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: num
 	if not reachClick(run, elapsedSeconds) then
 		return false
 	end
-	local gearElapsedSeconds = elapsedSeconds - run.gearStartSeconds
-	local idealSeconds = run.car.gearSeconds[run.gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
-	local precision = getShiftPrecision(math.abs(gearElapsedSeconds - idealSeconds))
+	local errorSeconds = getShiftError(run, elapsedSeconds)
+	local precision = getShiftPrecision(errorSeconds)
 	local score = RaceConfig.SHIFTS_MAX_GAIN ^ precision
 		/ RaceConfig.SHIFTS_MAX_LOSS ^ (1 - precision)
 	-- Di solito vale 1; in media un cambio per corsa è fortunato, e ogni tanto moltissimo. Dividere
@@ -182,7 +209,8 @@ function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: num
 	enterNextGear(
 		run,
 		elapsedSeconds,
-		getShiftedRarity(run, score, luck ^ RaceConfig.RARITY_GROWTH)
+		getShiftedRarity(run, score, luck ^ RaceConfig.RARITY_GROWTH),
+		errorSeconds <= getGreenHalfSeconds()
 	)
 	return true
 end
@@ -193,7 +221,8 @@ function RaceMath.replayShift(run: Types.Run, elapsedSeconds: number, rarity: nu
 	if not reachClick(run, elapsedSeconds) then
 		return false
 	end
-	enterNextGear(run, elapsedSeconds, rarity or run.rarity)
+	local isHit = getShiftError(run, elapsedSeconds) <= getGreenHalfSeconds()
+	enterNextGear(run, elapsedSeconds, rarity or run.rarity, isHit)
 	return true
 end
 
@@ -216,11 +245,7 @@ function RaceMath.getGreenZone(run: Types.Run): (number?, number?)
 	if not RaceMath.canShift(run) then
 		return nil, nil
 	end
-	local gain = math.log(RaceConfig.SHIFTS_MAX_GAIN)
-	local loss = math.log(RaceConfig.SHIFTS_MAX_LOSS)
-	-- Errore a cui guadagno e perdita si annullano.
-	local closeness = (loss / (gain + loss)) ^ (1 / RaceConfig.SHIFT_SHARPNESS)
-	local halfSeconds = (1 - closeness) * RaceConfig.SHIFT_RANGE_SECONDS
+	local halfSeconds = getGreenHalfSeconds()
 	local gearSeconds = run.car.gearSeconds[run.gear]
 	local idealSeconds = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 	return (idealSeconds - halfSeconds) / gearSeconds, (idealSeconds + halfSeconds) / gearSeconds

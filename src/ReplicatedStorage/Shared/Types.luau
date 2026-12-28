@@ -29,6 +29,8 @@ export type LuckEvent = {
 	id: string,
 	-- Rarità da cui scatta l'evento.
 	minRarity: number,
+	-- Quota di cambi azzeccati (nella zona verde) che serve, da 0 a 1: con meno è impossibile.
+	minHitShare: number,
 	-- Quante volte la distanza normale.
 	distanceFactor: number,
 	-- Per quanto gira il numero dopo l'ultimo cambio, prima dell'accelerazione. Più lungo del ritardo
@@ -71,6 +73,8 @@ export type Run = {
 	rarity: number,
 	-- Marcia inserita, a partire da 1.
 	gear: number,
+	-- Cambi fatti nella zona verde.
+	hitCount: number,
 	-- Secondi dal verde a cui è entrata la marcia.
 	gearStartSeconds: number,
 	targetSpeed: number,
