@@ -49,10 +49,11 @@ local function playRace(car, errorSeconds: number)
 	local run = racer.run
 	while RaceMath.canShift(run) do
 		local gear = run.gear
-		local idealSeconds = car.gearSeconds[gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+		local lengthSeconds = RaceMath.getGearSeconds(run)
+		local idealSeconds = lengthSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 		local clickedAt = GREEN_AT + run.gearStartSeconds + idealSeconds + getError(errorSeconds)
 		if not RaceRules.submitShift(racer, gear, clickedAt, clickedAt, math.random()) then
-			RaceMath.advance(run, run.gearStartSeconds + car.gearSeconds[gear] + 1)
+			RaceMath.advance(run, run.gearStartSeconds + lengthSeconds + 1)
 		end
 	end
 	return racer
@@ -71,7 +72,7 @@ local function finishShifts(car, rarity: number, isEarly: boolean, hitCount: num
 	local racer = startRacer(car, 2)
 	local run = racer.run
 	for gear = 1, #car.gearSeconds do
-		local limitSeconds = car.gearSeconds[gear] + RaceConfig.LIMITER_SECONDS
+		local limitSeconds = RaceMath.getGearSeconds(run) + RaceConfig.LIMITER_SECONDS
 		local clickSeconds = run.gearStartSeconds
 			+ (if isEarly then RaceConfig.CLICK_LOCKOUT_SECONDS + 0.001 else limitSeconds - 0.001)
 		local newRarity = if gear == #car.gearSeconds then rarity else 2
@@ -359,7 +360,7 @@ return {
 				local racer = startRacer(firstCar, 500)
 				for gear = 1, #firstCar.gearSeconds do
 					local clickSeconds = racer.run.gearStartSeconds
-						+ firstCar.gearSeconds[gear]
+						+ RaceMath.getGearSeconds(racer.run)
 						- 0.4
 					local clickedAt = GREEN_AT + clickSeconds
 					assert(RacePrediction.click(prediction, clickSeconds) == gear)
@@ -380,10 +381,7 @@ return {
 
 	["la fortuna si decide una volta sola, a cambi finiti"] = function()
 		local racer = startRacer(firstCar, 500)
-		local lastShiftSeconds = 0
-		for _, gearSeconds in firstCar.gearSeconds do
-			lastShiftSeconds += gearSeconds + RaceConfig.LIMITER_SECONDS
-		end
+		local lastShiftSeconds = DURATION - RaceConfig.LAST_SHIFT_BEFORE_FINISH_SECONDS
 		local dueAt = RaceRules.getLuckDueAt(racer)
 		local expected = GREEN_AT + lastShiftSeconds + RaceConfig.MAX_CLICK_DELAY_SECONDS
 		assert(math.abs(dueAt - expected) < 1e-5)

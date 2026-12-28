@@ -13,7 +13,8 @@ local RARITY_TIERS: { Types.RarityTier } = {
 }
 
 local RaceConfig = {
-	-- Durata della corsa dal verde, uguale per tutti: è l'unico punto in cui è scritta.
+	-- Durata della corsa dal verde, uguale per tutti: è l'unico punto in cui è scritta. Solo la scena di
+	-- un evento raro può finire più tardi.
 	DURATION_SECONDS = 15, -- provvisorio
 	-- Attesa prima della prima luce, in cui i click non contano.
 	READY_SECONDS = 2, -- provvisorio
@@ -69,6 +70,10 @@ local RaceConfig = {
 	SHIFTS_MAX_LOSS = 100, -- provvisorio
 	-- Quanto il motore batte sul limitatore prima di cambiare da solo.
 	LIMITER_SECONDS = 0.4, -- provvisorio
+	-- L'ultimo cambio non arriva mai più tardi di così: meno tempo farebbe schizzare la velocità.
+	LAST_SHIFT_BEFORE_FINISH_SECONDS = 3, -- provvisorio
+	-- Dopo l'ultimo cambio i giri restano fermi dov'erano, ma sotto il limitatore.
+	MAX_FINAL_REVS = 0.9, -- provvisorio
 	-- Dopo ogni cambio i click non contano per questo tempo: evita i doppi tocchi.
 	CLICK_LOCKOUT_SECONDS = 0.2, -- provvisorio
 
@@ -82,6 +87,10 @@ local RaceConfig = {
 	MIN_SPEED_FACTOR = 0.04, -- provvisorio
 	-- Sotto il potenziale: più è alto, prima si ferma chi sbaglia molto.
 	BAD_RUN_SHARPNESS = 3, -- provvisorio
+
+	-- Finché restano cambi si punta solo a questa parte dei metri: così chi crolla alla fine non li ha
+	-- già percorsi, e dopo l'ultimo cambio c'è lo scatto finale.
+	PACE_BEFORE_LAST_SHIFT = 0.7, -- provvisorio
 
 	-- Più è alto, più l'auto impiega a raggiungere la velocità massima.
 	ACCELERATION_SECONDS = 2.5, -- provvisorio

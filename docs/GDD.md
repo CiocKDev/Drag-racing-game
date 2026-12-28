@@ -38,7 +38,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 
 1. **[R]** Un unico tasto per tutto: partenza e cambi marcia.
 2. **[R]** Vince chi percorre più distanza, non chi arriva primo.
-3. **[P]** La corsa ha una durata breve, uguale per tutti e da definire con i test. La distanza valida è quella allo scadere; la frenata finale è solo scenica. *(Interpretazione di "chi arriva più lontano in tot", ancora da confermare.)*
+3. **[R]** La corsa dura 15 secondi, uguali per tutti; il valore potrà cambiare con i test. **L'animazione di un evento raro può finire oltre i 15 secondi**: in quel caso la distanza valida è quella alla fine della scena. Altrimenti è quella allo scadere; la frenata finale è solo scenica. *(Interpretazione di "chi arriva più lontano in tot", ancora da confermare.)*
 4. **[R]** Le auto non si toccano mai: ognuna ha la sua corsia, separata ma vicina alle altre.
 5. **[R]** La distanza dipende da auto, tempismo e fortuna. **La fortuna ha un peso importante.**
 6. **[R]** Esistono eventi molto rari che portano molto lontano. Quanto lontano dipende dall'auto, **tranne per l'evento più raro**, che porta sempre alla fine o quasi della mappa.
@@ -92,7 +92,7 @@ Semaforo da drag race: luci gialle a ritmo costante, poi il verde. Una barra mos
 - Il cronometro parte al verde per tutti.
 
 ### 4.2 Cambio marcia
-Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse.
+Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **una volta sola**, quando la lancetta è lì dentro. Le marce alte durano un po' più di quelle basse. **[R]** Si cambia fino a circa 3 secondi dalla fine: chi è in ritardo trova marce un po' più corte, così l'ultimo cambio non arriva mai più tardi. Dopo l'ultimo cambio i giri del motore restano fermi dov'erano, senza stacchi nel suono.
 
 - **[R]** Non esistono giudizi (Perfect, Great, Good, Bad): ogni click cambia la **rarità** della corsa (sezione 4.3). Più è vicino al momento esatto, più la rarità sale; un click lontano la fa scendere.
 - **[R]** Suono e colpo di telecamera distinguono il click sbagliato, quello buono e quello perfetto (fascia gialla al centro), senza scritte: sulla rarità conta solo la precisione.
@@ -177,7 +177,7 @@ Il momento fortuna arriva **dopo l'ultimo cambio marcia**, quando la rarità è 
 - titolo o distintivo permanente per il giocatore.
 - **[N]** pioggia di monete per tutto il server: un piccolo regalo uguale per tutti, così la fortuna di uno diventa una festa per gli altri.
 
-**[P]** Per gli eventi più rari la scena può durare qualche secondo più della corsa normale. Gli avversari la guardano: è spettacolo anche per loro.
+**[R]** Per gli eventi rari (da Mega Nitro in su) la scena può finire qualche secondo dopo i 15 della corsa normale. Gli altri eventi stanno nei 15 secondi **[P]**. Gli avversari la guardano: è spettacolo anche per loro.
 
 ### 5.5 Record ed economia con gli eventi rari [P]
 
@@ -620,7 +620,7 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 | Domanda | Scelta attuale |
 |---|---|
 | Nome del gioco | Drag a Car! (provvisorio) |
-| Durata della corsa | Fissa e breve, da provare |
+| Durata della corsa | 15 secondi, più l'eventuale scena di un evento raro; da confermare con i test |
 | Numero di auto e zone | Aperto |
 | Velocità, prezzi e lunghezze | Da bilanciare con i test |
 | Frequenza degli eventi intermedi | Da bilanciare; il più raro esce 1 volta su 1000 tra le corse con tutti i cambi azzeccati e mostra 1 su 1.000.000.000.000 |

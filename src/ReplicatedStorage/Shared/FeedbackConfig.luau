@@ -50,22 +50,25 @@ local FeedbackConfig = {
 	MAX_CLICK_PITCH = 1.35, -- provvisorio
 
 	-- Motore. Alla partenza è protagonista: più si carica, più sale.
-	IDLE_ENGINE_VOLUME = 0.18, -- provvisorio
+	IDLE_ENGINE_VOLUME = 0.12, -- provvisorio
 	IDLE_ENGINE_PITCH = 0.8, -- provvisorio
-	CHARGED_ENGINE_VOLUME = 0.65, -- provvisorio
+	CHARGED_ENGINE_VOLUME = 0.4, -- provvisorio
 	CHARGED_ENGINE_PITCH = 1.55, -- provvisorio
 	-- In corsa il tono scende di colpo a ogni cambio e risale piano: così si sente ogni marcia.
-	CRUISE_ENGINE_VOLUME = 0.16, -- provvisorio
+	CRUISE_ENGINE_VOLUME = 0.1, -- provvisorio
+	-- Dopo l'ultimo cambio resta solo il motore di fondo: un po' più forte, per coprire l'accelerazione
+	-- che sfuma.
+	FINAL_ENGINE_VOLUME = 0.14, -- provvisorio
 	LOW_REVS_PITCH = 0.8, -- provvisorio
 	HIGH_REVS_PITCH = 1.15, -- provvisorio
 	-- Accelerazione che riparte a ogni marcia, sopra il motore di fondo.
-	GEAR_VOLUME = 0.28, -- provvisorio
+	GEAR_VOLUME = 0.17, -- provvisorio
 	GEAR_PITCH = 0.92, -- provvisorio
 	-- L'inizio dell'audio è quasi muto: si parte da qui.
 	GEAR_SKIP_SECONDS = 0.6,
-	-- Nelle marce lunghe l'accelerazione sfuma prima che l'audio finisca.
+	-- L'accelerazione sfuma così prima che l'audio finisca, e dopo l'ultimo cambio.
 	GEAR_FADE_SECONDS = 0.8, -- provvisorio
-	BURNED_VOLUME = 0.4, -- provvisorio
+	BURNED_VOLUME = 0.28, -- provvisorio
 	-- In quanto tempo il motore passa da un tono e un volume all'altro: niente strappi.
 	ENGINE_SMOOTH_SECONDS = 0.12, -- provvisorio
 }

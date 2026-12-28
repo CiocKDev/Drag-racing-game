@@ -211,7 +211,11 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		-- Se il server rifiuta un click la zona verde può cambiare anche nella stessa marcia.
 		local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
 		if run.gear ~= shownGear then
-			SoundController.enterGear()
+			if RaceMath.canShift(run) then
+				SoundController.enterGear()
+			else
+				SoundController.holdGear()
+			end
 		end
 		if run.gear ~= shownGear or zoneStart ~= shownZoneStart then
 			shownGear = run.gear

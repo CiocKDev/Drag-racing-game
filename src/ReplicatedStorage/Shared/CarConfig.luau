@@ -7,7 +7,7 @@ local CARS: { [string]: Types.CarData } = {
 	Rusty = {
 		id = "Rusty",
 		potential = 800, -- provvisorio
-		gearSeconds = { 1.5, 1.75, 2, 2.25, 2.45 }, -- provvisorio
+		gearSeconds = { 2, 2.35, 2.7, 3, 3.35 }, -- provvisorio
 		colorHex = "#B5653A", -- provvisorio
 	},
 }

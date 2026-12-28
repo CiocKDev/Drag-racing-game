@@ -42,6 +42,9 @@ local function updateTargetSpeed(run: Types.Run)
 	local stepsLeft = TOTAL_STEPS - run.stepCount
 	local coastSeconds = getCoastSeconds(stepsLeft)
 	local finalDistance = run.car.potential * RaceMath.getSpeedFactor(run.rarity)
+	if RaceMath.canShift(run) then
+		finalDistance *= RaceConfig.PACE_BEFORE_LAST_SHIFT
+	end
 	local missingDistance = finalDistance - run.distance - run.speed * coastSeconds
 	run.targetSpeed = math.max(missingDistance / (stepsLeft * STEP_SECONDS - coastSeconds), 0)
 end
@@ -72,9 +75,26 @@ local function getGreenHalfSeconds(run: Types.Run): number
 	return (1 - closeness) * RaceConfig.SHIFT_RANGE_SECONDS * run.shiftEase
 end
 
+-- Secondi che servono a riempire il contagiri in una marcia iniziata a startSeconds. È la durata
+-- scritta nell'auto, accorciata quanto basta perché, cliccando bene da qui in poi, l'ultima marcia
+-- arrivi al limitatore in tempo.
+local function getGearLength(car: Types.CarData, gear: number, startSeconds: number): number
+	local plannedSeconds = 0
+	for nextGear = gear, #car.gearSeconds do
+		plannedSeconds += car.gearSeconds[nextGear]
+	end
+	local lastLimitSeconds = RaceConfig.DURATION_SECONDS
+		- RaceConfig.LAST_SHIFT_BEFORE_FINISH_SECONDS
+		- RaceConfig.LIMITER_SECONDS
+	-- Ogni marcia prima dell'ultima si lascia un po' prima che sia piena.
+	local savedSeconds = (#car.gearSeconds - gear) * RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+	local availableSeconds = lastLimitSeconds - startSeconds + savedSeconds
+	return car.gearSeconds[gear] * math.min(availableSeconds / plannedSeconds, 1)
+end
+
 -- Secondi tra un click e il momento esatto della marcia attuale.
 local function getShiftError(run: Types.Run, elapsedSeconds: number): number
-	local idealSeconds = run.car.gearSeconds[run.gear] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+	local idealSeconds = RaceMath.getGearSeconds(run) - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 	return math.abs(elapsedSeconds - run.gearStartSeconds - idealSeconds)
 end
 
@@ -85,6 +105,11 @@ local function getShiftQuality(run: Types.Run, errorSeconds: number): Types.Clic
 	end
 	local perfectSeconds = greenHalfSeconds * RaceConfig.PERFECT_ZONE_SHARE
 	return if errorSeconds <= perfectSeconds then "Perfect" else "Good"
+end
+
+-- Quanto dura la marcia attuale, fino al limitatore. Solo finché si può cambiare.
+function RaceMath.getGearSeconds(run: Types.Run): number
+	return getGearLength(run.car, run.gear, run.gearStartSeconds)
 end
 
 -- La quota di cambi azzeccati, da 0 a 1, che si può ancora raggiungere. A cambi finiti è quella vera.
@@ -103,6 +128,9 @@ local function enterNextGear(
 	quality: Types.ClickQuality
 )
 	local isHit = quality ~= "Miss"
+	if run.gear == #run.car.gearSeconds then
+		run.finalRevs = math.min(RaceMath.getRevs(run, shiftSeconds), RaceConfig.MAX_FINAL_REVS)
+	end
 	run.gear += 1
 	run.hitCount += if isHit then 1 else 0
 	run.lastShiftQuality = quality
@@ -187,6 +215,7 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		targetSpeed = 0,
 		stepCount = 0,
 		speed = 0,
+		finalRevs = nil,
 		distance = 0,
 		luckBoost = nil,
 	}
@@ -204,7 +233,7 @@ end
 function RaceMath.advance(run: Types.Run, elapsedSeconds: number)
 	while RaceMath.canShift(run) do
 		local autoShiftSeconds = run.gearStartSeconds
-			+ run.car.gearSeconds[run.gear]
+			+ RaceMath.getGearSeconds(run)
 			+ RaceConfig.LIMITER_SECONDS
 		if elapsedSeconds < autoShiftSeconds or autoShiftSeconds >= RaceConfig.DURATION_SECONDS then
 			break
@@ -273,10 +302,10 @@ end
 
 -- Quanto è pieno il contagiri, da 0 a 1. A 1 il motore batte sul limitatore.
 function RaceMath.getRevs(run: Types.Run, elapsedSeconds: number): number
-	-- L'ultima marcia si riempie piano fino allo scadere e non arriva mai al limitatore.
-	local fillSeconds = run.car.gearSeconds[run.gear]
-		or RaceMath.getFinishSeconds(run) + RaceConfig.BRAKE_SECONDS - run.gearStartSeconds
-	return math.clamp((elapsedSeconds - run.gearStartSeconds) / fillSeconds, 0, 1)
+	if not RaceMath.canShift(run) then
+		return run.finalRevs or 0
+	end
+	return math.clamp((elapsedSeconds - run.gearStartSeconds) / RaceMath.getGearSeconds(run), 0, 1)
 end
 
 -- Zona verde del contagiri nella marcia attuale, da 0 a 1: dentro, anche senza fortuna, la rarità
@@ -286,7 +315,7 @@ function RaceMath.getGreenZone(run: Types.Run): (number?, number?)
 		return nil, nil
 	end
 	local halfSeconds = getGreenHalfSeconds(run)
-	local gearSeconds = run.car.gearSeconds[run.gear]
+	local gearSeconds = RaceMath.getGearSeconds(run)
 	local idealSeconds = gearSeconds - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
 	return (idealSeconds - halfSeconds) / gearSeconds, (idealSeconds + halfSeconds) / gearSeconds
 end
@@ -295,7 +324,7 @@ end
 function RaceMath.getLastAutoShiftSeconds(run: Types.Run): number
 	local shiftSeconds = run.gearStartSeconds
 	for gear = run.gear, #run.car.gearSeconds do
-		shiftSeconds += run.car.gearSeconds[gear] + RaceConfig.LIMITER_SECONDS
+		shiftSeconds += getGearLength(run.car, gear, shiftSeconds) + RaceConfig.LIMITER_SECONDS
 	end
 	return shiftSeconds
 end
