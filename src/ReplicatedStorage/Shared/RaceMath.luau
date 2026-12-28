@@ -197,11 +197,16 @@ function RaceMath.replayShift(run: Types.Run, elapsedSeconds: number, rarity: nu
 	return true
 end
 
+-- Secondi dal verde a cui la corsa finisce: gli eventi più rari possono allungarla.
+function RaceMath.getFinishSeconds(run: Types.Run): number
+	return if run.luckBoost then run.luckBoost.finishSeconds else RaceConfig.DURATION_SECONDS
+end
+
 -- Quanto è pieno il contagiri, da 0 a 1. A 1 il motore batte sul limitatore.
 function RaceMath.getRevs(run: Types.Run, elapsedSeconds: number): number
 	-- L'ultima marcia si riempie piano fino allo scadere e non arriva mai al limitatore.
 	local fillSeconds = run.car.gearSeconds[run.gear]
-		or RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS - run.gearStartSeconds
+		or RaceMath.getFinishSeconds(run) + RaceConfig.BRAKE_SECONDS - run.gearStartSeconds
 	return math.clamp((elapsedSeconds - run.gearStartSeconds) / fillSeconds, 0, 1)
 end
 
@@ -276,11 +281,6 @@ function RaceMath.applyLuck(run: Types.Run, luckResult: Types.LuckResult)
 		finishSeconds = finishSeconds,
 		bonusDistance = luckResult.distance - getNormalDistance(finishedRun, finishSeconds),
 	}
-end
-
--- Secondi dal verde a cui la corsa finisce: gli eventi più rari possono allungarla.
-function RaceMath.getFinishSeconds(run: Types.Run): number
-	return if run.luckBoost then run.luckBoost.finishSeconds else RaceConfig.DURATION_SECONDS
 end
 
 -- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.

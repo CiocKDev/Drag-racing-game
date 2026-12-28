@@ -238,8 +238,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 	end
 
 	local function onFrame(frameSeconds: number)
-		CameraController.follow(car)
 		if not greenAt then
+			CameraController.follow(car)
 			return
 		end
 		local now = workspace:GetServerTimeNow()
@@ -261,6 +261,8 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		if prediction then
 			updateRun(prediction, now, elapsedSeconds, frameSeconds)
 		end
+		-- Dopo aver spostato l'auto: negli eventi rari un fotogramma vale decine di metri.
+		CameraController.follow(car)
 		UIController.setTimeLeft(
 			math.clamp(RaceConfig.DURATION_SECONDS - elapsedSeconds, 0, RaceConfig.DURATION_SECONDS)
 		)

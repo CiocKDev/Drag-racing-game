@@ -259,18 +259,20 @@ return {
 					local previousDistance =
 						RaceMath.getVisualDistance(replay, replay.stepCount / 60)
 					local previousSpeed = nil
-					local topSpeed = 0
 					for frame = replay.stepCount + 1, math.ceil(stopSeconds * 60) do
 						RaceMath.advance(replay, frame / 60)
 						local distance = RaceMath.getVisualDistance(replay, frame / 60)
 						local speed = (distance - previousDistance) * 60
 						assert(speed >= -1e-3, `{label}: torna indietro`)
+						if frame / 60 < finishSeconds then
+							local revs = RaceMath.getRevs(replay, frame / 60)
+							assert(revs < 1, `{label}: motore sul limitatore`)
+						end
 						if previousSpeed then
 							-- Uno strappo sarebbe un salto di velocità in un solo fotogramma.
 							local limit = 40 + luckResult.distance / 50
 							assert(math.abs(speed - previousSpeed) < limit, `{label}: strappo`)
 						end
-						topSpeed = math.max(topSpeed, speed)
 						previousDistance, previousSpeed = distance, speed
 					end
 					assert(previousDistance < ROAD_LENGTH, `{label}: esce dalla strada`)

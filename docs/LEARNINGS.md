@@ -21,6 +21,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 - (2026-12-28) **Sul PC dell'autore Python non funziona** (`No module named 'encodings'`: manca la libreria). Per gli script usare Node o `lune run`.
 - (2026-12-28) **Con il controllo dello schermo Claude non può giocare in Studio se il place è sotto `.claude/worktrees`.** I tasti vengono rifiutati per il percorso nel titolo della finestra. La corsa va provata dall'autore o con il server MCP di Studio. Con un place costruito nella cartella temporanea della sessione (`rojo build default.project.json -o ...`) invece tasti e click funzionano, con il permesso dell'autore per lo schermo intero. I `print` si leggono nei file di `%LOCALAPPDATA%\Roblox\logs`.
+- (2026-12-28) **Pilota automatico per provare molte corse in Studio.** In una copia temporanea del progetto, fuori dalla repo: una funzione in `InputController` che chiama `pressHandler` e un Controller in più che parte, clicca al momento giusto, preme RIGIOCA e scrive l'esito con `print`. Si preme Play una volta e si legge tutto nei log; circa 25 secondi a corsa.
 
 ## Luau e API di Roblox
 
@@ -46,5 +47,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **L'area nascosta del personaggio sta di lato (X = 5000), non lungo Z.** Lungo Z la strada, allungandosi, ci passerebbe sopra. File: src/Workspace/Lobby/HiddenArea.model.json
 
 ## Interfaccia, telecamera e suono
+
+- (2026-12-28) **La telecamera va mossa dopo l'auto, nello stesso fotogramma.** In FINE DEL MONDO l'auto fa decine di metri a fotogramma: con la telecamera aggiornata prima, l'auto spariva in lontananza. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 
 ## Salvataggi
