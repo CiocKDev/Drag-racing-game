@@ -129,8 +129,8 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [ ] 2.9 Prima auto vera: Rusty
 - **Vedrai:** guidi una vera utilitaria arrugginita con l'alettone di cartone, e al volante c'è il tuo avatar.
-- **Da fare:** modello secondo le convenzioni di AGENTS.md; ruote che girano; copia visiva dell'avatar; due scie; un modo di muoversi suo; vernici applicabili. Scrivere in AGENTS.md il metodo usato per costruirla.
-- **Finito quando:** rispetta la "Ricetta di un'auto" (fase 5); l'avatar appare anche con accessori ingombranti; nessun marchio o richiamo a personaggi esistenti; l'autore approva lo stile.
+- **Da fare:** modello secondo le convenzioni di AGENTS.md; ruote che girano; copia visiva dell'avatar; due scie; un modo di muoversi suo; vernici applicabili; dettagli dei potenziamenti (GDD 8.1), mostrati da `CarRenderer` in garage e in gara secondo i livelli comprati. Scrivere in AGENTS.md il metodo usato per costruirla.
+- **Finito quando:** rispetta la "Ricetta di un'auto" (fase 5); ogni livello comprato cambia un dettaglio visibile, in ogni combinazione; l'avatar appare anche con accessori ingombranti; nessun marchio o richiamo a personaggi esistenti; l'autore approva lo stile.
 - **GDD:** 7, 8, 11.2 (scie), 13.1 (punto 7) · **File:** `Assets/Cars`, `CarConfig`, `CarRenderer`, `AGENTS.md`
 - **Dopo:** 2.7 · Parallelo a 2.8
 - **Serve l'autore:** approvare lo stile.
@@ -243,7 +243,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 **Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2.
 
-**Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage. **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
+**Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage; i 12 piccoli dettagli dei potenziamenti (GDD 8.1). **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
 
 Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `SouvenirConfig`; per ogni auto `Assets/Cars`, `CarConfig`. **Una zona e un gruppo di auto si possono fare in parallelo**; due zone, o due gruppi di auto, uno alla volta. GDD: 6.2, 6.3, 7, 9.1 per le zone; 7, 8, 11.2 per le auto.
 

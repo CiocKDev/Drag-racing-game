@@ -259,6 +259,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 - **[R]** Le auto si scelgono nel **garage della lobby**: ci si avvicina e si clicca. **[P]** Nello stesso posto quelle da comprare sono sagome scure con il prezzo: si comprano tenendo premuto, così non si spende per sbaglio. Comprare un'auto la sceglie anche.
 - Il conducente è l'avatar del giocatore, visibile nell'auto.
 - **[R] Potenziamenti:** velocità base, partenza e cambio marcia si potenziano fino a 4 volte ciascuno, con le stesse monete delle auto. Un'auto potenziata al massimo è leggermente più potente di quella dopo appena comprata. **[P]** Valgono solo per quell'auto; si comprano nel garage dall'auto in uso; ogni livello costa più del precedente e potenziare tutto costa circa il 60% dell'auto dopo.
+- **[R] I potenziamenti si vedono:** ogni livello cambia un piccolo dettaglio dell'auto (tabella 8.1). Si fa con i modelli definitivi, non con quelli provvisori a blocchi.
 
 **Idee, dalla più debole alla più forte (elenco aperto):**
 
@@ -276,6 +277,21 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 | Leggendaria | **Deep Drift** | Prototipo sottomarino con pinne |
 | Leggendaria | **Glitch** | Hypercar digitale che si scompone in pixel |
 | Leggendaria | **Nova Prime** | Dragster-razzo con motore a stella |
+
+### 8.1 Aspetto dei potenziamenti
+
+**[R]** Cambiamenti piccoli: l'auto resta riconoscibile e non sembra mai quella successiva. **[P]** Ogni statistica ha la sua zona dell'auto, così si capisce a colpo d'occhio che cosa è stato potenziato:
+
+| Statistica | Zona | Livello 1 | Livello 2 | Livello 3 | Livello 4 |
+|---|---|---|---|---|---|
+| Velocità base | Carrozzeria e alettone | Piccolo spoiler | Minigonne laterali | Alettone più grande | Neon sotto la scocca |
+| Partenza | Ruote posteriori e scarichi | Cerchi colorati | Gomme posteriori più larghe | Scarichi più grossi | Fiammella fissa dagli scarichi |
+| Cambio marcia | Cofano e motore | Presa d'aria | Turbo sporgente | Tubi colorati | Motore che si illumina a ogni cambio azzeccato |
+
+- **[P]** La tabella è la base: ogni auto la adatta al suo tema (Rusty aggiunge pezzi di cartone e nastro, Frostbite cristalli di ghiaccio).
+- **[P]** I dettagli si sommano: un'auto al massimo li ha tutti e dodici. Le tre statistiche sono indipendenti, quindi ogni combinazione di livelli deve stare bene insieme.
+- **[P]** Il dettaglio compare subito dopo l'acquisto, con un piccolo effetto. Si vede nel garage e in gara, anche dagli avversari.
+- Sono solo estetici: i numeri vengono da `UpgradeConfig`. Le vernici non li coprono.
 
 ## 9. Monete e progressione
 
