@@ -26,13 +26,17 @@ Gioco Roblox di drag racing cartoon con un solo tasto: vince chi arriva più lon
    ```
 
 2. Rispondi alle eventuali domande. Claude lavora su un ramo e apre una pull request.
-3. Prova in Studio ciò che c'è scritto in "Vedrai" (sezione sotto).
-4. Se ti convince unisci la pull request, altrimenti spiega nella stessa chat che cosa cambiare.
-5. Per il punto successivo apri un'altra chat.
+3. Apri in Studio il file `build/Prova.rbxl` che ti indica e prova ciò che c'è scritto in "Vedrai".
+4. Se ti convince, unisci la pull request **con il pulsante su GitHub**: non costa token. Altrimenti scrivi nella stessa chat tutte le correzioni in un solo messaggio.
+5. Per il punto successivo apri un'altra chat, dopo aver unito quella prima. Le copie di gioco più vecchie del punto precedente si eliminano da sole.
+
+**Per consumare meno:** ogni messaggio in una chat lunga la fa rileggere tutta. Un'idea che non riguarda il punto va in una chat nuova.
 
 Per bug e modifiche libere scrivi normalmente che cosa vuoi: le regole vengono lette da sole. Due chat insieme solo sui punti che la ROADMAP segna come paralleli, ognuna nel suo worktree.
 
-## Provare il gioco
+## Provare il gioco mentre viene modificato
+
+Per una prova veloce basta `build/Prova.rbxl`. Questi passi servono per vedere le modifiche dal vivo.
 
 1. Doppio click su `dev.cmd` nella cartella del ramo da provare. La prima volta chiede di confermare gli strumenti e crea `DragRacingGame.rbxl`.
 2. Apri `DragRacingGame.rbxl` in Studio, poi **Plugins → Rojo → Connect**.
@@ -42,4 +46,4 @@ Per bug e modifiche libere scrivi normalmente che cosa vuoi: le regole vengono l
 
 ## Usare altre AI
 
-Claude Code su questo PC usa il tuo accesso a GitHub e non richiede token. Un'AI online va collegata **solo a questa repo** con Contents e Pull requests in lettura e scrittura e Actions in lettura; nient'altro. Chiedile: "Leggi AGENTS.md e fai il punto 1.1 della ROADMAP". Un token non va mai scritto in chat, nei file o nei commit.
+Claude Code su questo PC usa il tuo accesso a GitHub e non richiede token. Un'AI online va collegata **solo a questa repo** con Contents e Pull requests in lettura e scrittura e Actions in lettura; nient'altro. Chiedile: "Leggi AGENTS.md e segui .claude/skills/punto/SKILL.md per il punto 1.1". Un token non va mai scritto in chat, nei file o nei commit.

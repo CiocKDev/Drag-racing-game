@@ -2,13 +2,19 @@
 
 Gioco Roblox di drag racing a un tasto. Questo file dice **come** si lavora; [docs/GDD.md](docs/GDD.md) dice **che cosa** si costruisce. L'autore ti dirà solo cosa fare: il resto è qui.
 
-## Prima di scrivere codice
+## Dove vanno i token
 
-1. Leggi [docs/GDD.md](docs/GDD.md): la sezione 0 e quelle del tuo compito. Rispetta i segni [R], [P] e [N].
-2. Leggi tutto [docs/LEARNINGS.md](docs/LEARNINGS.md): errori e scoperte delle AI precedenti.
-3. Trova il punto in [docs/ROADMAP.md](docs/ROADMAP.md): i punti sotto "Dopo" devono essere già fatti. Leggi le sezioni del GDD che cita e chiedi subito ciò che è sotto "Serve l'autore".
-4. Guarda le pull request aperte: se una tocca gli stessi file, fermati e dillo all'autore.
-5. Cerca nel codice se quello che ti serve esiste già.
+I token servono al gioco, non alla procedura. Qualità del codice, test e controlli non si tagliano; tutto il resto sì.
+
+- **Un punto si prepara con `bash scripts/punto.sh 1.6`**: ramo, copia di lavoro, punto, sezioni del GDD citate, LEARNINGS e mappa del codice in un colpo solo. Non leggere per intero GDD e ROADMAP; se manca qualcosa cerca con `grep` e apri solo quella sezione.
+- **Si consegna con `bash scripts/consegna.sh`**: unione di `main`, controlli, invio, pull request ed esito di GitHub. Non rifare quei passi a mano.
+- Del codice leggi i file che cambierai o userai. Dei test solo quelli dei moduli che tocchi. Non rileggere ciò che hai già letto.
+- Raggruppa i comandi in una sola chiamata. Niente subagent, piani scritti, riepiloghi intermedi o documenti non richiesti.
+- **I calcoli e le regole si provano con i test, non guardando Studio.** Studio si usa solo per ciò che si vede o si sente: una prova alla fine, con 3 schermate piccole al massimo. Se serve giocare, prova l'autore. Una schermata in più solo per capire un errore.
+- Non sistemare, rifinire o ricontrollare i punti già finiti, salvo che il compito li rompa: ci pensano i test.
+- Le correzioni chieste dall'autore si fanno e si consegnano: GDD e ROADMAP cambiano solo se cambia una regola del gioco.
+
+Fuori da `/punto` (bug, modifiche libere) leggi solo le voci di [LEARNINGS](docs/LEARNINGS.md) e le sezioni del [GDD](docs/GDD.md) che riguardano la richiesta. Rispetta i segni [R] (deciso dall'autore), [P] e [N] (proposte).
 
 Se le fonti si contraddicono vale quest'ordine: chat dell'autore, GDD, questo file, LEARNINGS. Segnala la differenza. Se manca una decisione di design chiedi; se manca un dettaglio tecnico scegli tu e dillo.
 
@@ -19,21 +25,18 @@ Italiano, risposte brevi, parole semplici. Di' sempre quali file hai cambiato, c
 ## Git
 
 - Mai scrivere direttamente su `main`. Un punto della ROADMAP = un ramo = una pull request. Non anticipare i punti successivi.
-- Ramo: `feat/1.2-cambio-marcia`, `fix/doppio-click`, `docs/...`, partendo da `main` aggiornato.
-- Apri subito la pull request come bozza: così le altre AI vedono che cosa stai toccando.
+- Rami: `feat/1.2-cambio-marcia`, `fix/doppio-click`, `docs/...`, sempre da `origin/main` aggiornato, mai da un altro ramo.
 - Commit in italiano con prefisso: `feat: calcolo della distanza`, `fix:`, `docs:`, `test:`, `chore:`.
-- Prima di chiedere l'unione: riporta `main` nel tuo ramo con `git merge origin/main` (non rebase), risolvi i conflitti senza cancellare il lavoro altrui, esegui i controlli.
+- Conflitti con `main`: si uniscono (non rebase) senza cancellare il lavoro altrui.
 - Mai `push --force`. L'unione in `main` la decide l'autore.
 - Tocca solo i file del compito. Niente riformattazioni o riordini di passaggio.
 - La repo è pubblica: mai chiavi, token, email o dati personali.
 
-## Più chat insieme
+## Copie di lavoro
 
-- Ogni chat che modifica file lavora in una **copia separata** (*git worktree*) con il suo ramo. Mai due chat nella stessa cartella.
-- Insieme solo i punti che la ROADMAP indica come paralleli. Gli altri, uno alla volta.
-- Studio si collega a una sola copia per volta. Per provare un ramo: chiudi l'altra finestra di `dev.cmd`, avvia `dev.cmd` dalla cartella di quel ramo e apri il **suo** `DragRacingGame.rbxl`.
-- Prima di usare il server MCP di Studio controlla che sia aperto il place del tuo ramo: potrebbe essere quello di un'altra chat.
-- Un worktree si elimina solo dopo che il suo ramo è unito o l'autore lo ha scartato.
+- Ogni chat che modifica file lavora in una **copia separata** (*git worktree*) in `.claude/worktrees/`, con il suo ramo. Mai due chat nella stessa cartella. Insieme solo i punti che la ROADMAP indica come paralleli.
+- **Restano solo la copia del punto in corso e quella del punto precedente.** `punto.sh` elimina le più vecchie se sono già in `main` e senza modifiche non salvate. Non eliminarle a mano.
+- Studio si collega a una sola copia per volta. Prima di usare il server MCP di Studio controlla che sia aperto il place del tuo ramo.
 
 ## Dove va ogni cosa
 
@@ -126,11 +129,10 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 - Tutto `Anchored = true`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false` (la lobby può avere collisioni).
 - Un modello finito va salvato come `.rbxm` nella cartella giusta: se resta solo in Studio, le altre AI non lo vedono. Mai due AI sullo stesso `.rbxm`: git non può unirli.
 
-## Controlli prima di finire
+## Prima di finire
 
-1. `bash scripts/check.sh` (Windows: `check.cmd`): formato, lint, tipi, test, build. È lo stesso controllo della pull request. Se non puoi eseguirlo, aspetta l'esito su GitHub.
-2. Logica nuova in `Shared`: aggiungi i test in `tests/`. Bug corretto: aggiungi il test che lo avrebbe trovato, se possibile.
-3. Se hai il server MCP di Roblox Studio: avvia il gioco, leggi la console, prova il compito. Per PvP servono almeno 2 giocatori simulati.
-4. Verifica una per una le voci "Finito quando" del tuo punto, poi mettilo `[x]` in ROADMAP. Di' all'autore che cosa vedrà di nuovo premendo Play.
-5. Scrivi in LEARNINGS ciò che farebbe risparmiare tempo a un'altra AI. Niente diario.
-6. Se hai cambiato una regola, un nome o una struttura, aggiorna il documento nella stessa pull request.
+1. Logica nuova in `Shared`: aggiungi i test in `tests/`. Bug corretto: aggiungi il test che lo avrebbe trovato, se possibile.
+2. Verifica una per una le voci "Finito quando" del punto. `[x]` in ROADMAP solo se sono tutte provate, o confermate dall'autore.
+3. In LEARNINGS solo ciò che farebbe perdere tempo a un'altra AI: al massimo due voci per punto, due righe ciascuna. Correggi o cancella quelle superate.
+4. Se hai cambiato una regola, un nome o una struttura, aggiorna il documento nella stessa pull request.
+5. Durante il lavoro i controlli sono `bash scripts/check.sh` (Windows: `check.cmd`); alla fine li esegue `consegna.sh`.
