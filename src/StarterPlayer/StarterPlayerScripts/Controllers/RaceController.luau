@@ -210,12 +210,17 @@ local function createRace(raceId: number, carData: Types.CarData, lane: number):
 		local run = currentPrediction.run
 		-- Se il server rifiuta un click la zona verde può cambiare anche nella stessa marcia.
 		local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
+		if run.gear ~= shownGear then
+			SoundController.enterGear()
+		end
 		if run.gear ~= shownGear or zoneStart ~= shownZoneStart then
 			shownGear = run.gear
 			shownZoneStart = zoneStart
 			UIController.setGear(shownGear, zoneStart, zoneEnd)
 		end
-		UIController.setRevs(RaceMath.getRevs(run, elapsed))
+		local revs = RaceMath.getRevs(run, elapsed)
+		UIController.setRevs(revs)
+		SoundController.setRevs(revs)
 		if not RaceMath.canShift(run) then
 			updateLuck(currentPrediction, now, elapsed)
 			return

@@ -29,7 +29,7 @@ local FeedbackConfig = {
 	-- Audio di "Roblox" e "Roblox Resources", liberi in ogni esperienza.
 	-- Provvisori: quelli definitivi arrivano con il punto 4.5 della ROADMAP.
 	ENGINE_SOUND_ID = "rbxassetid://80317022777602", -- Car-Engine-Loop
-	LAUNCH_SOUND_ID = "rbxassetid://124958986496512", -- Engine-Accelerate
+	GEAR_SOUND_ID = "rbxassetid://124958986496512", -- Engine-Accelerate
 	BURNED_SOUND_ID = "rbxassetid://87646813759701", -- Engine-Stop
 	MISS_SOUND_ID = "rbxassetid://17208353912", -- Roblox GUI - Negative: tonfo sordo
 	HIT_SOUND_ID = "rbxassetid://16480567946", -- Pinball_Bumper_Weighted_Click_01: colpo caldo
@@ -47,17 +47,23 @@ local FeedbackConfig = {
 	MIN_CLICK_PITCH = 0.9, -- provvisorio
 	MAX_CLICK_PITCH = 1.35, -- provvisorio
 
-	-- Motore. Alla partenza è protagonista: più si carica, più sale. In corsa resta basso e costante.
-	IDLE_ENGINE_VOLUME = 0.25, -- provvisorio
+	-- Motore. Alla partenza è protagonista: più si carica, più sale.
+	IDLE_ENGINE_VOLUME = 0.18, -- provvisorio
 	IDLE_ENGINE_PITCH = 0.8, -- provvisorio
-	CHARGED_ENGINE_VOLUME = 0.9, -- provvisorio
-	CHARGED_ENGINE_PITCH = 1.8, -- provvisorio
-	CRUISE_ENGINE_VOLUME = 0.2, -- provvisorio
-	CRUISE_ENGINE_PITCH = 1.1, -- provvisorio
-	LAUNCH_VOLUME = 0.4, -- provvisorio
+	CHARGED_ENGINE_VOLUME = 0.65, -- provvisorio
+	CHARGED_ENGINE_PITCH = 1.55, -- provvisorio
+	-- In corsa il tono scende di colpo a ogni cambio e risale piano: così si sente ogni marcia.
+	CRUISE_ENGINE_VOLUME = 0.16, -- provvisorio
+	LOW_REVS_PITCH = 0.8, -- provvisorio
+	HIGH_REVS_PITCH = 1.15, -- provvisorio
+	-- Accelerazione che riparte a ogni marcia, sopra il motore di fondo.
+	GEAR_VOLUME = 0.28, -- provvisorio
+	GEAR_PITCH = 0.92, -- provvisorio
 	-- L'inizio dell'audio è quasi muto: si parte da qui.
-	LAUNCH_SKIP_SECONDS = 0.6,
-	BURNED_VOLUME = 0.5, -- provvisorio
+	GEAR_SKIP_SECONDS = 0.6,
+	-- Nelle marce lunghe l'accelerazione sfuma prima che l'audio finisca.
+	GEAR_FADE_SECONDS = 0.8, -- provvisorio
+	BURNED_VOLUME = 0.4, -- provvisorio
 	-- In quanto tempo il motore passa da un tono e un volume all'altro: niente strappi.
 	ENGINE_SMOOTH_SECONDS = 0.12, -- provvisorio
 }

@@ -390,7 +390,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 **Scie [R]:** sempre visibili, due per auto, più lunghe con la velocità, con colore diverso per ogni auto.
 
 ### 11.3 Suono
-- **[R]** Motore protagonista alla partenza, dove sale mentre si carica; in corsa resta basso e costante, con uno stacco a ogni cambio. Suoni morbidi, mai acuti: si riascoltano decine di volte.
+- **[R]** Motore protagonista alla partenza, dove sale mentre si carica; in corsa resta basso, ma ogni marcia si sente: il tono scende di colpo al cambio e risale piano, dalla prima all'ultima. Suoni morbidi, mai acuti: si riascoltano decine di volte.
 - **[R]** Tre suoni di click: sbagliato, buono, perfetto. Alla partenza si sente solo quando l'auto parte davvero.
 - Un suono riconoscibile per ogni livello di fortuna; per FINE DEL MONDO, silenzio e poi musica esclusiva.
 - **[P]** Il suono del click sale appena di tono con la rarità.

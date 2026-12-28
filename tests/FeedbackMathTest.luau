@@ -61,6 +61,18 @@ return {
 		assert(FeedbackConfig.CRUISE_ENGINE_VOLUME < halfVolume)
 	end,
 
+	["in ogni marcia il motore risale, senza superare il tono della partenza"] = function()
+		assert(FeedbackMath.getGearPitch(0) < FeedbackMath.getGearPitch(0.5))
+		assert(FeedbackMath.getGearPitch(0.5) < FeedbackMath.getGearPitch(1))
+		assert(FeedbackMath.getGearPitch(1) < FeedbackConfig.CHARGED_ENGINE_PITCH)
+	end,
+
+	["l'accelerazione sfuma prima che l'audio finisca"] = function()
+		assert(FeedbackMath.getGearVolume(2) == FeedbackConfig.GEAR_VOLUME)
+		assert(FeedbackMath.getGearVolume(0.1) < FeedbackConfig.GEAR_VOLUME)
+		assert(FeedbackMath.getGearVolume(0) == 0)
+	end,
+
 	["lo scossone si spegne"] = function()
 		assert(FeedbackMath.getShakeStrength(0) == 1)
 		assert(FeedbackMath.getShakeStrength(FeedbackConfig.SHAKE_SECONDS) == 0)

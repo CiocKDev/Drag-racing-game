@@ -52,4 +52,16 @@ function FeedbackMath.getChargeEngine(charge: number): (number, number)
 		pitch + (FeedbackConfig.CHARGED_ENGINE_PITCH - pitch) * amount
 end
 
+-- Tono del motore in marcia; revs va da 0 a 1 come nel contagiri.
+function FeedbackMath.getGearPitch(revs: number): number
+	local lowest = FeedbackConfig.LOW_REVS_PITCH
+	return lowest + (FeedbackConfig.HIGH_REVS_PITCH - lowest) * math.clamp(revs, 0, 1)
+end
+
+-- Volume dell'accelerazione quando mancano secondsLeft secondi alla fine dell'audio.
+function FeedbackMath.getGearVolume(secondsLeft: number): number
+	return FeedbackConfig.GEAR_VOLUME
+		* math.clamp(secondsLeft / FeedbackConfig.GEAR_FADE_SECONDS, 0, 1)
+end
+
 return FeedbackMath
