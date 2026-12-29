@@ -34,9 +34,9 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 1. **Richiesta.** Claude la scrive in chat, in un solo blocco da copiare (schema sotto), e si ferma. L'autore la incolla in Vector. Solo se l'autore lo chiede, Claude prova a scriverla in Vector con il controllo dello schermo.
 2. **Controllo in Blender.** Quando l'autore dice che Vector ha finito, Claude verifica con dei comandi nomi, misure, orientamento, triangoli e pezzi separati, e guarda al massimo 3 immagini piccole. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
 3. **Stile.** L'autore guarda il modello in Blender e lo approva **prima** dell'esportazione.
-4. **Esportazione.** Il file Blender finito va in `blender/<Id>.blend`, nella repo; l'esportazione `.fbx` o `.glb` in `build/`, che non si salva nella repo.
-5. **Studio.** L'autore importa il file con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco. Claude, con il server MCP di Studio o con istruzioni passo passo, sistema ciò che chiede `AGENTS.md`: `Root`, pivot, Attachment, `PaintSlot`, `Upgrades`, ancoraggio e collisioni.
-6. **Salvataggio.** Click destro sul modello → *Save to File*, `.rbxm` nella cartella giusta di `Assets`. Poi i controlli e una prova nel gioco.
+4. **Esportazione.** Il file Blender finito va in `blender/<Id>.blend`, nella repo, senza percorsi del computer dentro: la repo è pubblica. Per le auto `scripts/esporta-auto.py` scrive `build/<Id>.glb` e `build/<Id>.json`; il file Blender deve avere un oggetto vuoto per ogni Attachment e la proprietà `Neon` (e `Glow`, se illumina la strada) sui pezzi luminosi.
+5. **Studio.** L'autore importa il `.glb` con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco, senza sistemare niente. Poi click destro sul modello → *Save to File*: per le auto `build/<Id>-studio.rbxm`, per il resto la cartella giusta di `Assets`.
+6. **Preparazione.** Per le auto `lune run scripts/prepara-auto <Id>` rimette scala e posizione, aggiunge `Root`, pivot, Attachment, `PaintSlot` e `Upgrades` e salva il `.rbxm` in `Assets/Cars`; `tests/CarModelTest.luau` lo controlla. Poi una prova nel gioco.
 
 ## La richiesta per Vector
 
