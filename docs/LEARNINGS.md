@@ -49,6 +49,9 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **La lobby è in posizioni fisse, appena dietro il via.** Se cambia la lunghezza della strada in `ZoneConfig` il via si sposta: vanno spostati anche `Plaza` e `Garage` (`tests/LobbyTest.luau` lo segnala). Le auto sulle pedane invece le crea `GarageController` su ogni client, perché ognuno vede le sue. File: src/Workspace/Lobby/Plaza.model.json
 - (2026-12-28) **L'area nascosta del personaggio sta di lato (X = 5000), non lungo Z.** Lungo Z la strada, allungandosi, ci passerebbe sopra. File: src/Workspace/Lobby/HiddenArea.model.json
 
+- (2026-12-29) **Copiare un avatar sul client:** `HasAppearanceLoaded` resta `false` e `CharacterAppearanceLoaded` non arriva mai, quindi non aspettarli. Le giunture degli avatar nuovi sono `AnimationConstraint`, non `Motor6D`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/DriverModel.luau
+- (2026-12-29) **Un file .blend salva dentro di sé i percorsi del computer**, anche nella finestra dei file: prima di metterlo nella repo pubblica cercarci il nome utente (è compresso con zstd). File: blender/Rusty.blend
+
 ## Interfaccia, telecamera e suono
 
 - (2026-12-28) **Audio liberi in ogni esperienza: quelli dell'account ufficiale Roblox.** Si cercano senza Studio con `https://apis.roblox.com/toolbox-service/v1/marketplace/3?creatorType=1&creatorTargetId=1&keyword=...` (nomi e durate da `/v1/items/details?assetIds=...`). Motori d'auto: gruppo "Roblox Resources" (3529469). Per scegliere senza ascoltare: `AudioPlayer` + `Wire` + `AudioAnalyzer` in un place di prova danno volume e quota di acuti; quelli acuti o puri (ping) stancano l'autore. File: src/ReplicatedStorage/Shared/FeedbackConfig.luau

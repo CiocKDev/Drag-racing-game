@@ -30,9 +30,11 @@ local SHIFT_GLOW_SECONDS = 0.6 -- provvisorio
 local SHIFT_GLOW_COLOR = Color3.fromRGB(120, 230, 255) -- provvisorio
 
 -- La durata è fissa: più l'auto è veloce, più la scia è lunga.
-local TRAIL_SECONDS = 0.35 -- provvisorio
+local TRAIL_SECONDS = 0.6 -- provvisorio
 local TRAIL_MAX_STUDS = 160 -- provvisorio
-local TRAIL_WIDTH = 0.7 -- provvisorio
+local TRAIL_WIDTH = 0.9 -- provvisorio
+
+local CHARACTER_WAIT_SECONDS = 10
 
 local SPARKLE_COUNT = 24 -- provvisorio
 local SPARKLE_SECONDS = 0.9 -- provvisorio
@@ -317,12 +319,12 @@ end
 -- Mette al volante l'avatar del giocatore. Se sta ancora comparendo ci sale appena è pronto.
 function CarRenderer.addDriver(car: Model, player: Player)
 	task.spawn(function()
-		if not player:HasAppearanceLoaded() then
-			player.CharacterAppearanceLoaded:Wait()
-		end
-		local character = player.Character
+		-- Il personaggio compare già vestito. CharacterAppearanceLoaded sul client non arriva mai.
+		local character = player.Character or player.CharacterAdded:Wait()
+		character:WaitForChild("HumanoidRootPart", CHARACTER_WAIT_SECONDS)
+		character:WaitForChild("Head", CHARACTER_WAIT_SECONDS)
 		local seat = car:FindFirstChild("DriverSeat", true)
-		if not raceCars[car] or not character or not seat or not seat:IsA("Attachment") then
+		if not raceCars[car] or not seat or not seat:IsA("Attachment") then
 			return
 		end
 		local driver = DriverModel.create(character, seat.WorldCFrame)

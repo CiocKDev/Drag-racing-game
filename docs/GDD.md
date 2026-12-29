@@ -516,6 +516,7 @@ StarterPlayer/StarterPlayerScripts
     ├── MapController     (la mappa delle zone)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
+    ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── CameraController
     ├── VFXController

@@ -138,10 +138,13 @@ for name, part in importedParts do
 		end
 	end
 	if partInfo.isGlowing then
-		local light = Instance.new("PointLight")
+		-- Verso il basso: una luce in ogni direzione tingerebbe anche la carrozzeria.
+		local light = Instance.new("SurfaceLight")
+		light.Face = Enum.NormalId.Bottom
+		light.Angle = 150
 		light.Color = part.Color
-		light.Range = 12
-		light.Brightness = 3
+		light.Range = 8
+		light.Brightness = 4
 		light.Parent = part
 	end
 	local detailName = string.match(name, "^%a+Speed%d")
