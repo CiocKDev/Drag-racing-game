@@ -42,7 +42,7 @@ Per una prova veloce basta `build/Prova.rbxl`. Questi passi servono per vedere l
 2. Apri `DragRacingGame.rbxl` in Studio, poi **Plugins → Rojo → Connect**.
 3. Premi Play. Le modifiche ai file arrivano in Studio da sole.
 
-`check.cmd` esegue tutti i controlli. Il codice si modifica solo nei file della repo, mai in Studio. I modelli fatti in Studio si salvano con click destro → *Save to File* (`.rbxm`) nella cartella indicata in AGENTS.md.
+`check.cmd` esegue tutti i controlli. Il codice si modifica solo nei file della repo, mai in Studio. I modelli fatti in Studio si salvano con click destro → *Save to File* (`.rbxm`) nella cartella indicata in AGENTS.md. Per crearne di nuovi con Vector e Blender: [docs/MODELLI.md](docs/MODELLI.md).
 
 ## Usare altre AI
 

@@ -82,6 +82,11 @@ main() {
 		echo "$block"
 		printf '\n# SEZIONI DEL GDD CITATE\n\n'
 		gdd_sections "$sections"
+		# Il metodo per i modelli 3D serve solo ai punti che ne creano.
+		if grep -qE 'docs/MODELLI\.md|\.rbxm|Assets/(Cars|ZoneModules|MapLOD)|Workspace/Lobby' <<<"$phase $block"; then
+			printf '\n# COME CREARE I MODELLI\n\n'
+			git show origin/main:docs/MODELLI.md
+		fi
 		printf '\n# COSE IMPARATE\n\n'
 		git show origin/main:docs/LEARNINGS.md | sed -n '/^## /,$p'
 		printf '\n# CODICE ESISTENTE (righe, file, a che cosa serve)\n\n'
