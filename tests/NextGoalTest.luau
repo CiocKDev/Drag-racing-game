@@ -8,6 +8,9 @@ local SouvenirConfig = require("../src/ReplicatedStorage/Shared/SouvenirConfig")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
 local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
+local ZONE_2 = ZoneConfig.getZoneStart(2)
+local ZONE_4 = ZoneConfig.getZoneStart(4)
+local ZONE_5 = ZoneConfig.getZoneStart(5)
 local NO_COINS = { distanceCoins = 0, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 
 local function addAllCars(data)
@@ -69,12 +72,13 @@ end
 return {
 	["una corsa normale scopre anche le zone attraversate, una volta sola"] = function()
 		local data = PlayerData.new()
-		local zones = PlayerData.getNewZones(data, "NoEvent", 950)
+		local distance = ZONE_4 + 50
+		local zones = PlayerData.getNewZones(data, "NoEvent", distance)
 		assert(table.concat(zones, " ") == "2 3 4")
-		PlayerData.addRace(data, NO_COINS, "NoEvent", 950)
+		PlayerData.addRace(data, NO_COINS, "NoEvent", distance)
 		assert(table.concat(data.zonesDiscovered, " ") == "1 2 3 4")
-		assert(#PlayerData.getNewZones(data, "NoEvent", 950) == 0)
-		PlayerData.addRace(data, NO_COINS, "NoEvent", 950)
+		assert(#PlayerData.getNewZones(data, "NoEvent", distance) == 0)
+		PlayerData.addRace(data, NO_COINS, "NoEvent", distance)
 		assert(#data.zonesDiscovered == 4)
 	end,
 
@@ -94,8 +98,8 @@ return {
 		for index = 2, #ZoneConfig.ZONES do
 			assert(PlayerData.getZoneState(data, index) == "Seen")
 		end
-		assert(#PlayerData.getNewZones(data, "NoEvent", 250) == 1)
-		PlayerData.addRace(data, NO_COINS, "NoEvent", 250)
+		assert(#PlayerData.getNewZones(data, "NoEvent", ZONE_2 + 50) == 1)
+		PlayerData.addRace(data, NO_COINS, "NoEvent", ZONE_2 + 50)
 		assert(PlayerData.getZoneState(data, 2) == "Discovered")
 		assert(PlayerData.getZoneState(data, 3) == "Seen")
 	end,
@@ -111,7 +115,7 @@ return {
 			assert(Texts.getZoneName(zoneId, isHidden) == Texts.ZONE_HIDDEN_NAME)
 			assert(not string.find(Texts.formatPaintLocked(zoneId, isHidden), name, 1, true))
 		end
-		data.bestLuckyDistance = 1000
+		data.bestLuckyDistance = ZONE_4 + 100
 		assert(not PlayerData.isZoneHidden(data, "IceZone"))
 		assert(Texts.getZoneName("IceZone", false) == Texts.ZONE_NAMES.IceZone)
 		assert(PlayerData.isZoneHidden(data, "LavaZone"))
@@ -119,8 +123,8 @@ return {
 
 	["chi aveva già un record riceve i premi arretrati alla prima corsa normale"] = function()
 		local data = PlayerData.new()
-		data.bestDistance = 600
-		assert(#PlayerData.getNewZones(data, "MegaNitro", 5000) == 0)
+		data.bestDistance = ZoneConfig.getZoneStart(3) + 100
+		assert(#PlayerData.getNewZones(data, "MegaNitro", ZONE_5) == 0)
 		assert(table.concat(PlayerData.getNewZones(data, "NoEvent", 50), " ") == "2 3")
 	end,
 
@@ -135,14 +139,15 @@ return {
 
 	["vince il traguardo più vicino, di ogni tipo"] = function()
 		local data = PlayerData.new()
-		local goal = finishRace(data, "NoEvent", 860, 129)
+		local best = ZONE_4 - 40
+		local goal = finishRace(data, "NoEvent", best, 800)
 		assert(goal.kind == "Zone" and goal.zoneId == nil and goal.meters == 40)
 		assert(Texts.formatGoal(goal) == "Ti mancano 40 metri alla prossima zona")
-		data.bestLuckyDistance = 1000
-		goal = finishRace(data, "NoEvent", 860, 129)
+		data.bestLuckyDistance = ZONE_4 + 100
+		goal = finishRace(data, "NoEvent", best, 800)
 		assert(Texts.formatGoal(goal) == "Ti mancano 40 metri alla Zona del Ghiaccio")
 
-		goal = finishRace(data, "NoEvent", 850, 128)
+		goal = finishRace(data, "NoEvent", best - 10, 800)
 		assert(goal.kind == "Record" and goal.meters == 11)
 
 		data.coins = CarConfig.CARS.Bubble.price - 100
@@ -163,9 +168,9 @@ return {
 		addAllSouvenirs(data)
 		addAllCars(data)
 		-- Senza un record normale non c'è un punto da cui contare.
-		assert(finishRace(data, "MegaNitro", 5000, 60) == nil)
-		data.bestDistance = 860
-		local goal = finishRace(data, "MegaNitro", 5000, 60)
+		assert(finishRace(data, "MegaNitro", ZONE_4 + 100, 60) == nil)
+		data.bestDistance = ZONE_4 - 40
+		local goal = finishRace(data, "MegaNitro", ZONE_4 + 100, 60)
 		-- Le prime zone non sono ancora scoperte, ma il record le ha già superate.
 		assert(goal.kind == "Zone" and goal.zoneId == "IceZone" and goal.isFromRecord)
 	end,

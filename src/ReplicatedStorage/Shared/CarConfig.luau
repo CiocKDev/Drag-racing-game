@@ -51,9 +51,9 @@ local CAR_SPECS: { Types.CarSpec } = {
 	{
 		id = "Bubble",
 		price = 5000, -- provvisorio
-		baseSpeedKmh = 20, -- provvisorio
-		startSpeedKmh = 50, -- provvisorio
-		shiftSpeedKmh = 34, -- provvisorio
+		baseSpeedKmh = 17, -- provvisorio
+		startSpeedKmh = 55, -- provvisorio
+		shiftSpeedKmh = 37, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF8AC4", -- provvisorio
@@ -76,10 +76,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "Bassline",
-		price = 9000, -- provvisorio
-		baseSpeedKmh = 35, -- provvisorio
-		startSpeedKmh = 58, -- provvisorio
-		shiftSpeedKmh = 39, -- provvisorio
+		price = 9700, -- provvisorio
+		baseSpeedKmh = 28, -- provvisorio
+		startSpeedKmh = 72, -- provvisorio
+		shiftSpeedKmh = 49, -- provvisorio
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#3E4A8C", -- provvisorio
@@ -102,10 +102,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "Zigzag",
-		price = 16000, -- provvisorio
-		baseSpeedKmh = 55, -- provvisorio
-		startSpeedKmh = 68, -- provvisorio
-		shiftSpeedKmh = 45, -- provvisorio
+		price = 20000, -- provvisorio
+		baseSpeedKmh = 42, -- provvisorio
+		startSpeedKmh = 95, -- provvisorio
+		shiftSpeedKmh = 65, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FFD21F", -- provvisorio
@@ -128,10 +128,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "NeonKitsune",
-		price = 27000, -- provvisorio
-		baseSpeedKmh = 80, -- provvisorio
-		startSpeedKmh = 80, -- provvisorio
-		shiftSpeedKmh = 52, -- provvisorio
+		price = 36000, -- provvisorio
+		baseSpeedKmh = 60, -- provvisorio
+		startSpeedKmh = 129, -- provvisorio
+		shiftSpeedKmh = 86, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#8A2BE2", -- provvisorio
@@ -154,10 +154,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "Frostbite",
-		price = 46000, -- provvisorio
-		baseSpeedKmh = 110, -- provvisorio
-		startSpeedKmh = 96, -- provvisorio
-		shiftSpeedKmh = 62, -- provvisorio
+		price = 68000, -- provvisorio
+		baseSpeedKmh = 82, -- provvisorio
+		startSpeedKmh = 168, -- provvisorio
+		shiftSpeedKmh = 116, -- provvisorio
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#A8E6FF", -- provvisorio
@@ -180,10 +180,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "Hothead",
-		price = 80000, -- provvisorio
-		baseSpeedKmh = 150, -- provvisorio
-		startSpeedKmh = 114, -- provvisorio
-		shiftSpeedKmh = 72, -- provvisorio
+		price = 130000, -- provvisorio
+		baseSpeedKmh = 115, -- provvisorio
+		startSpeedKmh = 217, -- provvisorio
+		shiftSpeedKmh = 156, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#D8301F", -- provvisorio
@@ -206,10 +206,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "SugarRush",
-		price = 140000, -- provvisorio
-		baseSpeedKmh = 195, -- provvisorio
-		startSpeedKmh = 138, -- provvisorio
-		shiftSpeedKmh = 87, -- provvisorio
+		price = 250000, -- provvisorio
+		baseSpeedKmh = 160, -- provvisorio
+		startSpeedKmh = 279, -- provvisorio
+		shiftSpeedKmh = 210, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF6FB5", -- provvisorio
@@ -232,10 +232,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "RaptorX",
-		price = 250000, -- provvisorio
-		baseSpeedKmh = 250, -- provvisorio
-		startSpeedKmh = 166, -- provvisorio
-		shiftSpeedKmh = 104, -- provvisorio
+		price = 490000, -- provvisorio
+		baseSpeedKmh = 215, -- provvisorio
+		startSpeedKmh = 356, -- provvisorio
+		shiftSpeedKmh = 285, -- provvisorio
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#4F8F2F", -- provvisorio
@@ -258,10 +258,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "DeepDrift",
-		price = 480000, -- provvisorio
-		baseSpeedKmh = 320, -- provvisorio
-		startSpeedKmh = 198, -- provvisorio
-		shiftSpeedKmh = 122, -- provvisorio
+		price = 1100000, -- provvisorio
+		baseSpeedKmh = 275, -- provvisorio
+		startSpeedKmh = 475, -- provvisorio
+		shiftSpeedKmh = 385, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#0F6E9C", -- provvisorio
@@ -284,10 +284,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "Glitch",
-		price = 1000000, -- provvisorio
-		baseSpeedKmh = 410, -- provvisorio
-		startSpeedKmh = 238, -- provvisorio
-		shiftSpeedKmh = 144, -- provvisorio
+		price = 2400000, -- provvisorio
+		baseSpeedKmh = 306, -- provvisorio
+		startSpeedKmh = 663, -- provvisorio
+		shiftSpeedKmh = 523, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#1A1A1A", -- provvisorio
@@ -310,10 +310,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 	},
 	{
 		id = "NovaPrime",
-		price = 2000000, -- provvisorio
-		baseSpeedKmh = 520, -- provvisorio
-		startSpeedKmh = 290, -- provvisorio
-		shiftSpeedKmh = 174, -- provvisorio
+		price = 5300000, -- provvisorio
+		baseSpeedKmh = 340, -- provvisorio
+		startSpeedKmh = 912, -- provvisorio
+		shiftSpeedKmh = 710, -- provvisorio
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#F4F4FF", -- provvisorio

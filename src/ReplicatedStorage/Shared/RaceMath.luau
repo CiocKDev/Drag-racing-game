@@ -155,7 +155,10 @@ local function enterNextGear(
 	run.shiftEase = math.min(run.shiftEase * easeChange, RaceConfig.MAX_SHIFT_EASE)
 	-- Ogni cambio sbagliato abbassa il tetto: gli eventi più potenti diventano impossibili.
 	local maxRarity = LuckConfig.getMaxRarity(RaceMath.getBestHitShare(run), run.car)
-	run.rarity = math.min(rarity, maxRarity)
+	local minRarity = if run.hitCount > 0
+		then RaceConfig.MIN_RARITY_AFTER_HIT
+		else RaceConfig.MIN_RARITY
+	run.rarity = math.clamp(rarity, minRarity, maxRarity)
 	run.gearStartSeconds = shiftSeconds
 	if isHit then
 		addSpeed(run, run.car.shiftSpeedKmh)

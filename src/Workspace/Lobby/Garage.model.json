@@ -7,7 +7,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [116, 1, 110],
-				"CFrame": [118, 1, 27125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [118, 1, 102125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.333, 0.337, 0.416],
 				"Material": "SmoothPlastic",
 				"TopSurface": "Smooth",
@@ -20,7 +20,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [116, 24, 1],
-				"CFrame": [118, 13, 27069.5, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [118, 13, 102069.5, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.549, 0.302, 1],
 				"Material": "SmoothPlastic",
 				"TopSurface": "Smooth",
@@ -33,7 +33,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [116, 24, 1],
-				"CFrame": [118, 13, 27180.5, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [118, 13, 102180.5, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.549, 0.302, 1],
 				"Material": "SmoothPlastic",
 				"TopSurface": "Smooth",
@@ -46,7 +46,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [1, 24, 112],
-				"CFrame": [176.5, 13, 27125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [176.5, 13, 102125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.416, 0.208, 0.816],
 				"Material": "SmoothPlastic",
 				"TopSurface": "Smooth",
@@ -59,7 +59,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [3, 24, 3],
-				"CFrame": [61.5, 13, 27071, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [61.5, 13, 102071, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.157, 0.941, 1],
 				"Material": "Neon",
 				"TopSurface": "Smooth",
@@ -72,7 +72,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [3, 24, 3],
-				"CFrame": [61.5, 13, 27179, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [61.5, 13, 102179, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.157, 0.941, 1],
 				"Material": "Neon",
 				"TopSurface": "Smooth",
@@ -85,7 +85,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [2, 10, 60],
-				"CFrame": [61.5, 27, 27125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [61.5, 27, 102125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.106, 0.102, 0.2],
 				"Material": "SmoothPlastic",
 				"TopSurface": "Smooth",
@@ -98,7 +98,7 @@
 			"properties": {
 				"Anchored": true,
 				"Size": [1.5, 1.5, 108],
-				"CFrame": [61.5, 24.7, 27125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
+				"CFrame": [61.5, 24.7, 102125, 1, 0, 0, 0, 1, 0, 0, 0, 1],
 				"Color": [0.157, 0.941, 1],
 				"Material": "Neon",
 				"TopSurface": "Smooth",

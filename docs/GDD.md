@@ -129,6 +129,8 @@ Un **contagiri** si riempie. Vicino alla fine c'è una zona verde: si clicca **u
 
 **[R]** Una corsa quasi tutta sbagliata si ferma molto presto: con la prima auto, di solito, prima di 100 metri. Con almeno 4 cambi sbagliati su 5 la rarità ha un tetto molto basso, che la fortuna non può superare **[P]**. Chi guida bene va molto più lontano.
 
+**[R] Progressione lenta.** La prima zona è lunga: con la prima auto uscirne è quasi impossibile, serve un evento. Con le auto più forti ci si resta solo sbagliando tutto: **[P]** alle Leggendarie basta un cambio azzeccato, perché chi ne azzecca almeno uno ha una rarità minima garantita. Così auto nuove e potenziamenti contano davvero.
+
 **Equilibrio cercato:** l'abilità premia nel lungo periodo, ma la singola corsa resta incerta. Un numero fortunato deve poter ribaltare una gara tra giocatori vicini; uno rarissimo anche una gara che sembrava persa.
 
 ### 5.2 Scala degli eventi
@@ -194,7 +196,7 @@ Senza queste due regole, un solo colpo di fortuna rovinerebbe la progressione:
 
 ### 6.1 Struttura
 - **[R]** Un rettilineo unico, lunghissimo, dettagliato e pieno di colori, diviso in zone.
-- **Numero e lunghezza delle zone non sono fissati.** Le prime sono più corte, per far vedere presto cose nuove; le successive si allungano.
+- **Numero e lunghezza delle zone non sono fissati.** Le prime sono più corte e le successive si allungano, ma **[R]** già la prima è una meta da conquistare (sezione 5.1).
 - La mappa deve essere molto più lunga di quanto si raggiunga con le prime auto. La fine deve sembrare quasi irraggiungibile.
 - **[P]** Corsie parallele vicine, separate da uno spartitraffico basso a tema (neon, cordoli, fiori...). In Solo si usa una corsia centrale.
 - Cartelli con la distanza a intervalli regolari e grandi archi nei punti importanti.
@@ -253,7 +255,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 - **[R]** Le auto si comprano con le monete. La prima è gratuita.
 - Ogni auto ha un potenziale maggiore della precedente. Il salto deve notarsi subito.
 - **[R]** La seconda si compra dopo circa 7–8 vittorie 1v1; poi l'attesa cresce. Le ultime devono essere molto difficili da sbloccare: le Leggendarie chiedono da circa 150 a oltre 400 vittorie ciascuna **[P]**.
-- Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova.
+- Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova. **[P]** Ogni auto ha circa un terzo di potenziale in più della precedente.
 - Un'auto migliore porta più lontano anche con gli eventi rari, tranne FINE DEL MONDO.
 - Ogni auto ha tema, scia, suono del motore e animazione di partenza propri.
 - **[R]** Le auto si scelgono nel **garage della lobby**: ci si avvicina e si clicca. **[P]** Nello stesso posto quelle da comprare sono sagome scure con il prezzo: si comprano tenendo premuto, così non si spende per sbaglio. Comprare un'auto la sceglie anche.

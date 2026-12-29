@@ -43,6 +43,9 @@ local RaceConfig = {
 	-- Più è alto, più i numeri rari diventano enormi; quelli comuni restano piccoli.
 	RARITY_GROWTH = 1.7, -- provvisorio
 	MIN_RARITY = 2,
+	-- Chi ha azzeccato almeno un cambio non scende sotto questa rarità: con le auto forti basta per
+	-- uscire dalla prima zona, con le prime sono pochi metri.
+	MIN_RARITY_AFTER_HIT = 100, -- provvisorio
 
 	-- Cambio marcia: il momento esatto cade poco prima di fondo scala, uguale per tutte le marce.
 	SHIFT_IDEAL_BEFORE_LIMIT_SECONDS = 0.45, -- provvisorio
@@ -99,7 +102,7 @@ local RaceConfig = {
 	-- Frenata scenica dopo lo scadere: non cambia la distanza valida.
 	BRAKE_SECONDS = 2, -- provvisorio
 	-- Le auto più veloci frenano in meno tempo: oltre questi metri uscirebbero dalla strada.
-	MAX_BRAKE_DISTANCE = 500, -- provvisorio
+	MAX_BRAKE_DISTANCE = 1800, -- provvisorio
 
 	-- Corsie affiancate. Dispari, così in Solo si corre in quella centrale.
 	LANE_COUNT = 5, -- provvisorio

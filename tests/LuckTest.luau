@@ -8,6 +8,7 @@ local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
 local RacePrediction = require("../src/ReplicatedStorage/Shared/RacePrediction")
 local RaceRules = require("../src/ReplicatedStorage/Shared/RaceRules")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
+local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
 local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local GREEN_AT = 1798412345.678
@@ -259,7 +260,7 @@ return {
 		end
 		-- Resta fuori solo chi era già passato prima dell'ultimo errore.
 		assert(farCount / badCount < 0.2, `{farCount} su {badCount} oltre i 100 metri`)
-		assert(cleanTotal / cleanCount > 10 * badTotal / badCount)
+		assert(cleanTotal / cleanCount > 8 * badTotal / badCount)
 	end,
 
 	["ogni evento porta almeno alla distanza normale e più è raro più va lontano"] = function()
@@ -341,7 +342,9 @@ return {
 	end,
 
 	["l'accelerazione è fluida, non torna indietro e finisce ai metri esatti"] = function()
-		for _, car in { firstCar, bestCar } do
+		local upgrades = { BaseSpeed = 4, StartSpeed = 4, ShiftSpeed = 4 }
+		local fullCar = UpgradeConfig.getUpgradedCar(bestCar, upgrades)
+		for _, car in { firstCar, bestCar, fullCar } do
 			for _, event in getAllEvents(car) do
 				for _, isEarly in { true, false } do
 					local racer =

@@ -7,18 +7,20 @@ local Types = require("./Types")
 -- Metri di un modulo di strada: ogni zona è lunga un numero intero di moduli.
 local MODULE_LENGTH = 100 -- provvisorio
 
+-- La prima è lunga apposta: con la prima auto se ne esce solo con un evento, con le più forti basta
+-- azzeccare un cambio (tests/ProgressionTest.luau).
 local ZONES: { Types.ZoneData } = {
-	{ id = "NeonCity", length = 200, colorHex = "#8A4DFF" }, -- provvisorio
-	{ id = "TropicalBeach", length = 300, colorHex = "#2EC9BE" }, -- provvisorio
-	{ id = "DesertCanyon", length = 400, colorHex = "#E8853A" }, -- provvisorio
-	{ id = "IceZone", length = 600, colorHex = "#B5E3FF" }, -- provvisorio
-	{ id = "LavaZone", length = 800, colorHex = "#C4321E" }, -- provvisorio
-	{ id = "CandyWorld", length = 1100, colorHex = "#FF9FD0" }, -- provvisorio
-	{ id = "DinosaurJungle", length = 1500, colorHex = "#7FB52B" }, -- provvisorio
-	{ id = "UnderwaterAbyss", length = 2000, colorHex = "#1F6FD6" }, -- provvisorio
-	{ id = "CyberCity", length = 2700, colorHex = "#D91FC0" }, -- provvisorio
-	{ id = "OuterSpace", length = 3600, colorHex = "#2B2A6E" }, -- provvisorio
-	{ id = "RainbowVoid", length = 4800, colorHex = "#FFF0B8" }, -- provvisorio
+	{ id = "NeonCity", length = 1500, colorHex = "#8A4DFF" }, -- provvisorio
+	{ id = "TropicalBeach", length = 2000, colorHex = "#2EC9BE" }, -- provvisorio
+	{ id = "DesertCanyon", length = 2600, colorHex = "#E8853A" }, -- provvisorio
+	{ id = "IceZone", length = 3300, colorHex = "#B5E3FF" }, -- provvisorio
+	{ id = "LavaZone", length = 4200, colorHex = "#C4321E" }, -- provvisorio
+	{ id = "CandyWorld", length = 5300, colorHex = "#FF9FD0" }, -- provvisorio
+	{ id = "DinosaurJungle", length = 6600, colorHex = "#7FB52B" }, -- provvisorio
+	{ id = "UnderwaterAbyss", length = 8100, colorHex = "#1F6FD6" }, -- provvisorio
+	{ id = "CyberCity", length = 9700, colorHex = "#D91FC0" }, -- provvisorio
+	{ id = "OuterSpace", length = 11300, colorHex = "#2B2A6E" }, -- provvisorio
+	{ id = "RainbowVoid", length = 13400, colorHex = "#FFF0B8" }, -- provvisorio
 }
 
 local roadLength = 0
