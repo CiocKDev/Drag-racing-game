@@ -9,6 +9,7 @@ local RewardConfig = require("./RewardConfig")
 local SouvenirConfig = require("./SouvenirConfig")
 local Types = require("./Types")
 local UpgradeConfig = require("./UpgradeConfig")
+local ZoneConfig = require("./ZoneConfig")
 
 local PlayerData = {}
 
@@ -49,13 +50,56 @@ function PlayerData.getNewRecord(
 	return if distance > data.bestDistance then "Normal" else nil
 end
 
--- Una corsa finita: la conta, aggiunge le sue monete e aggiorna il record che le spetta.
+-- Le zone raggiunte per la prima volta da una corsa finita a distance metri, comprese quelle
+-- attraversate. Gli eventi rari non ne scoprono. Si parte dal record normale, non solo da questa corsa:
+-- così chi ha giocato prima che esistessero i premi li riceve comunque.
+function PlayerData.getNewZones(
+	data: Types.PlayerData,
+	eventId: string,
+	distance: number
+): { number }
+	local newZones = {}
+	if LuckConfig.isRareEvent(eventId) then
+		return newZones
+	end
+	for index = 1, ZoneConfig.getZoneIndexAt(math.max(distance, data.bestDistance)) do
+		if not table.find(data.zonesDiscovered, index) then
+			table.insert(newZones, index)
+		end
+	end
+	return newZones
+end
+
+-- Seen: vista solo grazie a un evento raro, con il premio ancora da conquistare.
+function PlayerData.getZoneState(data: Types.PlayerData, zoneIndex: number): Types.ZoneState
+	if table.find(data.zonesDiscovered, zoneIndex) then
+		return "Discovered"
+	end
+	local farthestDistance = math.max(data.bestDistance, data.bestLuckyDistance)
+	return if zoneIndex <= ZoneConfig.getZoneIndexAt(farthestDistance) then "Seen" else "Hidden"
+end
+
+-- true se il giocatore non è mai stato in questa zona: il suo nome non va scritto da nessuna parte.
+function PlayerData.isZoneHidden(data: Types.PlayerData, zoneId: string): boolean
+	for index, zone in ZoneConfig.ZONES do
+		if zone.id == zoneId then
+			return PlayerData.getZoneState(data, index) == "Hidden"
+		end
+	end
+	return true
+end
+
+-- Una corsa finita: la conta, aggiunge le sue monete, segna le zone scoperte e aggiorna il record che
+-- le spetta.
 function PlayerData.addRace(
 	data: Types.PlayerData,
 	reward: Types.RaceReward,
 	eventId: string,
 	distance: number
 )
+	for _, zoneIndex in PlayerData.getNewZones(data, eventId, distance) do
+		table.insert(data.zonesDiscovered, zoneIndex)
+	end
 	local newRecord = PlayerData.getNewRecord(data, eventId, distance)
 	if newRecord == "Normal" then
 		data.bestDistance = distance

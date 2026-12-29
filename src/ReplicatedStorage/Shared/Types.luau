@@ -234,7 +234,27 @@ export type RacerResult = {
 	newRecord: RecordKind?,
 	-- nil se l'auto non è partita o se non è stato registrato.
 	souvenir: SouvenirDrop?,
+	-- nil se l'auto non è partita, se la corsa non è stata registrata o se non resta nulla.
+	nextGoal: Goal?,
 }
+
+-- Il traguardo mostrato a fine corsa.
+export type Goal =
+	{
+		kind: "Zone",
+		-- nil se non è mai stata vista: il nome resta una sorpresa.
+		zoneId: string?,
+		meters: number,
+		-- true dopo un evento raro: i metri si contano dal record normale, non da questa corsa.
+		isFromRecord: boolean,
+	}
+	| { kind: "Record", meters: number }
+	-- races sono le corse uguali a questa che servono; nil dopo un evento raro, che non si ripete.
+	| { kind: "Car", carId: string, missingCoins: number, races: number? }
+	| { kind: "Album", zoneId: string, missingCount: number }
+
+-- Una zona sulla mappa: scoperta, vista solo grazie a un evento raro, mai vista.
+export type ZoneState = "Discovered" | "Seen" | "Hidden"
 
 -- Monete di una corsa, divise per motivo.
 export type RaceReward = {
@@ -243,6 +263,8 @@ export type RaceReward = {
 	eventCoins: number,
 	-- In più per il nuovo record in Solo; 0 se non c'è stato.
 	recordCoins: number,
+	-- Premi delle zone scoperte con questa corsa; 0 se non ce ne sono.
+	zoneCoins: number,
 }
 
 -- Risposta dei remote BuyCar, SelectCar, BuyUpgrade e SelectPaint.
@@ -269,7 +291,7 @@ export type PlayerData = {
 	worldEndCount: number,
 	wins: number,
 	races: number,
-	-- Numeri delle zone, nell'ordine di ZoneConfig.
+	-- Zone di cui si è già avuto il premio: i loro numeri, nell'ordine di ZoneConfig.
 	zonesDiscovered: { number },
 	tutorialDone: boolean,
 	-- Id del souvenir -> versioni trovate.

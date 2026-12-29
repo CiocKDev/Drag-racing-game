@@ -1,6 +1,6 @@
 --!strict
 -- Le zone della strada, in ordine dal via alla fine. Per aggiungerne una basta una riga qui e il
--- suo nome in Texts.ZONE_NAMES.
+-- suo nome in Texts (ZONE_NAMES e ZONE_DESTINATIONS).
 
 local Types = require("./Types")
 
@@ -34,14 +34,28 @@ local ZoneConfig = {
 
 -- La zona a distance metri dal via. Prima del via vale la prima zona, oltre la fine l'ultima.
 function ZoneConfig.getZoneAt(distance: number): Types.ZoneData
+	return ZONES[ZoneConfig.getZoneIndexAt(distance)]
+end
+
+-- Il numero della zona a distance metri, da 1.
+function ZoneConfig.getZoneIndexAt(distance: number): number
 	local zoneEnd = 0
-	for _, zone in ZONES do
+	for index, zone in ZONES do
 		zoneEnd += zone.length
 		if distance < zoneEnd then
-			return zone
+			return index
 		end
 	end
-	return ZONES[#ZONES]
+	return #ZONES
+end
+
+-- I metri a cui inizia una zona.
+function ZoneConfig.getZoneStart(zoneIndex: number): number
+	local zoneStart = 0
+	for index = 1, zoneIndex - 1 do
+		zoneStart += ZONES[index].length
+	end
+	return zoneStart
 end
 
 -- Posizione sulla mappa da 0 (via) a 1 (fine). Ogni zona occupa lo stesso spazio: in scala reale le

@@ -4,6 +4,7 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
+local NextGoal = require("../src/ReplicatedStorage/Shared/NextGoal")
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
 local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
@@ -58,6 +59,7 @@ local function newServer()
 			Remotes = remotes,
 			Shared = {
 				LuckConfig = LuckConfig,
+				NextGoal = NextGoal,
 				PlayerData = PlayerData,
 				RaceConfig = RaceConfig,
 				RaceMath = RaceMath,
@@ -66,6 +68,7 @@ local function newServer()
 				SouvenirConfig = SouvenirConfig,
 				Types = {},
 				UpgradeConfig = UpgradeConfig,
+				ZoneConfig = ZoneConfig,
 			},
 		},
 	}
@@ -80,7 +83,8 @@ local function newServer()
 			changeData = function(player, change)
 				return if server.hasData then change(player.data) else nil
 			end,
-			addRace = function()
+			addRace = function(player, ...)
+				PlayerData.addRace(player.data, ...)
 				return true
 			end,
 		},
@@ -326,6 +330,42 @@ return {
 		local souvenir = server.getLast(racer, "RaceResult")[2][1].souvenir
 		assert(souvenir.unlockedPaintId == paintId, "Vernice non annunciata")
 		assert(server.invoke("SelectPaint", racer, paintId) == "Done")
+	end,
+
+	["il premio di una zona arriva una volta sola, con il traguardo successivo"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		-- Con l'auto più forte anche una corsa senza cambi supera la prima zona.
+		racer.data.ownedCars, racer.data.selectedCar = { "Rusty", "NovaPrime" }, "NovaPrime"
+		local results = {}
+		for attempt = 1, 2 do
+			startRace(server, racer)
+			server.advance(60)
+			results[attempt] = server.getLast(racer, "RaceResult")[2][1]
+		end
+		local zoneIndex = ZoneConfig.getZoneIndexAt(results[1].distance)
+		assert(zoneIndex > 1, `solo {results[1].distance} m`)
+		local expectedCoins = 0
+		for index = 2, zoneIndex do
+			expectedCoins += RewardConfig.getZoneCoins(ZoneConfig.getZoneStart(index))
+		end
+		assert(results[1].reward.zoneCoins == expectedCoins)
+		assert(results[2].reward.zoneCoins == 0, "Premio dato due volte")
+		assert(#racer.data.zonesDiscovered == zoneIndex)
+		assert(results[1].nextGoal and results[2].nextGoal, "Nessun traguardo")
+		local totalCoins = 0
+		for _, result in results do
+			totalCoins += RewardConfig.getTotalCoins(result.reward) + result.souvenir.duplicateCoins
+		end
+		assert(racer.data.coins == totalCoins)
+	end,
+
+	["chi non parte non vede nessun traguardo"] = function()
+		local server = newServer()
+		local idle = server.join(1)
+		server.send("JoinQueue", idle, "Solo")
+		server.advance(60)
+		assert(server.getLast(idle, "RaceResult")[2][1].nextGoal == nil)
 	end,
 
 	["modalità chiuse o inventate e dati mancanti non fanno partire nulla"] = function()

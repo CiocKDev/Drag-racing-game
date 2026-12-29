@@ -6,7 +6,7 @@ local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
 
 local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
 
-local NO_COINS = { distanceCoins = 0, eventCoins = 0, recordCoins = 0 }
+local NO_COINS = { distanceCoins = 0, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 
 return {
 	["al primo ingresso non c'è un record"] = function()
