@@ -42,6 +42,15 @@ local function getSoloCoins(car, eventId: string): number
 end
 
 return {
+	["ogni auto ha una scia di un colore solo suo"] = function()
+		local colors = {}
+		for _, car in CarConfig.CAR_LIST do
+			assert(string.match(car.trailHex, "^#%x%x%x%x%x%x$"), car.id)
+			assert(not colors[car.trailHex], car.id)
+			colors[car.trailHex] = true
+		end
+	end,
+
 	["la prima auto è gratuita e tutte hanno nome, fascia e colori"] = function()
 		assert(CARS[1].id == CarConfig.DEFAULT_CAR_ID and CARS[1].price == 0)
 		assert(#CARS >= 12)

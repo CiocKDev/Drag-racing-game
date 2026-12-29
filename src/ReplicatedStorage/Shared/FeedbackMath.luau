@@ -62,6 +62,13 @@ function FeedbackMath.getChargeEngine(charge: number): (number, number)
 		pitch + (FeedbackConfig.CHARGED_ENGINE_PITCH - pitch) * amount
 end
 
+-- Quanto cambia in ogni istante il tono di un motore che tossisce: 1 è quello normale. sputter va da 0 a 1.
+function FeedbackMath.getSputter(sputter: number, seconds: number): number
+	-- Tre onde con ritmi lontani tra loro: i colpi di tosse non sembrano regolari.
+	local cough = math.sin(seconds * 31) * math.sin(seconds * 7.3) * math.sin(seconds * 2.1)
+	return 1 - sputter * math.max(cough, 0)
+end
+
 -- Tono del motore in marcia; revs va da 0 a 1 come nel contagiri.
 function FeedbackMath.getGearPitch(revs: number): number
 	local lowest = FeedbackConfig.LOW_REVS_PITCH

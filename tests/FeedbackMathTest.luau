@@ -35,6 +35,17 @@ return {
 		assert(previous == 1560)
 	end,
 
+	["un motore che tossisce scende di tono e torna, gli altri no"] = function()
+		local lowest = 1
+		for step = 0, 1000 do
+			assert(FeedbackMath.getSputter(0, step / 100) == 1)
+			local pitch = FeedbackMath.getSputter(0.2, step / 100)
+			assert(pitch >= 0.8 and pitch <= 1)
+			lowest = math.min(lowest, pitch)
+		end
+		assert(lowest < 0.9)
+	end,
+
 	["il numero conta dal vecchio al nuovo valore senza tornare indietro"] = function()
 		assertCounts(200, 12093)
 		assertCounts(12093, 200)

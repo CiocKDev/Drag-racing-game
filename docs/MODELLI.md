@@ -2,7 +2,7 @@
 
 Metodo deciso dall'autore **[R]** per ogni modello nuovo o da rifare: auto, zone, oggetti giganti, souvenir, lobby. Nomi, misure e orientamento finali sono in `AGENTS.md`, "Spazio e modelli"; qui c'è il percorso per arrivarci.
 
-**Provvisorio finché non si è provato su Rusty (2.9):** correggere qui ciò che risulta diverso.
+Provato su Rusty (2.9): se per altri modelli qualcosa risulta diverso, correggerlo qui.
 
 ## Chi fa cosa
 
@@ -11,6 +11,8 @@ Metodo deciso dall'autore **[R]** per ogni modello nuovo o da rifare: auto, zone
 | **Claude Code** | Scrive la richiesta per Vector, controlla e corregge la scena in Blender, esporta, prepara il modello per il gioco |
 | **[Vector](https://heyvector.co/integrations/blender)** | Costruisce il modello nel file aperto in Blender. Non risulta un modo per dargli lavori da un altro programma: la richiesta passa dalla sua chat |
 | **Autore** | Incolla la richiesta in Vector, approva lo stile, importa in Studio e salva il `.rbxm` |
+
+**[R] I modelli li costruisce solo Vector.** Claude non ne crea una versione sua, nemmeno di prova o da confrontare: in Vector l'autore può già scegliere tra più modelli di AI. Se Vector non basta, Claude lo dice e aspetta.
 
 Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
@@ -32,9 +34,9 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 1. **Richiesta.** Claude la scrive in chat, in un solo blocco da copiare (schema sotto), e si ferma. L'autore la incolla in Vector. Solo se l'autore lo chiede, Claude prova a scriverla in Vector con il controllo dello schermo.
 2. **Controllo in Blender.** Quando l'autore dice che Vector ha finito, Claude verifica con dei comandi nomi, misure, orientamento, triangoli e pezzi separati, e guarda al massimo 3 immagini piccole. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
 3. **Stile.** L'autore guarda il modello in Blender e lo approva **prima** dell'esportazione.
-4. **Esportazione.** Il file Blender finito va in `blender/<Id>.blend`, nella repo; l'esportazione `.fbx` o `.glb` in `build/`, che non si salva nella repo.
-5. **Studio.** L'autore importa il file con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco. Claude, con il server MCP di Studio o con istruzioni passo passo, sistema ciò che chiede `AGENTS.md`: `Root`, pivot, Attachment, `PaintSlot`, `Upgrades`, ancoraggio e collisioni.
-6. **Salvataggio.** Click destro sul modello → *Save to File*, `.rbxm` nella cartella giusta di `Assets`. Poi i controlli e una prova nel gioco.
+4. **Esportazione.** Il file Blender finito va in `blender/<Id>.blend`, nella repo, senza percorsi del computer dentro: la repo è pubblica. Per le auto `scripts/esporta-auto.py` scrive `build/<Id>.glb` e `build/<Id>.json`; il file Blender deve avere un oggetto vuoto per ogni Attachment e la proprietà `Neon` (e `Glow`, se illumina la strada) sui pezzi luminosi.
+5. **Studio.** L'autore importa il `.glb` con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco, senza sistemare niente. Poi click destro sul modello → *Save to File*: per le auto `build/<Id>-studio.rbxm`, per il resto la cartella giusta di `Assets`.
+6. **Preparazione.** Per le auto `lune run scripts/prepara-auto <Id>` rimette scala e posizione, aggiunge `Root`, pivot, Attachment, `PaintSlot` e `Upgrades` e salva il `.rbxm` in `Assets/Cars`; `tests/CarModelTest.luau` lo controlla. Poi una prova nel gioco.
 
 ## La richiesta per Vector
 

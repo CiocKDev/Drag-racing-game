@@ -44,6 +44,18 @@ function UpgradeConfig.getLevel(upgrades: Types.CarUpgrades, statId: string): nu
 	return math.clamp(upgrades[statId] or 0, 0, MAX_LEVEL)
 end
 
+-- I dettagli da mostrare sull'auto, uno per ogni livello comprato: sono i nomi dei Model nella cartella
+-- Upgrades del suo modello, per esempio StartSpeed2.
+function UpgradeConfig.getDetailNames(upgrades: Types.CarUpgrades): { string }
+	local names = {}
+	for _, statId in STAT_IDS do
+		for level = 1, UpgradeConfig.getLevel(upgrades, statId) do
+			table.insert(names, statId .. level)
+		end
+	end
+	return names
+end
+
 -- I km/h di una statistica a un certo livello. car è l'auto di CarConfig, senza potenziamenti.
 function UpgradeConfig.getStat(car: Types.CarData, statId: string, level: number): number
 	local startValue = readStat(car, statId)

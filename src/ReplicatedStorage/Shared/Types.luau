@@ -21,6 +21,20 @@ export type CarBlocks = {
 	spoilerHeight: number,
 }
 
+-- Il modo di muoversi di un'auto (CarMotion).
+export type CarMotionStyle = {
+	-- Quanta parte del movimento c'è già a motore acceso e auto ferma, da 0 a 1.
+	idleShare: number,
+	hopStuds: number,
+	hopsPerSecond: number,
+	-- Dondolio verso i lati.
+	swayDegrees: number,
+	-- Alla partenza il muso si alza di tanto, in più balzi.
+	launchDegrees: number,
+	launchHops: number,
+	launchSeconds: number,
+}
+
 -- Un'auto come è scritta in CarConfig.
 export type CarSpec = {
 	id: string,
@@ -39,6 +53,12 @@ export type CarSpec = {
 	gearSeconds: { number },
 	-- Colore del modello provvisorio a blocchi, in esadecimale: i Config non usano tipi di Roblox.
 	colorHex: string,
+	-- Colore delle due scie, diverso per ogni auto.
+	trailHex: string,
+	motion: CarMotionStyle,
+	-- Tono del motore rispetto a quello normale, che vale 1, e quanto tossisce: 0 per niente.
+	enginePitch: number,
+	engineSputter: number,
 	blocks: CarBlocks,
 }
 
