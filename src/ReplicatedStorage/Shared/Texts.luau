@@ -33,6 +33,23 @@ local ZONE_DESTINATIONS: { [string]: string } = {
 	RainbowVoid = "al Vuoto Arcobaleno",
 }
 
+-- Insegne ai lati della strada: la chiave è l'attributo SignText nei modelli di Assets/ZoneModules.
+local SCENERY_SIGNS: { [string]: string } = {
+	City = "CITTÀ AL NEON",
+	Garage = "OFFICINA",
+	Tires = "GOMME",
+	Tower = "N\nE\nO\nN",
+	Turbo = "TURBO",
+	Noodles = "SPAGHETTI",
+	Arcade = "SALA GIOCHI",
+	Hotel = "HOTEL",
+	Karaoke = "KARAOKE",
+	Night = "APERTO DI NOTTE",
+	Go = "VAI!",
+	Drift = "DRIFT",
+	Radio = "RADIO NOTTE",
+}
+
 -- La chiave è l'id in CarConfig.
 local CAR_NAMES: { [string]: string } = {
 	Rusty = "RUSTY",
@@ -201,6 +218,7 @@ local Texts = {
 	UPGRADE = "POTENZIA",
 	UPGRADES = "POTENZIAMENTI",
 	ZONE_DESTINATIONS = ZONE_DESTINATIONS,
+	SCENERY_SIGNS = SCENERY_SIGNS,
 	ZONE_DISCOVERED = "SCOPERTA!",
 	ZONE_HIDDEN = "?",
 	ZONE_HIDDEN_NAME = "ZONA MISTERIOSA",

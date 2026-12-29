@@ -52,6 +52,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-29) **Copiare un avatar sul client:** `HasAppearanceLoaded` resta `false` e `CharacterAppearanceLoaded` non arriva mai, quindi non aspettarli. Le giunture degli avatar nuovi sono `AnimationConstraint`, non `Motor6D`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/DriverModel.luau
 - (2026-12-29) **Un file .blend salva dentro di sé i percorsi del computer**, anche nella finestra dei file: prima di metterlo nella repo pubblica cercarci il nome utente (è compresso con zstd). File: blender/Rusty.blend
 
+- (2026-12-29) **Guardare una zona senza premere Play:** uno script Lune mette i moduli in un `.rbxl` con `Lighting` e telecamera già pronti. Va impostata anche `Camera.Focus` davanti, altrimenti Studio apre la vista girata all'indietro. File: scripts/costruisci-citta.luau
+
 ## Interfaccia, telecamera e suono
 
 - (2026-12-28) **Audio liberi in ogni esperienza: quelli dell'account ufficiale Roblox.** Si cercano senza Studio con `https://apis.roblox.com/toolbox-service/v1/marketplace/3?creatorType=1&creatorTargetId=1&keyword=...` (nomi e durate da `/v1/items/details?assetIds=...`). Motori d'auto: gruppo "Roblox Resources" (3529469). Per scegliere senza ascoltare: `AudioPlayer` + `Wire` + `AudioAnalyzer` in un place di prova danno volume e quota di acuti; quelli acuti o puri (ping) stancano l'autore. File: src/ReplicatedStorage/Shared/FeedbackConfig.luau

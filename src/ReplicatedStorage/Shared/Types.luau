@@ -70,12 +70,37 @@ export type CarData = CarSpec & {
 -- Livelli comprati di un'auto: id in UpgradeConfig.STAT_IDS -> livello. Se manca vale 0.
 export type CarUpgrades = { [string]: number }
 
+-- Cielo, luce, particelle, musica e colori della strada di una zona. Colori in esadecimale.
+export type ZoneLook = {
+	-- Ora del giorno, da 0 a 24.
+	clockTime: number,
+	brightness: number,
+	ambientHex: string,
+	-- Foschia che copre i palazzi lontani: densità da 0 a 1 e colori vicino e verso l'orizzonte.
+	fogDensity: number,
+	fogHaze: number,
+	fogHex: string,
+	fogDecayHex: string,
+	bloomIntensity: number,
+	-- Lucine sospese nell'aria.
+	moteHexes: { string },
+	musicId: string,
+	roadHex: string,
+	groundHex: string,
+	-- Spartitraffico e paletti, luminosi.
+	lineHex: string,
+}
+
 export type ZoneData = {
 	id: string,
 	-- Metri, un multiplo di ZoneConfig.MODULE_LENGTH.
 	length: number,
-	-- Colore dei moduli provvisori, in esadecimale.
+	-- Colore della zona sulla mappa e, finché non ha un look, dei suoi moduli. In esadecimale.
 	colorHex: string,
+	-- I modelli di Assets/ZoneModules ai lati della strada, uno per modulo, dall'inizio della zona. Se
+	-- sono meno dei moduli si ricomincia dal primo.
+	modules: { string }?,
+	look: ZoneLook?,
 }
 
 -- Una versione rara di un souvenir si trova con probabilità tra minChance (tutti i cambi sbagliati) e

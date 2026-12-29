@@ -43,7 +43,7 @@ local AlbumController = {}
 local function showSlot(slot: Slot, souvenir: Types.SouvenirData)
 	local versions = playerData.souvenirs[souvenir.id] or {}
 	local bestVersion = SouvenirConfig.getBestVersion(versions)
-	SouvenirTile.show(slot.tile, souvenir.icon, bestVersion)
+	SouvenirTile.show(slot.tile, souvenir.id, bestVersion)
 	slot.nameLabel.Text = if bestVersion
 		then Texts.SOUVENIR_NAMES[souvenir.id]
 		else Texts.SOUVENIR_MISSING

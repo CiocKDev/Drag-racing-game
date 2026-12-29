@@ -1,16 +1,60 @@
 --!strict
 -- Le zone della strada, in ordine dal via alla fine. Per aggiungerne una basta una riga qui e il
--- suo nome in Texts (ZONE_NAMES e ZONE_DESTINATIONS).
+-- suo nome in Texts (ZONE_NAMES e ZONE_DESTINATIONS). Senza modules e look la zona resta grigia.
 
 local Types = require("./Types")
 
 -- Metri di un modulo di strada: ogni zona è lunga un numero intero di moduli.
 local MODULE_LENGTH = 100 -- provvisorio
 
+-- 01 ha la partenza, 02 la monorotaia e 04 la gru gigante: 01 e 04 compaiono una volta sola. Due moduli
+-- uguali stanno sempre ad almeno quattro posti di distanza.
+local NEON_CITY_MODULES = {
+	"NeonCity01",
+	"NeonCity03",
+	"NeonCity05",
+	"NeonCity06",
+	"NeonCity02",
+	"NeonCity04",
+	"NeonCity07",
+	"NeonCity03",
+	"NeonCity05",
+	"NeonCity06",
+	"NeonCity02",
+	"NeonCity07",
+	"NeonCity03",
+	"NeonCity05",
+	"NeonCity06",
+}
+
+local NEON_CITY_LOOK: Types.ZoneLook = {
+	clockTime = 0, -- provvisorio
+	brightness = 1.5, -- provvisorio
+	ambientHex = "#8A78C8", -- provvisorio
+	fogDensity = 0.26, -- provvisorio
+	fogHaze = 1.6, -- provvisorio
+	fogHex = "#5A2F9E", -- provvisorio
+	fogDecayHex = "#C23A9A", -- provvisorio
+	bloomIntensity = 0.45, -- provvisorio
+	moteHexes = { "#22E6FF", "#FF3FA4" }, -- provvisorio
+	-- Audio di "Roblox", libero in ogni esperienza: HR - WASSA (Instrumental). Il definitivo arriva con il
+	-- punto 4.5 della ROADMAP.
+	musicId = "rbxassetid://17422122997", -- provvisorio
+	roadHex = "#2B2740", -- provvisorio
+	groundHex = "#15102B", -- provvisorio
+	lineHex = "#5A2FB8", -- provvisorio
+}
+
 -- La prima è lunga apposta: con la prima auto se ne esce solo con un evento, con le più forti basta
 -- azzeccare un cambio (tests/ProgressionTest.luau).
 local ZONES: { Types.ZoneData } = {
-	{ id = "NeonCity", length = 1500, colorHex = "#8A4DFF" }, -- provvisorio
+	{
+		id = "NeonCity",
+		length = 1500, -- provvisorio
+		colorHex = "#8A4DFF", -- provvisorio
+		modules = NEON_CITY_MODULES,
+		look = NEON_CITY_LOOK,
+	},
 	{ id = "TropicalBeach", length = 2000, colorHex = "#2EC9BE" }, -- provvisorio
 	{ id = "DesertCanyon", length = 2600, colorHex = "#E8853A" }, -- provvisorio
 	{ id = "IceZone", length = 3300, colorHex = "#B5E3FF" }, -- provvisorio
@@ -58,6 +102,22 @@ function ZoneConfig.getZoneStart(zoneIndex: number): number
 		zoneStart += ZONES[index].length
 	end
 	return zoneStart
+end
+
+-- Il modello ai lati del modulo di strada moduleIndex, che è 0 al via. nil prima del via, oltre la fine e
+-- nelle zone che non ne hanno ancora.
+function ZoneConfig.getModuleId(moduleIndex: number): string?
+	local startMeter = moduleIndex * MODULE_LENGTH
+	if startMeter < 0 or startMeter >= roadLength then
+		return nil
+	end
+	local zoneIndex = ZoneConfig.getZoneIndexAt(startMeter)
+	local modules = ZONES[zoneIndex].modules
+	if not modules then
+		return nil
+	end
+	local place = (startMeter - ZoneConfig.getZoneStart(zoneIndex)) / MODULE_LENGTH
+	return modules[place % #modules + 1]
 end
 
 -- Posizione sulla mappa da 0 (via) a 1 (fine). Ogni zona occupa lo stesso spazio: in scala reale le

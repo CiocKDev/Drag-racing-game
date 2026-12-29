@@ -474,6 +474,7 @@ ReplicatedStorage
 │   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
+│   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
@@ -489,6 +490,7 @@ ReplicatedStorage
 │   ├── Cars
 │   ├── ZoneModules
 │   ├── MapLOD
+│   ├── Souvenirs
 │   └── VFX
 └── Remotes
 ServerScriptService
@@ -520,6 +522,8 @@ StarterPlayer/StarterPlayerScripts
     ├── CarRenderer
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
+    ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
+    ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)
     ├── CameraController
     ├── VFXController
     ├── SoundController

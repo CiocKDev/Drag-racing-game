@@ -46,11 +46,12 @@ Il percorso in `src/` è identico a quello in Studio. **La repo è la fonte di v
 |---|---|
 | Formule, configurazioni, testi, tipi condivisi | `src/ReplicatedStorage/Shared/` |
 | Remote, un file ciascuno | `src/ReplicatedStorage/Remotes/<Nome>.model.json` |
-| Modelli 3D ed effetti, un `.rbxm` ciascuno | `src/ReplicatedStorage/Assets/{Cars,ZoneModules,MapLOD,VFX}/` |
+| Modelli 3D ed effetti, un `.rbxm` ciascuno | `src/ReplicatedStorage/Assets/{Cars,ZoneModules,MapLOD,Souvenirs,VFX}/` |
 | Logica del server | `src/ServerScriptService/Services/<Nome>Service.luau` |
 | Librerie esterne, mai modificate | `src/ServerScriptService/Vendor/` |
 | Logica del client | `src/StarterPlayer/StarterPlayerScripts/Controllers/` |
 | File Blender dei modelli finiti | `blender/<Id>.blend` |
+| Modelli di Vector già importati, da mettere nei moduli di zona | `blender/<Id>.rbxm` |
 | Lobby, divisa in più `.rbxm` | `src/Workspace/Lobby/` |
 | Test | `tests/<Modulo>Test.luau` |
 
@@ -121,7 +122,7 @@ return RaceService
 
 ## Spazio e modelli
 
-**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare: Claude scrive la richiesta, solo Vector costruisce in Blender (Claude non fa mai una sua versione), Claude controlla e corregge, l'autore approva e importa in Studio. `punto.sh` lo mostra già quando serve.
+**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. I modelli importanti li costruisce solo Vector (Claude non fa mai una sua versione), gli sfondi delle zone li fa Claude. Claude finisce il resto del lavoro e manda **tutte le richieste insieme**; l'autore costruisce tutti i modelli; Claude li controlla ed esporta insieme; l'autore li importa insieme in Studio. `punto.sh` mostra già il metodo quando serve.
 
 Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 
@@ -131,6 +132,9 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 - **Vernici:** le parti dell'auto che cambiano colore hanno l'attributo `PaintSlot` = `Body` (carrozzeria) o `Accent` (secondo colore); le altre non si verniciano mai.
 - **Ruote:** i pezzi che girano con una ruota, come i cerchi, hanno l'attributo `Wheel` = nome della ruota.
 - **Modulo di zona:** Model con pivot all'inizio, al centro della strada, a Y = 0, che si estende verso -Z. Attributo `LengthStuds`. Nome: id zona + numero, `IceZone01`.
+- **Lati della strada** (misure della Città al Neon, valide per tutte le zone), in studs dal centro: fino a 38 niente sotto i 40 di altezza; da 41 marciapiede; da 62 modelli in primo piano, alti 28–68; da 150 sfondo medio, 120–200; da 300 sfondo lontano, 210–340. Un modulo è lungo 300 studs e ha al massimo 300 pezzi. Ordine dei moduli, cielo, luce e musica: `modules` e `look` in `ZoneConfig`.
+- **Elementi animati:** attributo `Motion` (i nomi sono in `SceneryMotion`) e `MotionPhase` da 0 a 1. **Insegne:** attributo `SignText` sul pannello, chiave di `Texts.SCENERY_SIGNS`; la scritta va sulla faccia +Z.
+- **`MapLOD/<id zona>`:** la zona intera semplificata, stessi pivot e verso dei moduli, `LengthStuds` = lunghezza della zona. **Souvenir:** `Assets/Souvenirs/<id>`, largo al massimo 4 studs, centro sull'origine, davanti verso -Z; senza modello si vede l'emoji.
 - Tutto `Anchored = true`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false` (la lobby può avere collisioni).
 - Un modello finito va salvato come `.rbxm` nella cartella giusta: se resta solo in Studio, le altre AI non lo vedono. Mai due AI sullo stesso `.rbxm`: git non può unirli.
 
