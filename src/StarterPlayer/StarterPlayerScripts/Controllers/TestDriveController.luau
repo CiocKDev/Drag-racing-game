@@ -41,10 +41,15 @@ local function startDrive()
 	if not RaceController.stopRace() then
 		return
 	end
-	local car =
-		CarRenderer.create(CarConfig.CARS[CarConfig.DEFAULT_CAR_ID], RaceMath.getCenterLane(), "")
+	local car = CarRenderer.create(
+		CarConfig.CARS[CarConfig.DEFAULT_CAR_ID],
+		RaceMath.getCenterLane(),
+		"",
+		{}
+	)
+	CarRenderer.addDriver(car, Players.LocalPlayer)
 	ReplicatedStorage.Remotes.RaceSetup.OnClientEvent:Once(function()
-		car:Destroy()
+		CarRenderer.destroy(car)
 	end)
 	UIController.showRace()
 	UIController.setStartVisible(false)
@@ -62,8 +67,8 @@ local function startDrive()
 		-- Parte e si ferma piano; a metà strada va al doppio della velocità media.
 		local progress = (1 - math.cos(math.pi * elapsedSeconds / DRIVE_SECONDS)) / 2
 		local distance = ZoneConfig.ROAD_LENGTH * progress
-		CarRenderer.setDistance(car, distance)
-		CameraController.follow(car)
+		CarRenderer.update(car, distance, frameSeconds)
+		CameraController.follow(CarRenderer.getRoadPosition(car))
 		MapStreamer.update(distance)
 		UIController.setDistance(distance)
 		UIController.setTimeLeft(DRIVE_SECONDS - elapsedSeconds)

@@ -53,7 +53,8 @@ local RaceController = {}
 
 local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 	local carData = UpgradeConfig.getUpgradedCar(CarConfig.CARS[setup.carId], setup.upgrades)
-	local car = CarRenderer.create(carData, setup.lane, setup.paintId)
+	local car = CarRenderer.create(carData, setup.lane, setup.paintId, setup.upgrades)
+	CarRenderer.addDriver(car, Players.LocalPlayer)
 	local bestDistance = setup.bestDistance
 	MapStreamer.update(0)
 	MapStreamer.setRecord(bestDistance)
@@ -79,6 +80,8 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 	local isRecordPassed = bestDistance <= 0
 	-- Metri tra l'auto disegnata e quella calcolata: evita lo scatto quando risponde il server.
 	local correction = 0
+	-- Metri a cui l'auto è disegnata.
+	local visualDistance = 0
 	local isTimeUp = false
 	local result: Types.RacerResult? = nil
 	local frameConnection: RBXScriptConnection
@@ -91,6 +94,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 				local quality = prediction.run.lastShiftQuality
 				SoundController.playShift(quality, prediction.run.rarity)
 				VFXController.playShift(quality)
+				CarRenderer.playShift(car, quality)
 				UIController.playShift()
 				Remotes.Click:FireServer(raceId, clickNumber, inputAt)
 			end
@@ -102,6 +106,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		UIController.showStartResult(startResult)
 		if startResult.hasStarted then
 			SoundController.playLaunch(startQuality)
+			CarRenderer.playLaunch(car)
 			VFXController.playShift(startQuality)
 		elseif startResult.isBurned then
 			SoundController.playBurned()
@@ -273,8 +278,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		local run = currentPrediction.run
 		RaceMath.advance(run, elapsedSeconds)
 		correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
-		local visualDistance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
-		CarRenderer.setDistance(car, visualDistance)
+		visualDistance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
 		MapStreamer.update(visualDistance)
 		local finishSeconds = RaceMath.getFinishSeconds(run)
 		local raceDistance =
@@ -295,7 +299,8 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 
 	local function onFrame(frameSeconds: number)
 		if not greenAt then
-			CameraController.follow(car)
+			CarRenderer.update(car, visualDistance, frameSeconds)
+			CameraController.follow(CarRenderer.getRoadPosition(car))
 			return
 		end
 		local now = workspace:GetServerTimeNow()
@@ -317,8 +322,9 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		if prediction then
 			updateRun(prediction, now, elapsedSeconds, frameSeconds)
 		end
+		CarRenderer.update(car, visualDistance, frameSeconds)
 		-- Dopo aver spostato l'auto: negli eventi rari un fotogramma vale decine di metri.
-		CameraController.follow(car)
+		CameraController.follow(CarRenderer.getRoadPosition(car))
 		VFXController.updateCamera(frameSeconds)
 		UIController.updateBounces(frameSeconds)
 		UIController.setTimeLeft(
@@ -391,7 +397,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 
 	UIController.showRace()
 	UIController.setRecord(bestDistance)
-	SoundController.startEngine()
+	SoundController.startEngine(carData)
 	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
 
@@ -408,7 +414,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 			frameConnection:Disconnect()
 			SoundController.stopEngine()
 			VFXController.reset()
-			car:Destroy()
+			CarRenderer.destroy(car)
 		end,
 	}
 end

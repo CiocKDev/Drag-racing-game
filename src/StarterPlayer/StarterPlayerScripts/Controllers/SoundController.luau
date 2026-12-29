@@ -25,6 +25,9 @@ local recordSound: Sound
 -- Volume e tono a cui il motore si avvicina un po' a ogni fotogramma.
 local engineVolume = 0
 local enginePitch = FeedbackConfig.IDLE_ENGINE_PITCH
+-- Il timbro dell'auto in corsa, da CarConfig.
+local carPitch = 1
+local carSputter = 0
 -- Secondi in cui l'accelerazione deve ancora sfumare; infinito se non deve.
 local gearFadeSeconds = math.huge
 
@@ -59,10 +62,13 @@ local function playClick(quality: Types.ClickQuality, pitch: number)
 end
 
 -- Il motore al minimo, in attesa del semaforo.
-function SoundController.startEngine()
+function SoundController.startEngine(car: Types.CarData)
+	carPitch = car.enginePitch
+	carSputter = car.engineSputter
+	gearSound.PlaybackSpeed = FeedbackConfig.GEAR_PITCH * carPitch
 	SoundController.setCharge(0)
 	engineSound.Volume = 0
-	engineSound.PlaybackSpeed = enginePitch
+	engineSound.PlaybackSpeed = enginePitch * carPitch
 	engineSound:Play()
 end
 
@@ -86,7 +92,7 @@ function SoundController.enterGear()
 	engineVolume = FeedbackConfig.CRUISE_ENGINE_VOLUME
 	SoundController.setRevs(0)
 	engineSound.Volume = 0
-	engineSound.PlaybackSpeed = enginePitch
+	engineSound.PlaybackSpeed = enginePitch * carPitch
 	if not engineSound.IsPlaying then
 		engineSound:Play()
 	end
@@ -139,7 +145,8 @@ local function updateEngine(frameSeconds: number)
 	end
 	local share = 1 - math.exp(-frameSeconds / FeedbackConfig.ENGINE_SMOOTH_SECONDS)
 	engineSound.Volume += (engineVolume - engineSound.Volume) * share
-	engineSound.PlaybackSpeed += (enginePitch - engineSound.PlaybackSpeed) * share
+	local targetPitch = enginePitch * carPitch * FeedbackMath.getSputter(carSputter, os.clock())
+	engineSound.PlaybackSpeed += (targetPitch - engineSound.PlaybackSpeed) * share
 	if engineVolume == 0 and engineSound.Volume < SILENT_VOLUME then
 		engineSound:Stop()
 	end

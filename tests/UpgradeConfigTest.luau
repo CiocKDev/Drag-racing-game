@@ -75,6 +75,23 @@ return {
 		end
 	end,
 
+	["ogni livello comprato aggiunge un dettaglio, in ogni combinazione"] = function()
+		assert(#UpgradeConfig.getDetailNames({}) == 0)
+		for baseLevel = 0, MAX_LEVEL do
+			for startLevel = 0, MAX_LEVEL do
+				for shiftLevel = 0, MAX_LEVEL do
+					local names = UpgradeConfig.getDetailNames({
+						BaseSpeed = baseLevel,
+						StartSpeed = startLevel,
+						ShiftSpeed = shiftLevel,
+					})
+					assert(#names == baseLevel + startLevel + shiftLevel)
+					assert(shiftLevel == 0 or table.find(names, `ShiftSpeed{shiftLevel}`))
+				end
+			end
+		end
+	end,
+
 	["potenziare tutto costa meno dell'auto successiva"] = function()
 		for index = 1, #CARS - 1 do
 			local total = 0

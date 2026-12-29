@@ -53,8 +53,9 @@ type Stand = {
 	prompt: ProximityPrompt,
 	clickDetector: ClickDetector,
 	model: Model?,
-	-- La vernice con cui è disegnata l'auto, o LOCKED_LOOK; nil finché non lo è.
+	-- Vernice, o LOCKED_LOOK, e dettagli con cui è disegnata l'auto; nil finché non lo è.
 	shownLook: string?,
+	shownDetails: { string },
 }
 
 local stands: { Stand } = {}
@@ -151,15 +152,19 @@ local function useStand(car: Types.CarData, platform: Part)
 	end
 end
 
-local function drawCar(stand: Stand, look: string)
-	if stand.shownLook == look then
+local function drawCar(stand: Stand, look: string, upgrades: Types.CarUpgrades)
+	local details = UpgradeConfig.getDetailNames(upgrades)
+	local isFirstDraw = stand.shownLook == nil
+	if stand.shownLook == look and #stand.shownDetails == #details then
 		return
 	end
+	local oldDetails = stand.shownDetails
 	stand.shownLook = look
+	stand.shownDetails = details
 	if stand.model then
 		stand.model:Destroy()
 	end
-	local model = CarRenderer.build(stand.car, look)
+	local model = CarRenderer.build(stand.car, look, upgrades)
 	if look == LOCKED_LOOK then
 		for _, descendant in model:GetDescendants() do
 			if descendant:IsA("BasePart") then
@@ -170,6 +175,14 @@ local function drawCar(stand: Stand, look: string)
 	model:PivotTo(stand.platform.CFrame + Vector3.new(0, STAND_SIZE.Y / 2, 0))
 	model.Parent = stand.platform
 	stand.model = model
+	-- Un dettaglio appena comprato si fa notare; quelli già presenti all'ingresso no.
+	if not isFirstDraw then
+		for _, detail in details do
+			if not table.find(oldDetails, detail) then
+				CarRenderer.playUpgrade(model, detail)
+			end
+		end
+	end
 end
 
 local function refresh(data: Types.PlayerData)
@@ -184,7 +197,8 @@ local function refresh(data: Types.PlayerData)
 			if not isOwned
 				then LOCKED_LOOK
 				elseif isSelected then PlayerData.getSelectedPaint(data)
-				else ""
+				else "",
+			PlayerData.getUpgrades(data, car.id)
 		)
 		stand.platform.Color = if isSelected then IN_USE_COLOR else TIER_COLORS[car.tier]
 		stand.platform.Material = if isSelected
@@ -280,6 +294,7 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 		clickDetector = clickDetector,
 		model = nil,
 		shownLook = nil,
+		shownDetails = {},
 	}
 end
 

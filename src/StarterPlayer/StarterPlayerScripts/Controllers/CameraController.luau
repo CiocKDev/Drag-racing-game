@@ -6,15 +6,15 @@ local LOOK_OFFSET = Vector3.new(0, 2, -20)
 
 local CameraController = {}
 
-function CameraController.follow(car: Model)
+-- roadPosition è il punto dell'asfalto sotto l'auto: i suoi saltelli non scuotono la telecamera.
+function CameraController.follow(roadPosition: Vector3)
 	local camera = workspace.CurrentCamera
 	if not camera then
 		return
 	end
 	-- Va ripetuto: Roblox rimette la telecamera normale quando il personaggio appare.
 	camera.CameraType = Enum.CameraType.Scriptable
-	local position = car:GetPivot().Position
-	camera.CFrame = CFrame.lookAt(position + CAMERA_OFFSET, position + LOOK_OFFSET)
+	camera.CFrame = CFrame.lookAt(roadPosition + CAMERA_OFFSET, roadPosition + LOOK_OFFSET)
 end
 
 -- Ridà la telecamera al personaggio, che cammina in lobby.

@@ -3,6 +3,7 @@
 -- il suo nome in Texts.CAR_NAMES, e un modello in Assets/Cars che si chiama come il suo id. Finché il
 -- modello non c'è, l'auto è fatta di blocchi (blocks).
 
+local CarMotion = require("./CarMotion")
 local RaceConfig = require("./RaceConfig")
 local Types = require("./Types")
 
@@ -21,6 +22,19 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#B5653A", -- provvisorio
+		trailHex = "#FF8A3D", -- provvisorio
+		-- Un catorcio: vibra già da fermo, traballa in marcia e parte a balzelli. provvisorio
+		motion = {
+			idleShare = 0.35,
+			hopStuds = 0.22,
+			hopsPerSecond = 7,
+			swayDegrees = 1.6,
+			launchDegrees = 9,
+			launchHops = 3,
+			launchSeconds = 1.1,
+		},
+		enginePitch = 0.88, -- provvisorio
+		engineSputter = 0.1, -- provvisorio
 		-- provvisorio
 		blocks = {
 			accentHex = "#8C8C8C",
@@ -43,6 +57,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF8AC4", -- provvisorio
+		trailHex = "#FF8AC4", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#FFFFFF",
@@ -65,6 +83,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 1,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#3E4A8C", -- provvisorio
+		trailHex = "#FFB020", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#FFB020",
@@ -87,6 +109,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FFD21F", -- provvisorio
+		trailHex = "#FFF04A", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#222222",
@@ -109,6 +135,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#8A2BE2", -- provvisorio
+		trailHex = "#B14BFF", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#28F0FF",
@@ -131,6 +161,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 2,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#A8E6FF", -- provvisorio
+		trailHex = "#CFF4FF", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#FFFFFF",
@@ -153,6 +187,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#D8301F", -- provvisorio
+		trailHex = "#FF3B1F", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#FF9A1F",
@@ -175,6 +213,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF6FB5", -- provvisorio
+		trailHex = "#7DF2C8", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#7DF2C8",
@@ -197,6 +239,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 3,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#4F8F2F", -- provvisorio
+		trailHex = "#7BE04A", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#E8D9A0",
@@ -219,6 +265,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#0F6E9C", -- provvisorio
+		trailHex = "#1FA8E0", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#4DFFE0",
@@ -241,6 +291,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#1A1A1A", -- provvisorio
+		trailHex = "#2BFF88", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#39FF14",
@@ -263,6 +317,10 @@ local CAR_SPECS: { Types.CarSpec } = {
 		tier = 4,
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#F4F4FF", -- provvisorio
+		trailHex = "#FFF6D6", -- provvisorio
+		motion = CarMotion.STILL,
+		enginePitch = 1,
+		engineSputter = 0,
 		-- provvisorio
 		blocks = {
 			accentHex = "#FFC21F",

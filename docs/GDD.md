@@ -469,6 +469,7 @@ ReplicatedStorage
 │   ├── RacePrediction    (la propria corsa sul client in attesa del server)
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
+│   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
