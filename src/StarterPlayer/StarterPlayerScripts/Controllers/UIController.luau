@@ -686,11 +686,7 @@ local function showSouvenir(souvenir: Types.SouvenirDrop?)
 		return
 	end
 	local isNew = souvenir.duplicateCoins == 0
-	SouvenirTile.show(
-		resultSouvenirTile,
-		SouvenirConfig.getIcon(souvenir.souvenirId),
-		souvenir.version
-	)
+	SouvenirTile.show(resultSouvenirTile, souvenir.souvenirId, souvenir.version)
 	resultSouvenirLabel.Text = Texts.formatSouvenir(souvenir)
 	resultSouvenirDetailLabel.Text = if isNew
 		then Texts.SOUVENIR_NEW

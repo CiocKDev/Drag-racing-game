@@ -1,5 +1,8 @@
 -- Controlla i souvenir: un gruppo per zona, probabilità delle versioni, doppioni e testi.
 
+local fs = require("@lune/fs")
+local roblox = require("@lune/roblox")
+
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
 local RewardConfig = require("../src/ReplicatedStorage/Shared/RewardConfig")
@@ -35,6 +38,28 @@ return {
 				assert(Texts.SOUVENIR_NAMES[souvenir.id], `{souvenir.id} non ha un nome`)
 				assert(SouvenirConfig.getIcon(souvenir.id) == souvenir.icon and souvenir.icon ~= "")
 			end
+		end
+	end,
+
+	["ogni modello in Assets/Souvenirs è di un souvenir esistente e sta nella casella"] = function()
+		local folder = "src/ReplicatedStorage/Assets/Souvenirs"
+		for _, fileName in fs.readDir(folder) do
+			local id = string.match(fileName, "^(%w+)%.rbxm$")
+			if id then
+				assert(SouvenirConfig.getIcon(id) ~= "", `{id} non esiste`)
+				local model = roblox.deserializeModel(fs.readFile(`{folder}/{fileName}`))[1]
+				assert(model.Name == id and model.PrimaryPart, id)
+				for _, part in model:GetDescendants() do
+					if part:IsA("BasePart") then
+						assert(part.Anchored and not part.CanCollide, id)
+						local reach = part.CFrame.Position.Magnitude
+						assert(reach < 2.5 and part.Size.Magnitude < 6, `{id}: {part.Name}`)
+					end
+				end
+			end
+		end
+		for _, souvenir in SouvenirConfig.SOUVENIRS.NeonCity do
+			assert(fs.isFile(`{folder}/{souvenir.id}.rbxm`), `manca {souvenir.id}`)
 		end
 	end,
 

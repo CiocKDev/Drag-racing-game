@@ -38,6 +38,7 @@ local SCENERY_SIGNS: { [string]: string } = {
 	City = "CITTÀ AL NEON",
 	Garage = "OFFICINA",
 	Tires = "GOMME",
+	Tower = "N\nE\nO\nN",
 	Turbo = "TURBO",
 	Noodles = "SPAGHETTI",
 	Arcade = "SALA GIOCHI",

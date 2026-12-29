@@ -1,6 +1,7 @@
 -- Costruisce con blocchi semplici i moduli della Città al Neon, sempre uguali a ogni lancio:
 --   lune run scripts/costruisci-citta
--- Scrive src/ReplicatedStorage/Assets/ZoneModules/NeonCity<NN>.rbxm. Misure e regole: AGENTS.md.
+-- Scrive src/ReplicatedStorage/Assets/ZoneModules/NeonCity<NN>.rbxm e la versione semplificata
+-- Assets/MapLOD/NeonCity.rbxm. I modelli di Vector arrivano da prepara-zona. Misure: AGENTS.md.
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
@@ -522,6 +523,30 @@ local function addHangingSign(parent, side, z, y, textId, colorHex)
 	addPart(parent, "SignArm", Vector3.new(12, 1, 1), CFrame.new(side * 66, y + 3, z - 1.5), METAL)
 end
 
+-- Un modello fatto con Vector, preparato da prepara-zona.luau. placement è il suo posto nel modulo.
+local function addVectorModel(parent, modelId, placement)
+	local model = roblox.deserializeModel(fs.readFile(`blender/{modelId}.rbxm`))[1]
+	for _, instance in model:GetDescendants() do
+		if instance:IsA("BasePart") then
+			instance.CFrame = placement * instance.CFrame
+		end
+	end
+	model.Parent = parent
+	return model
+end
+
+-- Un edificio di Vector in primo piano, girato verso la strada. halfDepth è metà della sua profondità;
+-- slotLength lo spazio che gli resta libero tra i palazzi del suo lato.
+local function addStreetFront(parent, modelId, side, z, halfDepth, slotLength)
+	addVectorModel(
+		parent,
+		modelId,
+		CFrame.new(side * (FRONT_START + halfDepth), 0, z) * CFrame.Angles(0, side * math.pi / 2, 0)
+	)
+	fillFront(parent, side, 0, z + slotLength / 2)
+	fillFront(parent, side, z - slotLength / 2, -LENGTH)
+end
+
 -- Per ogni modulo: ciò che ha di diverso dagli altri.
 local MODULES = {
 	NeonCity01 = function(model)
@@ -529,7 +554,7 @@ local MODULES = {
 		addStand(model, 1, -80, 110)
 		fillFront(model, -1, -175, -LENGTH)
 		fillFront(model, 1, -175, -LENGTH)
-		-- Tra le tribune e i palazzi resta libero lo spazio per il portale d'ingresso.
+		addVectorModel(model, "NeonCityGate", CFrame.new(0, 0, -155))
 		addHangingSign(model, -1, -200, 34, "Go", AMBER)
 		addHangingSign(model, 1, -245, 30, "Drift", PINK)
 		fillBackground(model, -1)
@@ -547,17 +572,17 @@ local MODULES = {
 		addHangingSign(model, 1, -235, 28, "Arcade", VIOLET)
 	end,
 	NeonCity03 = function(model)
-		fillFront(model, -1, 0, -LENGTH)
+		addStreetFront(model, "NeonCityGarage", -1, -150, 28, 92)
 		fillFront(model, 1, 0, -LENGTH)
 		addSidewalkFans(model, 1, -170)
-		addHangingSign(model, -1, -60, 30, "Garage", AMBER)
-		addHangingSign(model, -1, -215, 38, "Tires", CYAN)
+		addHangingSign(model, 1, -60, 30, "Radio", AMBER)
+		addHangingSign(model, -1, -235, 38, "Tires", CYAN)
 		fillBackground(model, -1)
 		fillBackground(model, 1)
 	end,
 	NeonCity04 = function(model)
-		-- Al centro resta libero lo spazio per le zampe della gru gigante.
 		local craneZ = -150
+		addVectorModel(model, "NeonCityCrane", CFrame.new(0, 0, craneZ))
 		for _, side in { -1, 1 } do
 			fillFront(model, side, 0, craneZ + 45)
 			fillFront(model, side, craneZ - 45, -LENGTH)
@@ -566,19 +591,19 @@ local MODULES = {
 		addHangingSign(model, 1, -60, 32, "Turbo", PINK)
 	end,
 	NeonCity05 = function(model)
-		fillFront(model, -1, 0, -LENGTH)
+		addStreetFront(model, "NeonCityTower", -1, -90, 31, 66)
 		fillFront(model, 1, 0, -LENGTH)
 		addCrane(model, 1, -120)
 		addHangingSign(model, 1, -90, 34, "Karaoke", PINK)
-		addHangingSign(model, -1, -190, 30, "Radio", VIOLET)
+		addHangingSign(model, -1, -190, 30, "Drift", VIOLET)
 		fillBackground(model, -1)
 		fillBackground(model, 1)
 	end,
 	NeonCity06 = function(model)
 		fillFront(model, -1, 0, -LENGTH)
-		fillFront(model, 1, 0, -LENGTH)
+		addStreetFront(model, "NeonCityNoodles", 1, -190, 26, 62)
 		addSidewalkFans(model, -1, -110)
-		addHangingSign(model, 1, -130, 30, "Noodles", AMBER)
+		addHangingSign(model, 1, -90, 30, "Arcade", AMBER)
 		addHangingSign(model, -1, -250, 36, "Night", CYAN)
 		fillBackground(model, -1)
 		fillBackground(model, 1)
@@ -620,3 +645,57 @@ for index, name in names do
 	end
 	print(`{name}: {partCount} pezzi`)
 end
+
+-- La zona intera, semplificata, per le viste dall'alto: una striscia colorata, pochi palazzi enormi e la
+-- gru ingrandita. Parte dall'origine e si estende verso -Z come i moduli.
+local ZONE_LENGTH = LENGTH * 15
+local STRIP_COUNT = 3
+seed = 4242
+local strip = Instance.new("Model")
+strip.Name = "NeonCity"
+strip:SetAttribute("LengthStuds", ZONE_LENGTH)
+local stripRoot = addPart(strip, "Root", Vector3.new(1, 1, 1), CFrame.new(), DARK)
+stripRoot.Transparency = 1
+strip.PrimaryPart = stripRoot
+for index = 1, STRIP_COUNT do
+	-- Un blocco solo sarebbe più lungo di quanto permette Roblox (2048 studs).
+	local length = ZONE_LENGTH / STRIP_COUNT
+	local z = -(index - 0.5) * length
+	addPart(strip, "Ground", Vector3.new(1000, 1, length), CFrame.new(0, -1, z), "#2C1A66")
+	addPart(strip, "Road", Vector3.new(120, 1, length), CFrame.new(0, 0, z), VIOLET, true)
+end
+for _, side in { -1, 1 } do
+	for index = 1, 10 do
+		local z = -(index - 0.5) * ZONE_LENGTH / 10
+		local height = random(160, 420)
+		local frame = CFrame.new(side * random(220, 380), 0, z)
+			* CFrame.Angles(0, 0, math.rad(random(-5, 5)))
+		addPart(
+			strip,
+			"Building",
+			Vector3.new(170, height, 230),
+			frame * CFrame.new(0, height / 2, 0),
+			pick(FRONT_COLORS)
+		)
+		addPart(
+			strip,
+			"Trim",
+			Vector3.new(180, 14, 240),
+			frame * CFrame.new(0, height, 0),
+			pick(NEONS),
+			true
+		)
+	end
+end
+local LANDMARK_SCALE = 3
+local landmark = addVectorModel(strip, "NeonCityCrane", CFrame.new())
+for _, instance in landmark:GetDescendants() do
+	if instance:IsA("BasePart") then
+		local rotation = instance.CFrame - instance.CFrame.Position
+		instance.Size *= LANDMARK_SCALE
+		instance.CFrame = CFrame.new(
+			instance.CFrame.Position * LANDMARK_SCALE - Vector3.new(0, 0, 5.5 * LENGTH)
+		) * rotation
+	end
+end
+fs.writeFile("src/ReplicatedStorage/Assets/MapLOD/NeonCity.rbxm", roblox.serializeModel({ strip }))

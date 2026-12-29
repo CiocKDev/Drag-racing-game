@@ -490,6 +490,7 @@ ReplicatedStorage
 │   ├── Cars
 │   ├── ZoneModules
 │   ├── MapLOD
+│   ├── Souvenirs
 │   └── VFX
 └── Remotes
 ServerScriptService

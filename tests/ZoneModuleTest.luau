@@ -43,6 +43,19 @@ local function getBounds(part: any): (any, any)
 end
 
 return {
+	["ogni zona con i suoi moduli ha anche la striscia per le viste dall'alto"] = function()
+		for _, zone in ZoneConfig.ZONES do
+			if zone.modules then
+				local path = `src/ReplicatedStorage/Assets/MapLOD/{zone.id}.rbxm`
+				assert(fs.isFile(path), `manca {path}`)
+				local strip = roblox.deserializeModel(fs.readFile(path))[1]
+				assert(strip.Name == zone.id and strip.PrimaryPart, zone.id)
+				local length = zone.length / ZoneConfig.MODULE_LENGTH * MODULE_STUDS
+				assert(strip:GetAttribute("LengthStuds") == length, `{zone.id}: lunghezza`)
+			end
+		end
+	end,
+
 	["ogni modulo scritto in ZoneConfig ha il suo modello"] = function()
 		for _, zone in ZoneConfig.ZONES do
 			for _, name in zone.modules or {} do
@@ -76,7 +89,8 @@ return {
 	["niente invade la strada o esce dal modulo"] = function()
 		forEachModule(function(model, name)
 			for _, part in model:GetDescendants() do
-				if part:IsA("BasePart") and part.Name ~= "Root" then
+				-- I modelli di Vector scavalcano la strada: il loro passaggio si controlla in Blender.
+				if part:IsA("BasePart") and part.Name ~= "Root" and not part:IsA("MeshPart") then
 					local low, high = getBounds(part)
 					local isOverRoad = low.X < CLEAR_HALF_WIDTH and high.X > -CLEAR_HALF_WIDTH
 					assert(

@@ -40,6 +40,10 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 5. **Studio.** L'autore importa il `.glb` con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco, senza sistemare niente. Poi click destro sul modello → *Save to File*: per le auto `build/<Id>-studio.rbxm`, per il resto la cartella giusta di `Assets`.
 6. **Preparazione.** Per le auto `lune run scripts/prepara-auto <Id>` rimette scala e posizione, aggiunge `Root`, pivot, Attachment, `PaintSlot` e `Upgrades` e salva il `.rbxm` in `Assets/Cars`; `tests/CarModelTest.luau` lo controlla. Poi una prova nel gioco.
 
+Per le **zone** cambia solo la fine: `esporta-auto.py` va bene anche qui, ogni file importato si salva in `build/<Id>-studio.rbxm`, poi `lune run scripts/prepara-zona` e `lune run scripts/costruisci-citta` (i loro equivalenti per le altre zone). Un oggetto vuoto `<Pezzo>Pivot` segna il punto attorno a cui un pezzo si muove.
+
+Imparato con la Città al Neon: Vector rispetta bene misure, nomi e origini se la richiesta li elenca uno per uno. Lo spazio da lasciare libero per la strada va scritto in numeri. Le scritte non si modellano: si chiede un pannello vuoto `SignPanel`. Le facce viste al contrario si cercano solo da sopra il terreno: le basi sono aperte sotto, e girarle in automatico le rovina.
+
 ## La richiesta per Vector
 
 In inglese, breve, con questi punti:

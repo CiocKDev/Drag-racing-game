@@ -14,7 +14,7 @@ return {
 	end,
 
 	["ciò che oscilla passa dal centro e torna uguale da entrambi i lati"] = function()
-		for _, motion in { "Swing", "Turn" } do
+		for _, motion in { "Swing", "Turn", "Rev" } do
 			local lowest, highest = 0, 0
 			for step = 0, 3200 do
 				local pose = SceneryMotion.getPose(motion, step / 100, 0)
@@ -22,6 +22,23 @@ return {
 				lowest, highest = math.min(lowest, degrees), math.max(highest, degrees)
 			end
 			assert(highest > 1 and math.abs(highest + lowest) < 0.1, motion)
+		end
+	end,
+
+	["nessun movimento ha uno strappo, a parte il treno che ricomincia"] = function()
+		for _, motion in { "Hop", "Spin", "Swing", "Turn", "Roll", "Rev", "Bob" } do
+			local previous = SceneryMotion.getPose(motion, 0, 0.4)
+			for step = 1, 4000 do
+				local pose = SceneryMotion.getPose(motion, step / 200, 0.4)
+				local degrees = pose.turnDegrees
+					+ pose.tiltDegrees
+					- previous.turnDegrees
+					- previous.tiltDegrees
+				-- Un giro completo riparte da zero senza che si veda.
+				degrees = math.abs((degrees + 180) % 360 - 180)
+				assert(degrees < 3 and math.abs(pose.y - previous.y) < 0.2, `{motion}: {step}`)
+				previous = pose
+			end
 		end
 	end,
 

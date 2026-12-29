@@ -1,8 +1,10 @@
 --!strict
 -- La casella di un souvenir, uguale a fine corsa e nell'Album: il colore dello sfondo dice la versione.
+-- Mostra il modello di Assets/Souvenirs, oppure l'emoji di SouvenirConfig se non c'è ancora.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIElements = require(script.Parent.UIElements)
 
@@ -22,9 +24,16 @@ local RAINBOW = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(215, 105, 255)),
 })
 
+-- Da davanti, un po' di lato e dall'alto. I modelli guardano verso -Z e hanno il centro sull'origine.
+local VIEW_DIRECTION = Vector3.new(0.55, 0.4, -1).Unit
+local VIEW_FIELD_DEGREES = 30
+local VIEW_DISTANCE = 9.5
+
 export type Tile = {
 	frame: Frame,
 	icon: TextLabel,
+	view: ViewportFrame,
+	shownId: string?,
 	rainbow: UIGradient,
 	silhouette: UIGradient,
 }
@@ -67,12 +76,48 @@ function SouvenirTile.create(parent: Instance, name: string, position: UDim2, si
 	local silhouette = Instance.new("UIGradient")
 	silhouette.Color = SILHOUETTE
 	silhouette.Parent = icon
-	return { frame = frame, icon = icon, rainbow = rainbow, silhouette = silhouette }
+
+	local view = Instance.new("ViewportFrame")
+	view.Name = "View"
+	view.Size = UDim2.fromScale(1, 1)
+	view.BackgroundTransparency = 1
+	view.Ambient = Color3.fromRGB(190, 190, 205)
+	view.LightColor = Color3.fromRGB(255, 255, 255)
+	view.LightDirection = Vector3.new(-0.4, -1, 0.8)
+	view.Parent = frame
+	local camera = Instance.new("Camera")
+	camera.FieldOfView = VIEW_FIELD_DEGREES
+	camera.CFrame = CFrame.lookAt(VIEW_DIRECTION * VIEW_DISTANCE, Vector3.zero)
+	camera.Parent = view
+	view.CurrentCamera = camera
+	return {
+		frame = frame,
+		icon = icon,
+		view = view,
+		shownId = nil,
+		rainbow = rainbow,
+		silhouette = silhouette,
+	}
 end
 
 -- version è nil se il souvenir manca: se ne vede solo la sagoma.
-function SouvenirTile.show(tile: Tile, icon: string, version: Types.SouvenirVersion?)
-	tile.icon.Text = icon
+function SouvenirTile.show(tile: Tile, souvenirId: string, version: Types.SouvenirVersion?)
+	if tile.shownId ~= souvenirId then
+		tile.shownId = souvenirId
+		local oldModel = tile.view:FindFirstChildOfClass("Model")
+		if oldModel then
+			oldModel:Destroy()
+		end
+		local template = ReplicatedStorage.Assets.Souvenirs:FindFirstChild(souvenirId)
+		if template then
+			template:Clone().Parent = tile.view
+		end
+		tile.view.Visible = template ~= nil
+		tile.icon.Visible = template == nil
+		tile.icon.Text = SouvenirConfig.getIcon(souvenirId)
+	end
+	-- Nero: resta solo la sagoma.
+	tile.view.ImageColor3 = if version then Color3.new(1, 1, 1) else Color3.new()
 	tile.silhouette.Enabled = version == nil
 	tile.frame.BackgroundColor3 = if version then VERSION_COLORS[version] else MISSING_COLOR
 	tile.rainbow.Enabled = version == "Rainbow"
