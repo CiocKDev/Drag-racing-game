@@ -1,0 +1,56 @@
+# Creare un modello 3D
+
+Metodo deciso dall'autore **[R]** per ogni modello nuovo o da rifare: auto, zone, oggetti giganti, souvenir, lobby. Nomi, misure e orientamento finali sono in `AGENTS.md`, "Spazio e modelli"; qui c'è il percorso per arrivarci.
+
+**Provvisorio finché non si è provato su Rusty (2.9):** correggere qui ciò che risulta diverso.
+
+## Chi fa cosa
+
+| Chi | Compito |
+|---|---|
+| **Claude Code** | Scrive la richiesta per Vector, controlla e corregge la scena in Blender, esporta, prepara il modello per il gioco |
+| **[Vector](https://heyvector.co/integrations/blender)** | Costruisce il modello nel file aperto in Blender. Non risulta un modo per dargli lavori da un altro programma: la richiesta passa dalla sua chat |
+| **Autore** | Incolla la richiesta in Vector, approva lo stile, importa in Studio e salva il `.rbxm` |
+
+Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
+
+## Prima di iniziare
+
+Claude controlla di avere gli strumenti di Blender (server MCP `blender`). Se mancano, si ferma e dà all'autore questi passi:
+
+1. `winget install --id=astral-sh.uv -e`, poi riaprire il terminale.
+2. `uvx mcp-for-blender install-addon`
+3. `claude mcp add --scope user blender uvx mcp-for-blender`
+4. In Blender attivare "Interface: MCP for Blender" nelle preferenze, premere **Start MCP Server** e aprire una nuova chat.
+
+L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender preso da blender.org, non dal Microsoft Store.
+
+**Sicurezza:** con quel server un'AI può eseguire qualsiasi codice in Blender. L'autore salva prima gli altri lavori e lo accende solo quando serve. Claude lo usa solo sulla scena del modello: niente altri file, rete o componenti da installare.
+
+## I passi
+
+1. **Richiesta.** Claude la scrive in chat, in un solo blocco da copiare (schema sotto), e si ferma. L'autore la incolla in Vector. Solo se l'autore lo chiede, Claude prova a scriverla in Vector con il controllo dello schermo.
+2. **Controllo in Blender.** Quando l'autore dice che Vector ha finito, Claude verifica con dei comandi nomi, misure, orientamento, triangoli e pezzi separati, e guarda al massimo 3 immagini piccole. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
+3. **Stile.** L'autore guarda il modello in Blender e lo approva **prima** dell'esportazione.
+4. **Esportazione.** Il file Blender finito va in `blender/<Id>.blend`, nella repo; l'esportazione `.fbx` o `.glb` in `build/`, che non si salva nella repo.
+5. **Studio.** L'autore importa il file con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco. Claude, con il server MCP di Studio o con istruzioni passo passo, sistema ciò che chiede `AGENTS.md`: `Root`, pivot, Attachment, `PaintSlot`, `Upgrades`, ancoraggio e collisioni.
+6. **Salvataggio.** Click destro sul modello → *Save to File*, `.rbxm` nella cartella giusta di `Assets`. Poi i controlli e una prova nel gioco.
+
+## La richiesta per Vector
+
+In inglese, breve, con questi punti:
+
+- **Che cosa è** e a cosa serve: gioco Roblox, visto da dietro, dall'alto e ad alta velocità. Tema e dettagli presi dal GDD.
+- **Stile:** cartoon, forme grandi e semplici, proporzioni esagerate, sagoma riconoscibile. Originale: niente marchi, loghi o personaggi esistenti.
+- **Misure:** 1 unità di Blender = 1 stud, con larghezza, altezza e lunghezza in numeri. Per le auto si parte da quelle di `blocks` in `CarConfig`.
+- **Posizione:** davanti verso **+Y** di Blender, che esportando diventa -Z in Roblox; base a Z = 0; origine dove `AGENTS.md` vuole il pivot.
+- **Pezzi separati**, con i nomi di `AGENTS.md`: ogni ruota con l'origine al centro, carrozzeria, secondo colore, ogni livello dei potenziamenti.
+- **Colori:** un oggetto per ogni colore, materiali semplici, niente texture. Le parti da verniciare si colorano in Roblox: non devono essere unite alle altre.
+- **Leggerezza:** un limite di triangoli per il modello, scelto da Claude secondo quante copie si vedono insieme, e mai più di 20.000 per oggetto. Niente facce nascoste, luci, telecamere o pavimento.
+- Trasformazioni applicate, modificatori applicati, normali verso l'esterno.
+
+## Diritti e dati
+
+- I [termini di Vector](https://heyvector.co/terms) cedono all'autore i diritti di Vector sui modelli, ma non dicono chiaramente se si possono usare in un gioco che guadagna: **va chiesto a Vector prima di pubblicare** (fase 6).
+- Vector può chiedere il permesso di usare e rivendere i contenuti raccolti. Accettare o no lo decide solo l'autore: Claude non preme mai quel pulsante.
+- Nelle richieste a Vector non vanno mai dati personali, chiavi o codice del gioco.

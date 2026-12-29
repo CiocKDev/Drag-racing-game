@@ -50,6 +50,7 @@ Il percorso in `src/` è identico a quello in Studio. **La repo è la fonte di v
 | Logica del server | `src/ServerScriptService/Services/<Nome>Service.luau` |
 | Librerie esterne, mai modificate | `src/ServerScriptService/Vendor/` |
 | Logica del client | `src/StarterPlayer/StarterPlayerScripts/Controllers/` |
+| File Blender dei modelli finiti | `blender/<Id>.blend` |
 | Lobby, divisa in più `.rbxm` | `src/Workspace/Lobby/` |
 | Test | `tests/<Modulo>Test.luau` |
 
@@ -119,6 +120,8 @@ return RaceService
 - Solo contenuti originali o con licenza valida: niente marchi, niente personaggi di *Cars*. Niente script da modelli del Toolbox.
 
 ## Spazio e modelli
+
+**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare: Claude scrive la richiesta, Vector costruisce in Blender, Claude controlla e corregge, l'autore approva e importa in Studio. `punto.sh` lo mostra già quando serve.
 
 Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 

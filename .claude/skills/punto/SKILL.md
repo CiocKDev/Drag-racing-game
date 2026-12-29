@@ -9,7 +9,7 @@ Svolgi il punto **$ARGUMENTS** della ROADMAP. Le regole sono in `AGENTS.md`, gi�
 
 1. **Prepara.** Una sola chiamata: `bash scripts/punto.sh $ARGUMENTS`. Crea ramo e copia, elimina le copie vecchie e mostra tutto ciò che serve leggere. Se risponde `FERMO`, dillo all'autore e fermati. Senza numero mostra il prossimo punto: chiedi conferma. Poi entra nella cartella indicata (`EnterWorktree` con il suo `path`, se c'è) e lavora solo lì.
 2. **Chiedi** in un solo messaggio ciò che è sotto "Serve l'autore" e le decisioni di design mancanti; se una pull request aperta tocca gli stessi file, avvisa. Se non c'è niente da chiedere, prosegui.
-3. **Costruisci.** Leggi in una chiamata i file che cambierai, poi scrivi codice e test. Qui vanno quasi tutti i token.
+3. **Costruisci.** Leggi in una chiamata i file che cambierai, poi scrivi codice e test. Qui vanno quasi tutti i token. Se servono modelli 3D segui `docs/MODELLI.md`, che sta già nel compito: prima il codice che non dipende dal modello, poi la richiesta per Vector, e fermati finché l'autore non dice che è pronto.
 4. **Verifica** le voci di "Finito quando": con i test tutto ciò che è calcolo o regola, in Studio solo ciò che si vede o si sente (una prova, 3 schermate piccole al massimo). Ciò che richiede di giocare lo prova l'autore.
 5. **Consegna.** Aggiorna `[x]` e LEARNINGS se serve, fai il commit, poi una sola chiamata:
 

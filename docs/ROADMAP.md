@@ -121,19 +121,19 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ### [ ] 2.8 Prima zona vera: Città al Neon
 - **Vedrai:** la partenza non è più grigia: notte, palazzi storti, insegne, gru, tifosi. È il modello di stile per tutte le altre zone.
-- **Da fare:** tutto ciò che elenca la "Ricetta di una zona" (fase 5), compresi i souvenir veri della zona. Scrivere in AGENTS.md le misure e il metodo usati, così le altre zone sono coerenti.
+- **Da fare:** tutto ciò che elenca la "Ricetta di una zona" (fase 5), compresi i souvenir veri della zona. Modelli con il metodo di docs/MODELLI.md. Scrivere in AGENTS.md le misure usate e in docs/MODELLI.md ciò che si impara, così le altre zone sono coerenti.
 - **Finito quando:** rispetta la ricetta; la strada resta leggibile alla massima velocità; l'autore approva lo stile.
-- **GDD:** 6.2, 6.3, 7, 13.2 · **File:** `Assets/ZoneModules`, `ZoneConfig`, `MapStreamer`, `AGENTS.md`
+- **GDD:** 6.2, 6.3, 7, 13.2 · **File:** `Assets/ZoneModules`, `ZoneConfig`, `MapStreamer`, `AGENTS.md`, `docs/MODELLI.md`
 - **Dopo:** 2.7 · Parallelo a 2.9
-- **Serve l'autore:** approvare lo stile.
+- **Serve l'autore:** usare Vector, importare in Studio e approvare lo stile.
 
 ### [ ] 2.9 Prima auto vera: Rusty
 - **Vedrai:** guidi una vera utilitaria arrugginita con l'alettone di cartone, e al volante c'è il tuo avatar.
-- **Da fare:** modello secondo le convenzioni di AGENTS.md; ruote che girano; copia visiva dell'avatar; due scie; un modo di muoversi suo; vernici applicabili; dettagli dei potenziamenti (GDD 8.1), mostrati da `CarRenderer` in garage e in gara secondo i livelli comprati. Scrivere in AGENTS.md il metodo usato per costruirla.
+- **Da fare:** modello secondo le convenzioni di AGENTS.md; ruote che girano; copia visiva dell'avatar; due scie; un modo di muoversi suo; vernici applicabili; dettagli dei potenziamenti (GDD 8.1), mostrati da `CarRenderer` in garage e in gara secondo i livelli comprati. È la prova del metodo di docs/MODELLI.md: la stessa Rusty la costruiscono Vector e, in un altro file, Claude Code da solo; l'autore sceglie e il metodo scelto si scrive in docs/MODELLI.md.
 - **Finito quando:** rispetta la "Ricetta di un'auto" (fase 5); ogni livello comprato cambia un dettaglio visibile, in ogni combinazione; l'avatar appare anche con accessori ingombranti; nessun marchio o richiamo a personaggi esistenti; l'autore approva lo stile.
-- **GDD:** 7, 8, 11.2 (scie), 13.1 (punto 7) · **File:** `Assets/Cars`, `CarConfig`, `CarRenderer`, `AGENTS.md`
+- **GDD:** 7, 8, 11.2 (scie), 13.1 (punto 7) · **File:** `Assets/Cars`, `CarConfig`, `CarRenderer`, `AGENTS.md`, `docs/MODELLI.md`
 - **Dopo:** 2.7 · Parallelo a 2.8
-- **Serve l'autore:** approvare lo stile.
+- **Serve l'autore:** usare Vector, importare in Studio, scegliere tra le due versioni e approvare lo stile.
 
 ## Fase 3: PvP
 
@@ -240,6 +240,8 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 4.8
 
 ## Fase 5: Zone e auto
+
+I modelli si creano con il metodo di docs/MODELLI.md.
 
 **Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2.
 
