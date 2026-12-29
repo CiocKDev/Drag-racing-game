@@ -85,6 +85,9 @@ local function startDrive()
 			)
 			UIController.showResult(Texts.TEST_DRIVE_FINISHED, {
 				userId = Players.LocalPlayer.UserId,
+				place = 1,
+				isTied = false,
+				hasLeft = false,
 				distance = distance,
 			})
 		end

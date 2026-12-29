@@ -23,13 +23,21 @@ end
 
 local function setStart(racer: Types.Racer, startResult: Types.StartResult, decidedAt: number)
 	racer.run = RaceMath.newRun(racer.car, startResult)
+	racer.isBurned = startResult.isBurned
 	racer.finishAt = if startResult.hasStarted
 		then racer.greenAt + RaceConfig.DURATION_SECONDS
 		else decidedAt + RaceConfig.FAILED_START_SECONDS
 end
 
 function RaceRules.newRacer(car: Types.CarData, greenAt: number): Types.Racer
-	return { car = car, greenAt = greenAt, run = nil, finishAt = math.huge, luckResult = nil }
+	return {
+		car = car,
+		greenAt = greenAt,
+		run = nil,
+		isBurned = false,
+		finishAt = math.huge,
+		luckResult = nil,
+	}
 end
 
 -- Esito della partenza e istante in cui si è deciso. releasedAt è nil se il tasto era ancora premuto.
@@ -150,6 +158,25 @@ function RaceRules.decideLuck(
 	RaceMath.applyLuck(run, luckResult)
 	racer.finishAt = racer.greenAt + RaceMath.getFinishSeconds(run)
 	return luckResult
+end
+
+-- Posto in classifica, da 1, e se è un pareggio. Contano i metri interi, gli stessi che si leggono; chi è
+-- uscito sta dietro a tutti, anche a chi non è partito.
+function RaceRules.getPlace(results: { Types.RacerResult }, index: number): (number, boolean)
+	local function getScore(result: Types.RacerResult): number
+		return if result.hasLeft then -1 else math.round(result.distance)
+	end
+	local score = getScore(results[index])
+	local place, isTied = 1, false
+	for otherIndex, other in results do
+		local otherScore = getScore(other)
+		if otherScore > score then
+			place += 1
+		elseif otherIndex ~= index and otherScore == score then
+			isTied = true
+		end
+	end
+	return place, isTied
 end
 
 return RaceRules

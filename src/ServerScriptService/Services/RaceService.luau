@@ -1,5 +1,6 @@
 --!strict
--- Conduce la gara ufficiale: stati, controllo dei click, fortuna e risultato. Per ora solo in Solo.
+-- Conduce le gare ufficiali: stati, controllo dei click, fortuna, classifica e premi. In una gara c'è un
+-- concorrente per giocatore: uno in Solo, due nell'1v1.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -21,148 +22,225 @@ local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local Remotes = ReplicatedStorage.Remotes
 
-type Race = {
-	id: number,
+type Entry = {
 	player: Player,
 	car: Types.CarData,
-	state: Types.RaceState,
+	-- Ha finito di caricare.
+	isReady: boolean,
+	-- Ha lasciato il server.
+	hasLeft: boolean,
+	-- La sua corsa è finita: la classifica aspetta gli altri.
+	isFinished: boolean,
 	-- nil finché non è deciso l'istante del verde.
 	racer: Types.Racer?,
 }
 
+type Race = {
+	id: number,
+	mode: Types.RaceMode,
+	entries: { Entry },
+	state: Types.RaceState,
+}
+
 -- Estratta solo quando arriva un click valido: nessun client può conoscerla prima.
 local random = Random.new()
-local races: { [Player]: Race } = {}
+-- Le gare non ancora finite, per id.
+local races: { [number]: Race } = {}
+-- La gara in cui ogni giocatore è impegnato. Chi non parte si libera subito, anche se la gara continua.
+local playerRaces: { [Player]: Race } = {}
 -- Solo in Studio: l'evento scelto con i tasti di prova per la prossima fortuna.
 local forcedEventIds: { [Player]: string } = {}
 local lastRaceId = 0
 
 local RaceService = {}
 
-local function getRace(player: Player, raceId: unknown): Race?
-	local race = races[player]
-	return if race and race.id == raceId then race else nil
+local function getRace(player: Player, raceId: unknown): (Race?, Entry?)
+	local race = playerRaces[player]
+	if race and race.id == raceId then
+		for _, entry in race.entries do
+			if entry.player == player then
+				return race, entry
+			end
+		end
+	end
+	return nil, nil
+end
+
+-- Manda un messaggio a chi è ancora nel server, anche se la sua corsa è finita.
+local function sendToRace(race: Race, remote: RemoteEvent, ...: any) -- any: ogni remote ha i suoi valori
+	for _, entry in race.entries do
+		if not entry.hasLeft then
+			remote:FireClient(entry.player, race.id, ...)
+		end
+	end
+end
+
+local function freePlayer(race: Race, player: Player)
+	if playerRaces[player] == race then
+		playerRaces[player] = nil
+	end
 end
 
 -- Dà le monete della corsa, scopre le zone e aggiorna il record. nil se l'auto non è partita o se non
 -- si è potuto registrare nulla.
 local function giveReward(
 	race: Race,
+	entry: Entry,
 	run: Types.Run,
-	luckResult: Types.LuckResult?
+	luckResult: Types.LuckResult,
+	place: number,
+	isTied: boolean
 ): (Types.RaceReward?, Types.RecordKind?)
-	if not luckResult then
-		return nil, nil
-	end
 	local eventId, distance = luckResult.eventId, luckResult.distance
 	-- run.distance non comprende i metri dell'evento.
 	local reward = RewardConfig.getRaceReward(
-		race.car,
+		entry.car,
 		eventId,
 		run.distance,
 		distance,
-		RewardConfig.getResultFactor("Solo", 1, 1)
+		RewardConfig.getResultFactor(race.mode, place, #race.entries, isTied)
 	)
 	-- Vanno chiesti prima di registrare la corsa, che cambia record e zone scoperte.
-	local data = DataService.getData(race.player)
+	local data = DataService.getData(entry.player)
 	local newRecord = if data then PlayerData.getNewRecord(data, eventId, distance) else nil
-	if newRecord == "Normal" then
+	if newRecord == "Normal" and race.mode == "Solo" then
 		reward.recordCoins = RewardConfig.getRecordCoins(distance)
 	end
+	-- Spettano anche a chi perde: non dipendono dal risultato.
 	if data then
 		for _, zoneIndex in PlayerData.getNewZones(data, eventId, distance) do
 			reward.zoneCoins += RewardConfig.getZoneCoins(ZoneConfig.getZoneStart(zoneIndex))
 		end
 	end
-	if not DataService.addRace(race.player, reward, eventId, distance) then
+	local isWin = race.mode ~= "Solo" and place == 1 and not isTied
+	if not DataService.addRace(entry.player, reward, eventId, distance, isWin) then
 		return nil, nil
 	end
 	return reward, newRecord
 end
 
-local function finishRace(race: Race, racer: Types.Racer)
-	local run = racer.run
-	if race.state == "Finished" or not run then
+-- Aggiunge al risultato di chi è partito monete, record, souvenir e traguardo.
+local function givePrizes(race: Race, entry: Entry, result: Types.RacerResult)
+	local run = if entry.racer then entry.racer.run else nil
+	local luckResult = if entry.racer then entry.racer.luckResult else nil
+	-- Senza momento fortuna l'auto non è partita.
+	if entry.hasLeft or not run or not luckResult then
 		return
 	end
-	race.state = "Finished"
-	races[race.player] = nil
-	local luckResult = racer.luckResult
-	local reward, newRecord = giveReward(race, run, luckResult)
-	-- Senza momento fortuna l'auto non è partita: niente souvenir.
-	local souvenir = if luckResult
-		then AlbumService.giveSouvenir(
-			race.player,
-			race.car,
-			luckResult.distance,
-			RaceMath.getBestHitShare(run)
-		)
-		else nil
+	result.reward, result.newRecord =
+		giveReward(race, entry, run, luckResult, result.place, result.isTied)
+	result.souvenir = AlbumService.giveSouvenir(
+		entry.player,
+		entry.car,
+		luckResult.distance,
+		RaceMath.getBestHitShare(run)
+	)
 	-- Per ultimo: monete, zone e Album sono già quelli dopo la corsa.
-	local data = DataService.getData(race.player)
-	local nextGoal = if data
-			and luckResult
-			and reward
-		then NextGoal.getNextGoal(
+	local data = DataService.getData(entry.player)
+	if data and result.reward then
+		result.nextGoal = NextGoal.getNextGoal(
 			data,
 			luckResult.eventId,
 			luckResult.distance,
-			reward.distanceCoins
+			result.reward.distanceCoins
 		)
-		else nil
-	local results: { Types.RacerResult } = {
-		{
-			userId = race.player.UserId,
+	end
+end
+
+local function finishRace(race: Race)
+	race.state = "Finished"
+	races[race.id] = nil
+	local results: { Types.RacerResult } = {}
+	for index, entry in race.entries do
+		freePlayer(race, entry.player)
+		local luckResult = if entry.racer and not entry.hasLeft then entry.racer.luckResult else nil
+		results[index] = {
+			userId = entry.player.UserId,
+			place = 1,
+			isTied = false,
+			hasLeft = entry.hasLeft,
 			distance = if luckResult then luckResult.distance else 0,
 			rarity = if luckResult then luckResult.rarity else nil,
 			eventId = if luckResult then luckResult.eventId else nil,
-			reward = reward,
-			newRecord = newRecord,
-			souvenir = souvenir,
-			nextGoal = nextGoal,
-		},
-	}
-	Remotes.RaceResult:FireClient(race.player, race.id, results)
+		}
+	end
+	for index, entry in race.entries do
+		local result = results[index]
+		result.place, result.isTied = RaceRules.getPlace(results, index)
+		givePrizes(race, entry, result)
+	end
+	table.sort(results, function(first: Types.RacerResult, second: Types.RacerResult): boolean
+		return first.place < second.place
+	end)
+	sendToRace(race, Remotes.RaceResult, results)
 end
 
-local function scheduleFinish(race: Race, racer: Types.Racer)
-	task.delay(racer.finishAt - workspace:GetServerTimeNow(), finishRace, race, racer)
+-- La gara finisce quando hanno finito tutti quelli che ci sono ancora.
+local function finishIfDone(race: Race)
+	if race.state == "Finished" then
+		return
+	end
+	for _, entry in race.entries do
+		if not entry.isFinished and not entry.hasLeft then
+			return
+		end
+	end
+	finishRace(race)
+end
+
+local function scheduleFinish(race: Race, entry: Entry, racer: Types.Racer)
+	task.delay(racer.finishAt - workspace:GetServerTimeNow(), function()
+		entry.isFinished = true
+		if not racer.luckResult then
+			freePlayer(race, entry.player)
+		end
+		finishIfDone(race)
+	end)
 end
 
 -- Estrae la fortuna solo adesso, a cambi finiti: prima nessuno può conoscerla.
-local function revealLuck(race: Race, racer: Types.Racer)
-	local forcedEventId = forcedEventIds[race.player]
+local function revealLuck(race: Race, entry: Entry, racer: Types.Racer)
+	local forcedEventId = forcedEventIds[entry.player]
 	local luckResult =
 		RaceRules.decideLuck(racer, random:NextNumber(), random:NextNumber(), forcedEventId)
 	if not luckResult then
 		return
 	end
-	forcedEventIds[race.player] = nil
-	race.state = "Luck"
-	Remotes.LuckReveal:FireClient(race.player, race.id, race.player.UserId, luckResult)
-	scheduleFinish(race, racer)
+	forcedEventIds[entry.player] = nil
+	sendToRace(race, Remotes.LuckReveal, entry.player.UserId, luckResult)
+	scheduleFinish(race, entry, racer)
 end
 
 -- Va richiamata a ogni cambio: se la marcia è ancora la stessa quando la rarità diventa definitiva,
 -- non sono arrivati altri click.
-local function scheduleLuck(race: Race, racer: Types.Racer, run: Types.Run)
+local function scheduleLuck(race: Race, entry: Entry, racer: Types.Racer, run: Types.Run)
 	local gear = run.gear
 	task.delay(RaceRules.getLuckDueAt(racer) - workspace:GetServerTimeNow(), function()
-		if race.state ~= "Finished" and run.gear == gear then
-			revealLuck(race, racer)
+		if not entry.hasLeft and run.gear == gear then
+			revealLuck(race, entry, racer)
 		end
 	end)
 end
 
--- La partenza è decisa: la comunica. Chi non parte finisce subito, gli altri dopo la fortuna.
-local function onStartDecided(race: Race, racer: Types.Racer, pressedAt: number)
+-- La partenza è decisa: la comunica a tutti. Chi non parte finisce subito, gli altri dopo la fortuna.
+local function onStartDecided(race: Race, entry: Entry, racer: Types.Racer, pressedAt: number)
 	local run = racer.run
-	local rarity = if run and run.hasStarted then run.rarity else nil
-	Remotes.ClickResult:FireClient(race.player, race.id, race.player.UserId, 0, pressedAt, rarity)
-	if run and run.hasStarted then
-		scheduleLuck(race, racer, run)
+	if not run then
+		return
+	end
+	sendToRace(
+		race,
+		Remotes.ClickResult,
+		entry.player.UserId,
+		0,
+		pressedAt,
+		if run.hasStarted then run.rarity else nil,
+		racer.isBurned
+	)
+	if run.hasStarted then
+		scheduleLuck(race, entry, racer, run)
 	else
-		scheduleFinish(race, racer)
+		scheduleFinish(race, entry, racer)
 	end
 end
 
@@ -174,9 +252,10 @@ local function startLights(race: Race)
 	local secondsToGreen = RaceConfig.READY_SECONDS
 		+ RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
 	local greenAt = workspace:GetServerTimeNow() + secondsToGreen
-	local racer = RaceRules.newRacer(race.car, greenAt)
-	race.racer = racer
-	Remotes.RaceStart:FireClient(race.player, race.id, greenAt)
+	for _, entry in race.entries do
+		entry.racer = RaceRules.newRacer(entry.car, greenAt)
+	end
+	sendToRace(race, Remotes.RaceStart, greenAt)
 
 	task.delay(secondsToGreen, function()
 		if race.state == "Lights" then
@@ -185,49 +264,79 @@ local function startLights(race: Race)
 	end)
 	-- Chi non ha premuto non manda nulla: passato il ritardo massimo, la partenza è mancata.
 	task.delay(secondsToGreen + RaceConfig.MAX_CLICK_DELAY_SECONDS, function()
-		if race.state ~= "Finished" and not racer.run then
-			RaceRules.missStart(racer)
-			onStartDecided(race, racer, greenAt)
+		for _, entry in race.entries do
+			local racer = entry.racer
+			if racer and not racer.run and not entry.hasLeft then
+				RaceRules.missStart(racer)
+				onStartDecided(race, entry, racer, greenAt)
+			end
 		end
 	end)
 end
 
--- Prepara una corsa in Solo. Non fa nulla se il giocatore è già in gara o non ha ancora i dati.
-function RaceService.startSolo(player: Player)
-	local data = DataService.getData(player)
-	if not data or races[player] then
-		return
+-- Il semaforo parte quando tutti quelli che ci sono ancora hanno caricato.
+local function startLightsIfReady(race: Race)
+	for _, entry in race.entries do
+		if not entry.isReady and not entry.hasLeft then
+			return
+		end
 	end
-	local car = PlayerData.getSelectedCar(data)
-	-- Copia: chi potenzia l'auto durante la corsa non cambia quella in gara.
-	local upgrades = table.clone(PlayerData.getUpgrades(data, car.id))
-	lastRaceId += 1
-	local race: Race = {
-		id = lastRaceId,
-		player = player,
-		car = UpgradeConfig.getUpgradedCar(car, upgrades),
-		state = "Preparing",
-		racer = nil,
-	}
-	races[player] = race
-	local setups: { Types.RacerSetup } = {
-		{
+	startLights(race)
+end
+
+-- true se il giocatore può iniziare una gara: non ne sta correndo un'altra e i suoi dati sono pronti.
+function RaceService.canRace(player: Player): boolean
+	return playerRaces[player] == nil and DataService.getData(player) ~= nil
+end
+
+-- Prepara una gara tra questi giocatori. Non fa nulla se uno di loro non può correre.
+function RaceService.startRace(mode: Types.RaceMode, players: { Player })
+	local entries: { Entry } = {}
+	local setups: { Types.RacerSetup } = {}
+	for index, player in players do
+		local data = DataService.getData(player)
+		if not data or playerRaces[player] then
+			return
+		end
+		local car = PlayerData.getSelectedCar(data)
+		-- Copia: chi potenzia l'auto durante la corsa non cambia quella in gara.
+		local upgrades = table.clone(PlayerData.getUpgrades(data, car.id))
+		entries[index] = {
+			player = player,
+			car = UpgradeConfig.getUpgradedCar(car, upgrades),
+			isReady = false,
+			hasLeft = false,
+			isFinished = false,
+			racer = nil,
+		}
+		setups[index] = {
 			userId = player.UserId,
+			name = player.DisplayName,
 			carId = car.id,
 			upgrades = upgrades,
 			paintId = PlayerData.getSelectedPaint(data),
-			lane = RaceMath.getCenterLane(),
+			lane = RaceMath.getRacerLane(index, #players),
 			bestDistance = data.bestDistance,
-		},
-	}
-	Remotes.RaceSetup:FireClient(player, race.id, setups)
+		}
+	end
+	lastRaceId += 1
+	local race: Race = { id = lastRaceId, mode = mode, entries = entries, state = "Preparing" }
+	races[race.id] = race
+	for _, player in players do
+		playerRaces[player] = race
+	end
+	sendToRace(race, Remotes.RaceSetup, setups, mode)
 	task.delay(RaceConfig.READY_TIMEOUT_SECONDS, startLights, race)
 end
 
 local function onRaceReady(player: Player, raceId: unknown)
-	local race = if MessageLimiter.canSend(player) then getRace(player, raceId) else nil
-	if race then
-		startLights(race)
+	if not MessageLimiter.canSend(player) then
+		return
+	end
+	local race, entry = getRace(player, raceId)
+	if race and entry then
+		entry.isReady = true
+		startLightsIfReady(race)
 	end
 end
 
@@ -239,33 +348,38 @@ local function onClickReceived(
 	clickedAt: unknown,
 	releasedAt: unknown
 )
-	local race = if MessageLimiter.canSend(player) then getRace(player, raceId) else nil
-	local racer = if race then race.racer else nil
-	if not race or not racer or type(clickNumber) ~= "number" or type(clickedAt) ~= "number" then
+	if not MessageLimiter.canSend(player) then
+		return
+	end
+	local race, entry = getRace(player, raceId)
+	local racer = if entry then entry.racer else nil
+	if
+		not race
+		or not entry
+		or not racer
+		or type(clickNumber) ~= "number"
+		or type(clickedAt) ~= "number"
+	then
 		return
 	end
 	local now = workspace:GetServerTimeNow()
 	if clickNumber == 0 then
 		if RaceRules.submitStart(racer, clickedAt, releasedAt, now, random:NextNumber()) then
-			onStartDecided(race, racer, clickedAt)
+			onStartDecided(race, entry, racer, clickedAt)
 		end
 		return
 	end
 	local run = racer.run
 	local previousGear = if run then run.gear else 0
-	local isValid = RaceRules.submitShift(racer, clickNumber, clickedAt, now, random:NextNumber())
-	-- Anche il rifiuto va detto: il client ha già cambiato marcia e deve tornare indietro.
-	Remotes.ClickResult:FireClient(
-		player,
-		race.id,
-		player.UserId,
-		clickNumber,
-		clickedAt,
-		if isValid and run then run.rarity else nil
-	)
+	if run and RaceRules.submitShift(racer, clickNumber, clickedAt, now, random:NextNumber()) then
+		sendToRace(race, Remotes.ClickResult, player.UserId, clickNumber, clickedAt, run.rarity)
+	else
+		-- Il rifiuto va detto solo a chi ha cliccato: ha già cambiato marcia e deve tornare indietro.
+		Remotes.ClickResult:FireClient(player, race.id, player.UserId, clickNumber, clickedAt, nil)
+	end
 	-- Anche un click rifiutato può aver fatto scattare un cambio automatico.
 	if run and run.gear ~= previousGear then
-		scheduleLuck(race, racer, run)
+		scheduleLuck(race, entry, racer, run)
 	end
 end
 
@@ -282,11 +396,19 @@ local function onForceEvent(player: Player, eventId: unknown)
 end
 
 local function onPlayerRemoving(player: Player)
-	local race = races[player]
-	if race then
-		race.state = "Finished"
+	-- Chi non è partito può aver già iniziato un'altra gara: si cerca in tutte.
+	for _, race in table.clone(races) do
+		for _, entry in race.entries do
+			if entry.player == player then
+				entry.hasLeft = true
+				if race.state == "Preparing" then
+					startLightsIfReady(race)
+				end
+				finishIfDone(race)
+			end
+		end
 	end
-	races[player] = nil
+	playerRaces[player] = nil
 	forcedEventIds[player] = nil
 end
 

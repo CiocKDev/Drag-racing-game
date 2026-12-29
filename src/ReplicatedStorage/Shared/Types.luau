@@ -225,6 +225,7 @@ export type Racer = {
 	greenAt: number,
 	-- nil finché la partenza non è decisa.
 	run: Run?,
+	isBurned: boolean,
 	-- Istante in cui la corsa finisce; vale solo quando run esiste.
 	finishAt: number,
 	-- nil prima del momento fortuna, e sempre se l'auto non parte.
@@ -253,11 +254,13 @@ export type RaceMode = "Solo" | "Duel" | "Multiplayer"
 -- Normal: corse senza eventi rari. Lucky: tutte le altre.
 export type RecordKind = "Normal" | "Lucky"
 
-export type RaceState = "Preparing" | "Lights" | "Racing" | "Luck" | "Finished"
+export type RaceState = "Preparing" | "Lights" | "Racing" | "Finished"
 
 -- Contenuto dei remote RaceSetup e RaceResult: una voce per giocatore.
 export type RacerSetup = {
 	userId: number,
+	-- Il nome da mostrare agli altri.
+	name: string,
 	carId: string,
 	upgrades: CarUpgrades,
 	-- Vuoto per il colore originale.
@@ -269,6 +272,11 @@ export type RacerSetup = {
 
 export type RacerResult = {
 	userId: number,
+	-- Posto in classifica, da 1; uguale per chi ha pareggiato.
+	place: number,
+	isTied: boolean,
+	-- true se è uscito prima della fine: è ultimo e la sua distanza vale 0.
+	hasLeft: boolean,
 	distance: number,
 	-- nil se l'auto non è partita, come eventId.
 	rarity: number?,

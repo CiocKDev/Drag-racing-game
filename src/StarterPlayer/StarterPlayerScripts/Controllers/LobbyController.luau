@@ -23,10 +23,10 @@ type Arch = {
 	isOpen: boolean,
 }
 
--- 1v1 e Multiplayer aprono con la fase 3.
+-- Il Multiplayer apre con il punto 3.2.
 local ARCHES: { Arch } = {
 	{ mode = "Solo", isOpen = true },
-	{ mode = "Duel", isOpen = false },
+	{ mode = "Duel", isOpen = true },
 	{ mode = "Multiplayer", isOpen = false },
 }
 

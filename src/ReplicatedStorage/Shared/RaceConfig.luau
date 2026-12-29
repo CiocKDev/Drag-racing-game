@@ -32,8 +32,10 @@ local RaceConfig = {
 	-- Errore massimo di una partenza buona e di una perfetta: cambia solo il suono.
 	GOOD_START_SECONDS = 0.12, -- provvisorio
 	PERFECT_START_SECONDS = 0.045, -- provvisorio
-	-- Attesa tra una partenza mancata e la fine della corsa in Solo.
+	-- Attesa tra una partenza mancata e la fine della corsa di quel giocatore.
 	FAILED_START_SECONDS = 2, -- provvisorio
+	-- Contro altri, secondi dal verde in cui chi non è partito guarda prima di poter scegliere.
+	FAILED_START_WATCH_SECONDS = 5, -- provvisorio
 
 	-- La rarità "1 su N" è un numero scenico, non una probabilità vera: serve a stupire.
 	-- Nasce da spinta della precisione × fortuna. Una partenza esatta vale questa spinta, una fuori portata 1.

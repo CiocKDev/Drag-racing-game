@@ -1,6 +1,7 @@
 --!strict
--- La propria corsa sul client: cambia marcia subito e, quando il server risponde, rifà i conti con
--- la rarità ufficiale. Rifacendo gli stessi passi si arriva agli stessi metri. Modulo puro.
+-- Una corsa sul client. La propria cambia marcia subito e, quando il server risponde, rifà i conti con
+-- la rarità ufficiale; quella di un avversario si ricava dai suoi click già accettati. Rifacendo gli
+-- stessi passi si arriva agli stessi metri. Modulo puro.
 
 local RaceMath = require("./RaceMath")
 local Types = require("./Types")
@@ -81,6 +82,39 @@ function RacePrediction.confirmClick(
 			return
 		end
 	end
+end
+
+-- La corsa di un avversario, con la partenza già decisa dal server.
+function RacePrediction.newOpponent(
+	car: Types.CarData,
+	rarity: number?,
+	isBurned: boolean
+): Types.Prediction
+	local startResult = RaceMath.getMissedStart()
+	if rarity then
+		startResult = { rarity = rarity, hasStarted = true, isBurned = false }
+	elseif isBurned then
+		startResult.isBurned = true
+	end
+	local prediction = RacePrediction.new(car, startResult)
+	prediction.isStartConfirmed = true
+	return prediction
+end
+
+-- Un cambio di un avversario, fatto a clickSeconds dal verde. Arriva in ritardo: si rifanno i conti.
+function RacePrediction.addOpponentClick(
+	prediction: Types.Prediction,
+	clickNumber: number,
+	clickSeconds: number,
+	rarity: number,
+	elapsedSeconds: number
+)
+	table.insert(prediction.clicks, {
+		number = clickNumber,
+		elapsedSeconds = clickSeconds,
+		rarity = rarity,
+	})
+	rebuild(prediction, elapsedSeconds)
 end
 
 -- Il momento fortuna rivelato dal server.
