@@ -2,7 +2,7 @@
 
 Metodo deciso dall'autore **[R]** per ogni modello nuovo o da rifare: auto, zone, oggetti giganti, souvenir, lobby. Nomi, misure e orientamento finali sono in `AGENTS.md`, "Spazio e modelli"; qui c'è il percorso per arrivarci.
 
-**Provvisorio finché non si è provato su Rusty (2.9):** correggere qui ciò che risulta diverso.
+Provato su Rusty (2.9): se per altri modelli qualcosa risulta diverso, correggerlo qui.
 
 ## Chi fa cosa
 

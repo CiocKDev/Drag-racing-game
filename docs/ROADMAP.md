@@ -127,7 +127,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 2.7 · Parallelo a 2.9
 - **Serve l'autore:** usare Vector, importare in Studio e approvare lo stile.
 
-### [ ] 2.9 Prima auto vera: Rusty
+### [x] 2.9 Prima auto vera: Rusty
 - **Vedrai:** guidi una vera utilitaria arrugginita con l'alettone di cartone, e al volante c'è il tuo avatar.
 - **Da fare:** modello secondo le convenzioni di AGENTS.md; ruote che girano; copia visiva dell'avatar; due scie; un modo di muoversi suo; vernici applicabili; dettagli dei potenziamenti (GDD 8.1), mostrati da `CarRenderer` in garage e in gara secondo i livelli comprati. È la prova del metodo di docs/MODELLI.md: il modello lo costruisce solo Vector; ciò che si impara si scrive lì.
 - **Finito quando:** rispetta la "Ricetta di un'auto" (fase 5); ogni livello comprato cambia un dettaglio visibile, in ogni combinazione; l'avatar appare anche con accessori ingombranti; nessun marchio o richiamo a personaggi esistenti; l'autore approva lo stile.
