@@ -2,15 +2,15 @@
 
 Metodo deciso dall'autore **[R]** per ogni modello nuovo o da rifare: auto, zone, oggetti giganti, souvenir, lobby. Nomi, misure e orientamento finali sono in `AGENTS.md`, "Spazio e modelli"; qui c'è il percorso per arrivarci.
 
-Provato su Rusty (2.9): se per altri modelli qualcosa risulta diverso, correggerlo qui.
+Provato su Rusty (2.9) e sulla Città al Neon (2.8): se per altri modelli qualcosa risulta diverso, correggerlo qui.
 
 ## Chi fa cosa
 
 | Chi | Compito |
 |---|---|
-| **Claude Code** | Scrive la richiesta per Vector, controlla e corregge la scena in Blender, esporta, prepara il modello per il gioco |
+| **Claude Code** | Fa tutto il resto del punto, scrive insieme tutte le richieste per Vector, controlla ed esporta insieme tutti i modelli, li prepara per il gioco |
 | **[Vector](https://heyvector.co/integrations/blender)** | Costruisce il modello nel file aperto in Blender. Non risulta un modo per dargli lavori da un altro programma: la richiesta passa dalla sua chat |
-| **Autore** | Incolla la richiesta in Vector, approva lo stile, importa in Studio e salva il `.rbxm` |
+| **Autore** | Costruisce tutti i modelli in Vector e approva lo stile; poi li importa tutti in Studio e salva i `.rbxm` |
 
 **[R] I modelli li costruisce solo Vector.** Claude non ne crea una versione sua, nemmeno di prova o da confrontare: in Vector l'autore può già scegliere tra più modelli di AI. Se Vector non basta, Claude lo dice e aspetta.
 
@@ -20,7 +20,7 @@ Claude Code e Vector non modificano mai la scena nello stesso momento: prima di 
 
 ## Prima di iniziare
 
-Claude controlla di avere gli strumenti di Blender (server MCP `blender`). Se mancano, si ferma e dà all'autore questi passi:
+I controlli e l'esportazione usano solo il programma Blender (`scripts/modelli.sh`). Il server MCP `blender` serve solo per guardare o correggere una scena aperta; se manca e serve, Claude dà all'autore questi passi:
 
 1. `winget install --id=astral-sh.uv -e`, poi riaprire il terminale.
 2. `uvx mcp-for-blender install-addon`
@@ -33,16 +33,25 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 
 ## I passi
 
-1. **Richiesta.** Claude la scrive in chat, in un solo blocco da copiare (schema sotto), e si ferma. L'autore la incolla in Vector. Solo se l'autore lo chiede, Claude prova a scriverla in Vector con il controllo dello schermo.
-2. **Controllo in Blender.** Quando l'autore dice che Vector ha finito, Claude verifica con dei comandi nomi, misure, orientamento, triangoli e pezzi separati, e guarda al massimo 3 immagini piccole. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
-3. **Stile.** L'autore guarda il modello in Blender e lo approva **prima** dell'esportazione.
-4. **Esportazione.** Il file Blender finito va in `blender/<Id>.blend`, nella repo, senza percorsi del computer dentro: la repo è pubblica. Per le auto `scripts/esporta-auto.py` scrive `build/<Id>.glb` e `build/<Id>.json`; il file Blender deve avere un oggetto vuoto per ogni Attachment e la proprietà `Neon` (e `Glow`, se illumina la strada) sui pezzi luminosi.
-5. **Studio.** L'autore importa il `.glb` con il 3D Importer, con l'account o il gruppo che pubblicherà il gioco, senza sistemare niente. Poi click destro sul modello → *Save to File*: per le auto `build/<Id>-studio.rbxm`, per il resto la cartella giusta di `Assets`.
-6. **Preparazione.** Per le auto `lune run scripts/prepara-auto <Id>` rimette scala e posizione, aggiunge `Root`, pivot, Attachment, `PaintSlot` e `Upgrades` e salva il `.rbxm` in `Assets/Cars`; `tests/CarModelTest.luau` lo controlla. Poi una prova nel gioco.
+**[R] Si lavora a blocchi, non un modello per volta:** l'autore interviene in due momenti soli, per costruire tutti i modelli e per importarli tutti.
 
-Per le **zone** cambia solo la fine: `esporta-auto.py` va bene anche qui, ogni file importato si salva in `build/<Id>-studio.rbxm`, poi `lune run scripts/prepara-zona` e `lune run scripts/costruisci-citta` (i loro equivalenti per le altre zone). Un oggetto vuoto `<Pezzo>Pivot` segna il punto attorno a cui un pezzo si muove.
+1. **Prima tutto il resto.** Claude finisce ciò che non dipende dai modelli: codice, test, sfondi, atmosfera. Lascia liberi gli spazi per i modelli di Vector, con le misure già decise, e lo verifica.
+2. **Tutte le richieste insieme.** Un solo messaggio con una richiesta per modello, ognuna in un blocco da copiare (schema sotto), in ordine di importanza e con il nome del file da salvare. Il messaggio dà anche il percorso completo di `blender/` nella copia di lavoro. Poi Claude si ferma.
+3. **L'autore costruisce.** Per ogni richiesta: file Blender nuovo, richiesta in Vector, stile approvato, file salvato in `blender/<Id>.blend`. Avvisa quando ci sono tutti. Se ne segnala uno prima, Claude lo controlla subito ma non chiede di importarlo.
+4. **Controllo di tutti insieme.** `bash scripts/modelli.sh <Id> <Id> ...` stampa misure, triangoli e difetti, pulisce i file, scrive `build/<Id>.glb` e `.json` e una sola immagine, `build/modelli.png`. Claude confronta con le richieste. Se un file ha un altro nome ne fa una copia con quello giusto; gli originali vanno spostati in `build/`, perché contengono il percorso del computer e la repo è pubblica. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
+5. **Importazione di tutti insieme.** Claude dà una tabella: `.glb` da importare → nome con cui salvarlo. L'autore apre Studio con l'account o il gruppo che pubblicherà il gioco, importa ogni `.glb` con il 3D Importer senza sistemare niente, poi click destro → *Save to File* → `build/<Id>-studio.rbxm`. Avvisa quando ha finito.
+6. **Nel gioco.** Claude prepara i modelli con gli script qui sotto, fa una prova e consegna. L'autore prova il gioco e approva; solo allora il punto è finito.
 
-Imparato con la Città al Neon: Vector rispetta bene misure, nomi e origini se la richiesta li elenca uno per uno. Lo spazio da lasciare libero per la strada va scritto in numeri. Le scritte non si modellano: si chiede un pannello vuoto `SignPanel`. Le facce viste al contrario si cercano solo da sopra il terreno: le basi sono aperte sotto, e girarle in automatico le rovina.
+| Modelli | Script dopo l'importazione | Risultato |
+|---|---|---|
+| Auto | `lune run scripts/prepara-auto <Id>` | `Assets/Cars/<Id>.rbxm`, controllato da `tests/CarModelTest.luau` |
+| Zona e souvenir | `lune run scripts/prepara-zona`, poi `lune run scripts/costruisci-citta` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
+
+I due script delle zone oggi valgono per la Città al Neon: la prossima zona aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.
+
+**Nel file Blender:** un oggetto vuoto per ogni Attachment delle auto; un oggetto vuoto `<Pezzo>Pivot` dove un pezzo si muove (lo aggiunge `modelli.sh` se il pezzo ha un'origine sua); la proprietà `Neon` sui pezzi luminosi (la mette `modelli.sh` in base al nome) e `Glow` su quelli che illuminano la strada.
+
+**Le facce girate al contrario** `modelli.sh` le segnala soltanto: girarle in automatico ha già rovinato delle facce giuste.
 
 ## La richiesta per Vector
 
@@ -52,7 +61,8 @@ In inglese, breve, con questi punti:
 - **Stile:** cartoon, forme grandi e semplici, proporzioni esagerate, sagoma riconoscibile. Originale: niente marchi, loghi o personaggi esistenti.
 - **Misure:** 1 unità di Blender = 1 stud, con larghezza, altezza e lunghezza in numeri. Per le auto si parte da quelle di `blocks` in `CarConfig`.
 - **Posizione:** davanti verso **+Y** di Blender, che esportando diventa -Z in Roblox; base a Z = 0; origine dove `AGENTS.md` vuole il pivot.
-- **Pezzi separati**, con i nomi di `AGENTS.md`: ogni ruota con l'origine al centro, carrozzeria, secondo colore, ogni livello dei potenziamenti.
+- **Spazio da lasciare libero**, per esempio per la strada, sempre in numeri. **Scritte:** non si modellano; si chiede un pannello vuoto `SignPanel`.
+- **Pezzi separati**, elencati uno per uno con nome, colore e, se si muovono, origine. Per le auto i nomi di `AGENTS.md`: ogni ruota con l'origine al centro, carrozzeria, secondo colore, ogni livello dei potenziamenti.
 - **Colori:** un oggetto per ogni colore, materiali semplici, niente texture. Le parti da verniciare si colorano in Roblox: non devono essere unite alle altre.
 - **Leggerezza:** un limite di triangoli per il modello, scelto da Claude secondo quante copie si vedono insieme, e mai più di 20.000 per oggetto. Niente facce nascoste, luci, telecamere o pavimento.
 - Trasformazioni applicate, modificatori applicati, normali verso l'esterno.

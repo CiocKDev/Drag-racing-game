@@ -119,7 +119,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 9, 9.3, 10 · **File:** `Shared/RewardConfig`, `RaceService`, `DataService`, `UIController`
 - **Dopo:** 2.6
 
-### [ ] 2.8 Prima zona vera: Città al Neon
+### [x] 2.8 Prima zona vera: Città al Neon
 - **Vedrai:** la partenza non è più grigia: notte, palazzi storti, insegne, gru, tifosi. È il modello di stile per tutte le altre zone.
 - **Da fare:** tutto ciò che elenca la "Ricetta di una zona" (fase 5), compresi i souvenir veri della zona. Modelli con il metodo di docs/MODELLI.md. Scrivere in AGENTS.md le misure usate e in docs/MODELLI.md ciò che si impara, così le altre zone sono coerenti.
 - **Finito quando:** rispetta la ricetta; la strada resta leggibile alla massima velocità; l'autore approva lo stile.
@@ -241,7 +241,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ## Fase 5: Zone e auto
 
-I modelli si creano con il metodo di docs/MODELLI.md.
+I modelli si creano con il metodo di docs/MODELLI.md: l'autore li costruisce tutti insieme e poi li importa tutti insieme.
 
 **Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2.
 
