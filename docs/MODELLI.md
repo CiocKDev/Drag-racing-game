@@ -14,6 +14,8 @@ Provato su Rusty (2.9): se per altri modelli qualcosa risulta diverso, corregger
 
 **[R] I modelli li costruisce solo Vector.** Claude non ne crea una versione sua, nemmeno di prova o da confrontare: in Vector l'autore può già scegliere tra più modelli di AI. Se Vector non basta, Claude lo dice e aspetta.
 
+**[R] Eccezione per le zone:** palazzi e oggetti di sfondo o secondari li costruisce Claude, con blocchi di Roblox o con Blender (`scripts/costruisci-citta.luau` è l'esempio). A Vector vanno solo i modelli grandi, in primo piano o più importanti.
+
 Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
 ## Prima di iniziare

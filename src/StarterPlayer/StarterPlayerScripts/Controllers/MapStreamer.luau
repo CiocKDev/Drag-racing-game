@@ -1,13 +1,15 @@
 --!strict
--- La strada: pochi moduli grigi creati una volta sola, che da dietro l'auto tornano davanti e
--- prendono il colore della zona in cui finiscono. Sopra la strada, il cartello del record.
+-- La strada: pochi moduli creati una volta sola, che da dietro l'auto tornano davanti e prendono i
+-- colori della zona in cui finiscono. Ai lati ci pensa ZoneScenery. Sopra, il cartello del record.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local ZoneAtmosphere = require(script.Parent.ZoneAtmosphere)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local ZoneScenery = require(script.Parent.ZoneScenery)
 
 local MODULES_BEHIND = 1
 -- A questa distanza un modulo che compare è alto pochi pixel: non si nota.
@@ -38,6 +40,7 @@ type RoadModule = {
 	-- Posto sulla strada: il modulo 0 inizia al via. nil finché non è stato posato.
 	index: number?,
 	model: Model,
+	road: Part,
 	ground: Part,
 	coloredParts: { Part },
 	signParts: { Part },
@@ -47,6 +50,7 @@ type RoadModule = {
 
 local roadModules: { RoadModule } = {}
 
+local road: Model
 local recordSign: Model
 local recordLabel: TextLabel
 
@@ -91,10 +95,10 @@ end
 -- Il modulo nasce sull'origine: inizia a Z = 0 e si estende verso -Z, come descritto in AGENTS.md.
 local function createModule(parent: Instance): RoadModule
 	local model = Instance.new("Model")
-	model.Name = "GrayModule"
+	model.Name = "RoadModule"
 	model:SetAttribute("LengthStuds", MODULE_STUDS)
 
-	createPart(
+	local roadPart = createPart(
 		model,
 		Vector3.new(ROAD_WIDTH_STUDS, 1, MODULE_STUDS),
 		Vector3.new(0, -0.5, -MODULE_STUDS / 2),
@@ -142,6 +146,7 @@ local function createModule(parent: Instance): RoadModule
 	return {
 		index = nil,
 		model = model,
+		road = roadPart,
 		ground = ground,
 		coloredParts = coloredParts,
 		signParts = signParts,
@@ -202,15 +207,24 @@ local function createRecordSign()
 end
 
 local function placeModule(roadModule: RoadModule, index: number)
+	if roadModule.index then
+		ZoneScenery.hide(roadModule.index)
+	end
 	roadModule.index = index
 	local startMeter = index * ZoneConfig.MODULE_LENGTH
 	roadModule.model:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(startMeter)))
 
-	local color = Color3.fromHex(ZoneConfig.getZoneAt(startMeter).colorHex)
-	roadModule.ground.Color = color
-	local dividerColor = color:Lerp(LIGHT_COLOR, DIVIDER_LIGHTNESS)
+	local zone = ZoneConfig.getZoneAt(startMeter)
+	local look = zone.look
+	local color = Color3.fromHex(zone.colorHex)
+	roadModule.road.Color = if look then Color3.fromHex(look.roadHex) else ROAD_COLOR
+	roadModule.ground.Color = if look then Color3.fromHex(look.groundHex) else color
+	local dividerColor = if look
+		then Color3.fromHex(look.lineHex)
+		else color:Lerp(LIGHT_COLOR, DIVIDER_LIGHTNESS)
 	for _, part in roadModule.coloredParts do
 		part.Color = dividerColor
+		part.Material = if look then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
 
 	-- Niente cartelli prima del via e oltre la fine della strada.
@@ -220,6 +234,7 @@ local function placeModule(roadModule: RoadModule, index: number)
 	end
 	roadModule.signGui.Enabled = hasSign
 	roadModule.signLabel.Text = Texts.formatDistance(startMeter)
+	ZoneScenery.show(index)
 end
 
 -- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
@@ -232,6 +247,8 @@ function MapStreamer.update(distance: number)
 			placeModule(roadModule, index)
 		end
 	end
+	ZoneScenery.setDistance(distance)
+	ZoneAtmosphere.setZone(ZoneConfig.getZoneAt(distance))
 end
 
 -- Mette il cartello al record, in metri. Con 0 non c'è ancora un record e non c'è il cartello.
@@ -243,7 +260,7 @@ end
 
 function MapStreamer.init()
 	createRecordSign()
-	local road = Instance.new("Model")
+	road = Instance.new("Model")
 	road.Name = "Road"
 	for _ = 1, MODULE_COUNT do
 		table.insert(roadModules, createModule(road))
@@ -256,7 +273,9 @@ function MapStreamer.init()
 		Color3.fromRGB(255, 255, 255)
 	)
 	startLine.Name = "StartLine"
+end
 
+function MapStreamer.start()
 	MapStreamer.update(0)
 	road.Parent = workspace
 end

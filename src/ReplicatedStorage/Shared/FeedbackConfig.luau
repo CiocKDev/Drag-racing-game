@@ -77,6 +77,9 @@ local FeedbackConfig = {
 	GEAR_SKIP_SECONDS = 0.6,
 	-- L'accelerazione sfuma così prima che l'audio finisca, e dopo l'ultimo cambio.
 	GEAR_FADE_SECONDS = 0.8, -- provvisorio
+	-- La musica della zona sta sotto al motore; al cambio di zona sfuma in questo tempo.
+	MUSIC_VOLUME = 0.12, -- provvisorio
+	MUSIC_FADE_SECONDS = 1, -- provvisorio
 	BURNED_VOLUME = 0.22, -- provvisorio
 	-- In quanto tempo il motore passa da un tono e un volume all'altro: niente strappi.
 	ENGINE_SMOOTH_SECONDS = 0.12, -- provvisorio

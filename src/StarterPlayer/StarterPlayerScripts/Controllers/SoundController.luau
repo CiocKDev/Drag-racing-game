@@ -6,6 +6,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local TweenService = game:GetService("TweenService")
 
 local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
@@ -22,6 +23,8 @@ local missSound: Sound
 local hitSound: Sound
 local perfectSound: Sound
 local recordSound: Sound
+local musicSound: Sound
+local musicId: string? = nil
 -- Volume e tono a cui il motore si avvicina un po' a ogni fotogramma.
 local engineVolume = 0
 local enginePitch = FeedbackConfig.IDLE_ENGINE_PITCH
@@ -125,6 +128,36 @@ function SoundController.playRecord()
 	playFrom(recordSound, 0)
 end
 
+local function fadeMusic(volume: number): Tween
+	local tween = TweenService:Create(
+		musicSound,
+		TweenInfo.new(FeedbackConfig.MUSIC_FADE_SECONDS),
+		{ Volume = volume }
+	)
+	tween:Play()
+	return tween
+end
+
+-- La musica della zona; nil per il silenzio. Se è già quella continua senza ripartire.
+function SoundController.setMusic(soundId: string?)
+	if soundId == musicId then
+		return
+	end
+	musicId = soundId
+	if soundId then
+		musicSound.SoundId = soundId
+		musicSound.Volume = 0
+		musicSound:Play()
+		fadeMusic(FeedbackConfig.MUSIC_VOLUME)
+		return
+	end
+	fadeMusic(0).Completed:Once(function(playbackState: Enum.PlaybackState)
+		if playbackState == Enum.PlaybackState.Completed then
+			musicSound:Stop()
+		end
+	end)
+end
+
 -- Si spegne in dissolvenza: ci pensa updateEngine.
 function SoundController.stopEngine()
 	engineVolume = 0
@@ -176,6 +209,8 @@ function SoundController.init()
 		createSound("Perfect", FeedbackConfig.PERFECT_SOUND_ID, FeedbackConfig.PERFECT_VOLUME)
 	recordSound =
 		createSound("Record", FeedbackConfig.RECORD_SOUND_ID, FeedbackConfig.RECORD_VOLUME)
+	musicSound = createSound("Music", "", 0)
+	musicSound.Looped = true
 end
 
 function SoundController.start()

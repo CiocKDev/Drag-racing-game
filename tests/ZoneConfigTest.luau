@@ -41,6 +41,25 @@ return {
 		assert(ZoneConfig.getZoneAt(zoneStart + 50) == ZoneConfig.ZONES[#ZoneConfig.ZONES])
 	end,
 
+	["ogni modulo di strada riceve il modello della sua zona, senza uguali vicini"] = function()
+		assert(ZoneConfig.getModuleId(-1) == nil, "prima del via c'è la lobby")
+		assert(ZoneConfig.getModuleId(ZoneConfig.ROAD_LENGTH / ZoneConfig.MODULE_LENGTH) == nil)
+		for zoneIndex, zone in ZoneConfig.ZONES do
+			local first = ZoneConfig.getZoneStart(zoneIndex) / ZoneConfig.MODULE_LENGTH
+			local moduleCount = zone.length / ZoneConfig.MODULE_LENGTH
+			for index = first, first + moduleCount - 1 do
+				local moduleId = ZoneConfig.getModuleId(index)
+				assert((moduleId ~= nil) == (zone.modules ~= nil), zone.id)
+				for step = 1, 3 do
+					local isSameZone = index + step < first + moduleCount
+					if moduleId and isSameZone then
+						assert(ZoneConfig.getModuleId(index + step) ~= moduleId, moduleId)
+					end
+				end
+			end
+		end
+	end,
+
 	["sulla mappa ogni zona occupa lo stesso spazio e si va sempre in avanti"] = function()
 		local zoneStart = 0
 		for index, zone in ZoneConfig.ZONES do
