@@ -121,7 +121,7 @@ return RaceService
 
 ## Spazio e modelli
 
-**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare: Claude scrive la richiesta, Vector costruisce in Blender, Claude controlla e corregge, l'autore approva e importa in Studio. `punto.sh` lo mostra già quando serve.
+**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare: Claude scrive la richiesta, solo Vector costruisce in Blender (Claude non fa mai una sua versione), Claude controlla e corregge, l'autore approva e importa in Studio. `punto.sh` lo mostra già quando serve.
 
 Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 

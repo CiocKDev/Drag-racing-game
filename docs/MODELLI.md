@@ -12,6 +12,8 @@ Metodo deciso dall'autore **[R]** per ogni modello nuovo o da rifare: auto, zone
 | **[Vector](https://heyvector.co/integrations/blender)** | Costruisce il modello nel file aperto in Blender. Non risulta un modo per dargli lavori da un altro programma: la richiesta passa dalla sua chat |
 | **Autore** | Incolla la richiesta in Vector, approva lo stile, importa in Studio e salva il `.rbxm` |
 
+**[R] I modelli li costruisce solo Vector.** Claude non ne crea una versione sua, nemmeno di prova o da confrontare: in Vector l'autore può già scegliere tra più modelli di AI. Se Vector non basta, Claude lo dice e aspetta.
+
 Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
 ## Prima di iniziare
