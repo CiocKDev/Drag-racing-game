@@ -315,7 +315,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 - A fine corsa si riceve un **souvenir della zona in cui ci si è fermati**: un cactus in miniatura, un pinguino di gomma, un cristallo di lava... Anche una corsa andata male lascia qualcosa.
 - Ogni souvenir può uscire in versione **Normale, Oro o Arcobaleno**. Più i click sono precisi, più è facile ottenere le versioni rare: conta la quota di cambi nella zona verde. **[P]** Oro dal 3% al 20%, Arcobaleno dallo 0,3% al 4%. Ogni zona ha 4 souvenir.
 - Un evento raro dà il souvenir della zona raggiunta, anche con la prima auto. L'ultimo tratto della mappa ha souvenir esclusivi.
-- L'**Album** mostra tutti i souvenir divisi per zona; quelli mancanti sono sagome scure.
+- L'**Album** mostra tutti i souvenir divisi per zona; quelli mancanti sono sagome scure. **[R]** Il nome di una zona mai vista non si scrive da nessuna parte: nell'Album è "ZONA MISTERIOSA".
 - Completare la pagina di una zona sblocca una **vernice** a tema, utilizzabile su tutte le auto. Le vernici sono solo estetiche.
 - I doppioni (stesso souvenir nella stessa versione) diventano poche monete, in base al livello dell'auto e non alla zona: così un colpo di fortuna non rompe l'economia.
 - Come per gli eventi, serve almeno un click. Chi si disconnette non riceve souvenir.
@@ -329,7 +329,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 
 ### 9.3 Obiettivi sempre visibili [N]
 
-- **Breve:** a fine corsa si mostra solo il traguardo più vicino, per esempio "Ti mancano 40 metri alla Zona del Ghiaccio" oppure "Ancora 2 corse come questa per Zigzag". **[P]** Si sceglie tra zona, auto, record e pagina dell'Album quello che richiede meno corse, secondo una stima.
+- **Breve:** a fine corsa si mostra solo il traguardo più vicino, per esempio "Ti mancano 40 metri alla prossima zona" (con il nome solo se è già stata vista) oppure "Ancora 2 corse come questa per Zigzag". **[P]** Si sceglie tra zona, auto, record e pagina dell'Album quello che richiede meno corse, secondo una stima.
 - **Medio:** poche **missioni giornaliere** semplici ("Fai alcuni cambi precisi", "Corri con un amico"). Mai missioni che richiedono un evento fortunato.
 - **Lungo:** Album, tutte le auto, fine della mappa.
 - **Regalo giornaliero:** cresce con i giorni di gioco. Saltare un giorno non azzera i progressi.

@@ -79,6 +79,16 @@ function PlayerData.getZoneState(data: Types.PlayerData, zoneIndex: number): Typ
 	return if zoneIndex <= ZoneConfig.getZoneIndexAt(farthestDistance) then "Seen" else "Hidden"
 end
 
+-- true se il giocatore non è mai stato in questa zona: il suo nome non va scritto da nessuna parte.
+function PlayerData.isZoneHidden(data: Types.PlayerData, zoneId: string): boolean
+	for index, zone in ZoneConfig.ZONES do
+		if zone.id == zoneId then
+			return PlayerData.getZoneState(data, index) == "Hidden"
+		end
+	end
+	return true
+end
+
 -- Una corsa finita: la conta, aggiunge le sue monete, segna le zone scoperte e aggiorna il record che
 -- le spetta.
 function PlayerData.addRace(

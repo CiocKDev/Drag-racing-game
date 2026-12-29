@@ -47,7 +47,7 @@ local function getZoneCandidate(data: Types.PlayerData, distance: number?): Cand
 			return {
 				goal = {
 					kind = "Zone",
-					zoneId = zone.id,
+					zoneId = if PlayerData.isZoneHidden(data, zone.id) then nil else zone.id,
 					meters = math.ceil(gap),
 					isFromRecord = distance == nil,
 				},

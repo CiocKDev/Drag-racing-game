@@ -203,6 +203,7 @@ local Texts = {
 	ZONE_DESTINATIONS = ZONE_DESTINATIONS,
 	ZONE_DISCOVERED = "SCOPERTA!",
 	ZONE_HIDDEN = "?",
+	ZONE_HIDDEN_NAME = "ZONA MISTERIOSA",
 	ZONE_NAMES = ZONE_NAMES,
 }
 
@@ -214,6 +215,11 @@ end
 -- Per un arco o una schermata che non c'è ancora.
 function Texts.formatComingSoon(name: string): string
 	return `{name}: arriva presto!`
+end
+
+-- isHidden: la zona non è mai stata vista.
+function Texts.getZoneName(zoneId: string, isHidden: boolean): string
+	return if isHidden then Texts.ZONE_HIDDEN_NAME else ZONE_NAMES[zoneId]
 end
 
 function Texts.formatDistance(distance: number): string
@@ -304,7 +310,9 @@ end
 -- Il traguardo più vicino, a fine corsa.
 function Texts.formatGoal(goal: Types.Goal): string
 	if goal.kind == "Zone" then
-		local destination = ZONE_DESTINATIONS[goal.zoneId]
+		local destination = if goal.zoneId
+			then ZONE_DESTINATIONS[goal.zoneId]
+			else "alla prossima zona"
 		if goal.isFromRecord then
 			local unit = if goal.meters == 1 then "metro" else "metri"
 			return `Porta il tuo record {formatInteger(goal.meters)} {unit} più avanti e arrivi {destination}`
@@ -388,7 +396,11 @@ function Texts.formatPaintChosen(paintId: string): string
 	return `Vernice: {Texts.getPaintName(paintId)}!`
 end
 
-function Texts.formatPaintLocked(zoneId: string): string
+-- isHidden: la zona non è mai stata vista, quindi non se ne dice il nome.
+function Texts.formatPaintLocked(zoneId: string, isHidden: boolean): string
+	if isHidden then
+		return "Completa la pagina di una zona ancora misteriosa!"
+	end
 	return `Completa la pagina {ZONE_NAMES[zoneId]} dell'Album!`
 end
 

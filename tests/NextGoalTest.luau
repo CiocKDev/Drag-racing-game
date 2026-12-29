@@ -37,7 +37,13 @@ local function checkGoal(data, goal, eventId: string, distance: number, distance
 		assert(goal.isFromRecord == isRare)
 		local from = if isRare then data.bestDistance else distance
 		local reached = ZoneConfig.getZoneIndexAt(from + goal.meters)
-		assert(ZoneConfig.ZONES[reached].id == goal.zoneId and goal.meters > 0)
+		-- Il nome compare solo se la zona è già stata vista con un evento raro.
+		local isHidden = PlayerData.getZoneState(data, reached) == "Hidden"
+		local zoneId = ZoneConfig.ZONES[reached].id
+		assert(goal.zoneId == (if isHidden then nil else zoneId) and goal.meters > 0)
+		local isNamed =
+			string.find(Texts.formatGoal(goal), Texts.ZONE_DESTINATIONS[zoneId], 1, true)
+		assert((isNamed == nil) == isHidden, "Nome di una zona mai vista")
 		assert(ZoneConfig.getZoneIndexAt(from + goal.meters - 1) < reached, "Metri di troppo")
 		assert(not table.find(data.zonesDiscovered, reached), "Zona già scoperta")
 	elseif goal.kind == "Record" then
@@ -94,6 +100,23 @@ return {
 		assert(PlayerData.getZoneState(data, 3) == "Seen")
 	end,
 
+	["il nome di una zona mai vista non si legge nell'Album né tra le vernici"] = function()
+		local data = PlayerData.new()
+		assert(not PlayerData.isZoneHidden(data, "NeonCity"))
+		for index = 2, #ZoneConfig.ZONES do
+			local zoneId = ZoneConfig.ZONES[index].id
+			local isHidden = PlayerData.isZoneHidden(data, zoneId)
+			assert(isHidden, zoneId)
+			local name = Texts.ZONE_NAMES[zoneId]
+			assert(Texts.getZoneName(zoneId, isHidden) == Texts.ZONE_HIDDEN_NAME)
+			assert(not string.find(Texts.formatPaintLocked(zoneId, isHidden), name, 1, true))
+		end
+		data.bestLuckyDistance = 1000
+		assert(not PlayerData.isZoneHidden(data, "IceZone"))
+		assert(Texts.getZoneName("IceZone", false) == Texts.ZONE_NAMES.IceZone)
+		assert(PlayerData.isZoneHidden(data, "LavaZone"))
+	end,
+
 	["chi aveva già un record riceve i premi arretrati alla prima corsa normale"] = function()
 		local data = PlayerData.new()
 		data.bestDistance = 600
@@ -113,7 +136,10 @@ return {
 	["vince il traguardo più vicino, di ogni tipo"] = function()
 		local data = PlayerData.new()
 		local goal = finishRace(data, "NoEvent", 860, 129)
-		assert(goal.kind == "Zone" and goal.zoneId == "IceZone" and goal.meters == 40)
+		assert(goal.kind == "Zone" and goal.zoneId == nil and goal.meters == 40)
+		assert(Texts.formatGoal(goal) == "Ti mancano 40 metri alla prossima zona")
+		data.bestLuckyDistance = 1000
+		goal = finishRace(data, "NoEvent", 860, 129)
 		assert(Texts.formatGoal(goal) == "Ti mancano 40 metri alla Zona del Ghiaccio")
 
 		goal = finishRace(data, "NoEvent", 850, 128)

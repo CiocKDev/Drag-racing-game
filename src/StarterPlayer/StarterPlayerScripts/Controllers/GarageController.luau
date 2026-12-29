@@ -126,7 +126,9 @@ local function requestPaint(paintId: string)
 	end
 	local paint = SouvenirConfig.getPaint(paintId)
 	if paint and not PlayerData.ownsPaint(data, paintId) then
-		UIController.showLobbyMessage(Texts.formatPaintLocked(paint.zoneId))
+		UIController.showLobbyMessage(
+			Texts.formatPaintLocked(paint.zoneId, PlayerData.isZoneHidden(data, paint.zoneId))
+		)
 		return
 	end
 	sendRequest(Remotes.SelectPaint, 0, Texts.formatPaintChosen(paintId), paintId)

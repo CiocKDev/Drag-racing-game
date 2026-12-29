@@ -242,7 +242,8 @@ export type RacerResult = {
 export type Goal =
 	{
 		kind: "Zone",
-		zoneId: string,
+		-- nil se non è mai stata vista: il nome resta una sorpresa.
+		zoneId: string?,
 		meters: number,
 		-- true dopo un evento raro: i metri si contano dal record normale, non da questa corsa.
 		isFromRecord: boolean,

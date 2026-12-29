@@ -6,6 +6,7 @@ local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
+local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
 local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local SouvenirTile = require(script.Parent.SouvenirTile)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -34,14 +35,13 @@ local zoneCountLabel: TextLabel
 local nextButton: TextButton
 local slots: { Slot } = {}
 local pageIndex = 1
--- Id del souvenir -> versioni trovate.
-local foundSouvenirs: { [string]: { string } } = {}
-local ownedPaints: { string } = {}
+-- Finché non arrivano i dati del server, quelli di chi non ha ancora corso.
+local playerData: Types.PlayerData = PlayerData.new()
 
 local AlbumController = {}
 
 local function showSlot(slot: Slot, souvenir: Types.SouvenirData)
-	local versions = foundSouvenirs[souvenir.id] or {}
+	local versions = playerData.souvenirs[souvenir.id] or {}
 	local bestVersion = SouvenirConfig.getBestVersion(versions)
 	SouvenirTile.show(slot.tile, souvenir.icon, bestVersion)
 	slot.nameLabel.Text = if bestVersion
@@ -54,7 +54,7 @@ end
 local function refresh()
 	local foundCount, totalCount = 0, 0
 	for zoneId, souvenirs in SouvenirConfig.SOUVENIRS do
-		foundCount += SouvenirConfig.countFound(zoneId, foundSouvenirs)
+		foundCount += SouvenirConfig.countFound(zoneId, playerData.souvenirs)
 		totalCount += #souvenirs
 	end
 	totalLabel.Text = Texts.formatAlbumTitle(foundCount, totalCount)
@@ -62,15 +62,15 @@ local function refresh()
 	local zone = ZoneConfig.ZONES[pageIndex]
 	local zoneSouvenirs = SouvenirConfig.SOUVENIRS[zone.id]
 	zoneHeader.BackgroundColor3 = Color3.fromHex(zone.colorHex)
-	zoneLabel.Text = Texts.ZONE_NAMES[zone.id]
-	local zoneFoundCount = SouvenirConfig.countFound(zone.id, foundSouvenirs)
+	zoneLabel.Text = Texts.getZoneName(zone.id, PlayerData.isZoneHidden(playerData, zone.id))
+	local zoneFoundCount = SouvenirConfig.countFound(zone.id, playerData.souvenirs)
 	local paint = SouvenirConfig.getZonePaint(zone.id)
 	zoneCountLabel.Text = if paint
 		then Texts.formatPageProgress(
 			zoneFoundCount,
 			#zoneSouvenirs,
 			paint.id,
-			table.find(ownedPaints, paint.id) ~= nil
+			PlayerData.ownsPaint(playerData, paint.id)
 		)
 		else Texts.formatFoundCount(zoneFoundCount, #zoneSouvenirs)
 	for index, slot in slots do
@@ -221,8 +221,7 @@ function AlbumController.start()
 	UIController.addExclusivePanel(panel)
 	lobbyView:GetPropertyChangedSignal("Visible"):Connect(close)
 	UIController.addDataHandler(function(data: Types.PlayerData)
-		foundSouvenirs = data.souvenirs
-		ownedPaints = data.paints
+		playerData = data
 		refresh()
 	end)
 	UIController.setAlbumHandler(toggle)
