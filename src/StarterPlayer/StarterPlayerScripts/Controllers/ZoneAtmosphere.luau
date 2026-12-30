@@ -154,7 +154,7 @@ function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
 		end
 		currentZoneId = zone.id
 		Lighting.ClockTime = zone.look.clockTime
-		SoundController.setMusic(zone.look.musicId)
+		SoundController.setZoneMusic(zone.look.music)
 		toMood = createMood(zone.look)
 		fromMood = shownMood
 		blendSeconds = 0

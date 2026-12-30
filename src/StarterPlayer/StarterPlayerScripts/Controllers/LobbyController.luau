@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraController = require(script.Parent.CameraController)
+local SoundController = require(script.Parent.SoundController)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
@@ -48,6 +49,7 @@ end
 
 local function setInLobby(isNowInLobby: boolean)
 	isInLobby = isNowInLobby
+	SoundController.setInLobby(isNowInLobby)
 	-- In corsa, su telefono, levetta e pulsante di salto ruberebbero i tocchi.
 	GuiService.TouchControlsEnabled = isNowInLobby
 	local character = Players.LocalPlayer.Character

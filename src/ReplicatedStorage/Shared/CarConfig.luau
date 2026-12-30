@@ -33,6 +33,7 @@ local CAR_SPECS: { Types.CarSpec } = {
 			launchHops = 3,
 			launchSeconds = 1.1,
 		},
+		engineSound = "Classic",
 		enginePitch = 0.88, -- provvisorio
 		engineSputter = 0.1, -- provvisorio
 		-- provvisorio
@@ -59,7 +60,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#FF8AC4", -- provvisorio
 		trailHex = "#FF8AC4", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "GoKart",
+		enginePitch = 1.05, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -85,7 +87,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#3E4A8C", -- provvisorio
 		trailHex = "#FFB020", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Cart",
+		enginePitch = 0.8, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -111,7 +114,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#FFD21F", -- provvisorio
 		trailHex = "#FFF04A", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Electric",
+		enginePitch = 1.1, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -137,7 +141,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#8A2BE2", -- provvisorio
 		trailHex = "#B14BFF", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Hover",
+		enginePitch = 1, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -163,7 +168,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#A8E6FF", -- provvisorio
 		trailHex = "#CFF4FF", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Frozen",
+		enginePitch = 1.12, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -189,8 +195,9 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#D8301F", -- provvisorio
 		trailHex = "#FF3B1F", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
-		engineSputter = 0,
+		engineSound = "Muscle",
+		enginePitch = 0.78, -- provvisorio
+		engineSputter = 0.03, -- provvisorio
 		-- provvisorio
 		blocks = {
 			accentHex = "#FF9A1F",
@@ -215,7 +222,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#FF6FB5", -- provvisorio
 		trailHex = "#7DF2C8", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Bouncy",
+		enginePitch = 1.2, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -241,7 +249,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#4F8F2F", -- provvisorio
 		trailHex = "#7BE04A", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Beast",
+		enginePitch = 0.75, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -267,7 +276,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#0F6E9C", -- provvisorio
 		trailHex = "#1FA8E0", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Propeller",
+		enginePitch = 1.2, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {
@@ -293,8 +303,9 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#1A1A1A", -- provvisorio
 		trailHex = "#2BFF88", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
-		engineSputter = 0,
+		engineSound = "Digital",
+		enginePitch = 1.05, -- provvisorio
+		engineSputter = 0.08, -- provvisorio
 		-- provvisorio
 		blocks = {
 			accentHex = "#39FF14",
@@ -319,7 +330,8 @@ local CAR_SPECS: { Types.CarSpec } = {
 		colorHex = "#F4F4FF", -- provvisorio
 		trailHex = "#FFF6D6", -- provvisorio
 		motion = CarMotion.STILL,
-		enginePitch = 1,
+		engineSound = "Rocket",
+		enginePitch = 1.25, -- provvisorio
 		engineSputter = 0,
 		-- provvisorio
 		blocks = {

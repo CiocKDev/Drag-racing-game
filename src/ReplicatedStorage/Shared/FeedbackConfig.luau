@@ -1,5 +1,5 @@
 --!strict
--- Numeri e suoni di ciò che risponde a un click: rarità che rimbalza, scossone, click e motore.
+-- Numeri di ciò che risponde a un click: rarità che rimbalza, scossone, click e motore.
 -- Non cambiano il risultato della corsa.
 
 local Types = require("./Types")
@@ -93,55 +93,31 @@ local FeedbackConfig = {
 	-- Campo visivo normale della telecamera, in gradi.
 	FIELD_OF_VIEW_DEGREES = 70,
 
-	-- Audio di "Roblox" e "Roblox Resources", liberi in ogni esperienza.
-	-- Provvisori: quelli definitivi arrivano con il punto 4.5 della ROADMAP.
-	ENGINE_SOUND_ID = "rbxassetid://80317022777602", -- Car-Engine-Loop
-	GEAR_SOUND_ID = "rbxassetid://124958986496512", -- Engine-Accelerate
-	BURNED_SOUND_ID = "rbxassetid://87646813759701", -- Engine-Stop
-	MISS_SOUND_ID = "rbxassetid://17208353912", -- Roblox GUI - Negative: tonfo sordo
-	HIT_SOUND_ID = "rbxassetid://16480567946", -- Pinball_Bumper_Weighted_Click_01: colpo caldo
-	PERFECT_SOUND_ID = "rbxassetid://16480570385", -- Pinball_Bumper_Low_Bells_05: campana morbida
-	RECORD_SOUND_ID = "rbxassetid://12222253", -- victory.wav: fanfara breve
-
-	-- Volume di tutto insieme: è il primo numero da toccare se è troppo forte o troppo piano.
-	MASTER_VOLUME = 0.8, -- provvisorio
-	-- Attenua le frequenze acute, quelle che stancano. In decibel.
-	HIGH_GAIN_DECIBELS = -8, -- provvisorio
-	MISS_VOLUME = 0.4, -- provvisorio
-	HIT_VOLUME = 0.35, -- provvisorio
-	-- La campana si aggiunge al colpo dei click perfetti.
-	PERFECT_VOLUME = 0.2, -- provvisorio
-	RECORD_VOLUME = 0.35, -- provvisorio
 	-- Il click sale di tono con la rarità, di poco: 1 è il suono originale.
 	MIN_CLICK_PITCH = 0.9, -- provvisorio
 	MAX_CLICK_PITCH = 1.35, -- provvisorio
 
 	-- Motore. Alla partenza è protagonista: più si carica, più sale.
-	IDLE_ENGINE_VOLUME = 0.09, -- provvisorio
+	IDLE_ENGINE_VOLUME = 0.9, -- provvisorio
 	IDLE_ENGINE_PITCH = 0.8, -- provvisorio
-	CHARGED_ENGINE_VOLUME = 0.3, -- provvisorio
+	CHARGED_ENGINE_VOLUME = 2, -- provvisorio
 	CHARGED_ENGINE_PITCH = 1.55, -- provvisorio
 	-- In corsa il tono scende di colpo a ogni cambio e risale piano: così si sente ogni marcia.
-	CRUISE_ENGINE_VOLUME = 0.075, -- provvisorio
+	-- Il volume sta appena sopra la musica e sotto i click (tests/SoundTest.luau).
+	CRUISE_ENGINE_VOLUME = 1.35, -- provvisorio
 	-- Dopo l'ultimo cambio resta solo il motore di fondo: un po' più forte, per coprire l'accelerazione
 	-- che sfuma.
-	FINAL_ENGINE_VOLUME = 0.105, -- provvisorio
+	FINAL_ENGINE_VOLUME = 1.6, -- provvisorio
 	-- Tono verso cui sale fino alla fine: più alto delle altre marce, più basso della partenza.
 	FINAL_ENGINE_PITCH = 1.35, -- provvisorio
 	LOW_REVS_PITCH = 0.8, -- provvisorio
 	HIGH_REVS_PITCH = 1.15, -- provvisorio
-	-- Accelerazione che riparte a ogni marcia, sopra il motore di fondo.
-	GEAR_VOLUME = 0.13, -- provvisorio
 	-- Più è basso, più l'audio dura: deve coprire anche le marce lunghe.
 	GEAR_PITCH = 0.82, -- provvisorio
 	-- L'inizio dell'audio è quasi muto: si parte da qui.
 	GEAR_SKIP_SECONDS = 0.6,
 	-- L'accelerazione sfuma così prima che l'audio finisca, e dopo l'ultimo cambio.
 	GEAR_FADE_SECONDS = 0.8, -- provvisorio
-	-- La musica della zona sta sotto al motore; al cambio di zona sfuma in questo tempo.
-	MUSIC_VOLUME = 0.12, -- provvisorio
-	MUSIC_FADE_SECONDS = 1, -- provvisorio
-	BURNED_VOLUME = 0.22, -- provvisorio
 	-- In quanto tempo il motore passa da un tono e un volume all'altro: niente strappi.
 	ENGINE_SMOOTH_SECONDS = 0.12, -- provvisorio
 }
