@@ -482,6 +482,7 @@ ReplicatedStorage
 │   ├── ZoneTransition    (passaggio da una zona all'altra: quando, luce, lampo e nome)
 │   ├── PortalShape       (i pezzi dei portali, da ZoneConfig)
 │   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
+│   ├── SpectacleMotion   (linee di velocità, cartello in pezzi, monete e vento sui pali)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
@@ -528,7 +529,8 @@ StarterPlayer/StarterPlayerScripts
     ├── MapController     (la mappa delle zone)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
-    ├── CarEffects        (fiamme, fumo, scintille, ingranaggi e scie di ogni auto)
+    ├── CarEffects        (fiamme, fumo, scintille, ingranaggi, scie e sgommate di ogni auto)
+    ├── CarParachute      (il paracadute di fine corsa)
     ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer

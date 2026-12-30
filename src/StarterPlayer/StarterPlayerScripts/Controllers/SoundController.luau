@@ -124,6 +124,11 @@ function SoundController.playBurned()
 	playFrom(burnedSound, 0)
 end
 
+-- Fine tempo: il contatore dei metri scatta.
+function SoundController.playFinish()
+	playClick("Good", 1)
+end
+
 function SoundController.playRecord()
 	playFrom(recordSound, 0)
 end

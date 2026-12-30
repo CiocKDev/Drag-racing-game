@@ -99,6 +99,40 @@ return {
 		end
 	end,
 
+	["il paracadute si apre di colpo, resta pieno e si sgonfia"] = function()
+		local seconds = CarMotion.PARACHUTE_SECONDS
+		assert(CarMotion.getParachutePose(0) == 0)
+		assert(CarMotion.getParachutePose(seconds / 2) == 1)
+		assert(CarMotion.getParachutePose(seconds) == 0)
+		assert(CarMotion.getParachutePose(math.huge) == 0)
+		for step = 0, 100 do
+			local openness = CarMotion.getParachutePose(seconds * step / 100)
+			assert(openness >= 0 and openness < 1.3)
+		end
+	end,
+
+	["frenando il muso affonda e torna su"] = function()
+		assert(CarMotion.getBrakeDegrees(CarMotion.BRAKE_POSE_SECONDS / 4) < -1)
+		for step = 0, 50 do
+			local degrees = CarMotion.getBrakeDegrees(CarMotion.BRAKE_POSE_SECONDS * step / 50)
+			assert(degrees <= 0 and degrees > -10)
+		end
+		assert(CarMotion.getBrakeDegrees(CarMotion.BRAKE_POSE_SECONDS) == 0)
+		assert(CarMotion.getBrakeDegrees(math.huge) == 0)
+	end,
+
+	["chi vince fa un giro intero e torna dritto"] = function()
+		local previous = 0
+		for step = 0, 99 do
+			local turn = CarMotion.getVictoryTurn(CarMotion.VICTORY_TURN_SECONDS * step / 100)
+			assert(turn >= previous)
+			previous = turn
+		end
+		assert(previous > 1.99 * math.pi and previous < 2 * math.pi)
+		assert(CarMotion.getVictoryTurn(CarMotion.VICTORY_TURN_SECONDS) == 0)
+		assert(CarMotion.getVictoryTurn(math.huge) == 0)
+	end,
+
 	["gli ingranaggi volano separati, non finiscono sottoterra e restano vicini all'auto"] = function()
 		for index = 1, CarMotion.GEAR_COUNT do
 			local highest = 0

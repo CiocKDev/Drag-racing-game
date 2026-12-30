@@ -6,8 +6,10 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CarEffects = require(script.Parent.CarEffects)
+local CarParachute = require(script.Parent.CarParachute)
 local CarMotion = require(ReplicatedStorage.Shared.CarMotion)
 local DriverModel = require(script.Parent.DriverModel)
+local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -30,6 +32,17 @@ local SHIFT_GLOW_DETAIL = "ShiftSpeed4"
 local SHIFT_GLOW_SECONDS = 0.6 -- provvisorio
 local SHIFT_GLOW_COLOR = Color3.fromRGB(120, 230, 255) -- provvisorio
 
+-- Ruote sfocate: un disco semitrasparente che ad alta velocità copre i cerchi.
+local BLUR_COLOR = Color3.fromRGB(125, 125, 130) -- provvisorio
+local BLUR_TRANSPARENCY = 0.35 -- provvisorio
+local BLUR_DIAMETER_SHARE = 0.86 -- provvisorio
+local BLUR_MARGIN = 0.06
+
+-- Sotto questa velocità, in metri al secondo, le gomme non strisciano più.
+local SKID_MIN_SPEED = 2 -- provvisorio
+-- Altezza a cui è legato il paracadute.
+local PARACHUTE_HEIGHT = 1.8 -- provvisorio
+
 local CHARACTER_WAIT_SECONDS = 10
 
 local SPARKLE_COUNT = 24 -- provvisorio
@@ -41,6 +54,9 @@ type SpinningPart = { part: BasePart, wheelIndex: number, center: Vector3, offse
 
 -- Un pezzo della carrozzeria, che un cambio esatto allunga: offset è il suo posto rispetto all'auto.
 type StretchPart = { part: BasePart, size: Vector3, offset: CFrame }
+
+-- Il disco sfocato di una ruota; center è il centro della ruota rispetto all'auto.
+type WheelBlur = { part: Part, center: Vector3 }
 
 type GlowPart = { part: BasePart, color: Color3, material: Enum.Material }
 
@@ -61,6 +77,13 @@ type RaceCar = {
 	stretchSeconds: number,
 	joltSeconds: number,
 	burnedSeconds: number,
+	-- Secondi dall'inizio della frenata e dal giro di chi ha vinto; infinito se non ci sono stati.
+	brakeSeconds: number,
+	victorySeconds: number,
+	parachute: Model,
+	-- Dove è legato il paracadute, rispetto all'auto.
+	tailOffset: CFrame,
+	wheelBlurs: { WheelBlur },
 	stretchParts: { StretchPart },
 	effects: CarEffects.Effects,
 	wheelRadii: { number },
@@ -231,8 +254,36 @@ function CarRenderer.build(
 	return car
 end
 
+-- Il disco sfocato di una ruota, appena più largo di lei e di tutto ciò che le gira insieme.
+local function createWheelBlur(wheel: BasePart, spinningParts: { BasePart }): WheelBlur
+	local center = wheel.Position
+	local halfWidth = 0
+	for _, part in spinningParts do
+		local cframe, size = part.CFrame, part.Size
+		local reach = math.abs(cframe.XVector.X) * size.X
+			+ math.abs(cframe.YVector.X) * size.Y
+			+ math.abs(cframe.ZVector.X) * size.Z
+		halfWidth = math.max(halfWidth, math.abs(cframe.X - center.X) + reach / 2)
+	end
+	local diameter = wheel.Size.Y * BLUR_DIAMETER_SHARE
+	local blur = Instance.new("Part")
+	blur.Name = "WheelBlur"
+	blur.Anchored = true
+	blur.CanCollide = false
+	blur.CanQuery = false
+	blur.CanTouch = false
+	blur.CastShadow = false
+	blur.Shape = Enum.PartType.Cylinder
+	blur.Material = Enum.Material.SmoothPlastic
+	blur.Size = Vector3.new((halfWidth + BLUR_MARGIN) * 2, diameter, diameter)
+	blur.Color = BLUR_COLOR
+	blur.Transparency = 1
+	return { part = blur, center = center }
+end
+
 -- L'auto è ancora con il pivot all'origine: le posizioni nel mondo sono quelle rispetto all'auto.
 local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: Vector3): RaceCar
+	local root = car.PrimaryPart :: BasePart
 	local raceCar: RaceCar = {
 		carData = carData,
 		roadPosition = roadPosition,
@@ -245,6 +296,11 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 		stretchSeconds = math.huge,
 		joltSeconds = math.huge,
 		burnedSeconds = math.huge,
+		brakeSeconds = math.huge,
+		victorySeconds = math.huge,
+		parachute = CarParachute.create(Color3.fromHex(carData.trailHex)),
+		tailOffset = CFrame.new(0, PARACHUTE_HEIGHT, root.Size.Z / 2),
+		wheelBlurs = {},
 		stretchParts = {},
 		effects = CarEffects.create(car, carData),
 		wheelRadii = {},
@@ -260,6 +316,7 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 		local center = wheel.Position
 		raceCar.wheelRadii[index] = wheel.Size.Y / 2
 		raceCar.wheelAngles[index] = 0
+		local wheelParts: { BasePart } = {}
 		raceCar.rearAxleZ = math.max(raceCar.rearAxleZ, center.Z)
 		for _, descendant in car:GetDescendants() do
 			if
@@ -267,6 +324,7 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 				and (descendant == wheel or descendant:GetAttribute(WHEEL_ATTRIBUTE) == wheelName)
 			then
 				isSpinning[descendant] = true
+				table.insert(wheelParts, descendant)
 				table.insert(raceCar.spinningParts, {
 					part = descendant,
 					wheelIndex = index,
@@ -275,6 +333,7 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 				})
 			end
 		end
+		table.insert(raceCar.wheelBlurs, createWheelBlur(wheel, wheelParts))
 	end
 	for _, descendant in car:GetDescendants() do
 		if descendant:IsA("BasePart") and not isSpinning[descendant] then
@@ -284,6 +343,10 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 				offset = descendant.CFrame,
 			})
 		end
+	end
+	-- Solo ora: prima finirebbero tra i pezzi che si allungano.
+	for _, blur in raceCar.wheelBlurs do
+		blur.part.Parent = car
 	end
 	local folder = car:FindFirstChild("Upgrades")
 	local glowDetail = folder and folder:FindFirstChild(SHIFT_GLOW_DETAIL)
@@ -319,6 +382,8 @@ function CarRenderer.destroy(car: Model)
 	local raceCar = raceCars[car]
 	if raceCar then
 		CarEffects.destroy(raceCar.effects)
+		-- Se è nascosto non è dentro l'auto.
+		raceCar.parachute:Destroy()
 	end
 	raceCars[car] = nil
 	car:Destroy()
@@ -416,15 +481,20 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	raceCar.stretchSeconds += frameSeconds
 	raceCar.joltSeconds += frameSeconds
 	raceCar.burnedSeconds += frameSeconds
+	raceCar.brakeSeconds += frameSeconds
+	raceCar.victorySeconds += frameSeconds
 	raceCar.roadPosition = Vector3.new(raceCar.roadPosition.X, 0, RaceMath.getRoadZ(distance))
 	updateGlow(raceCar, frameSeconds)
 
 	local speed = if frameSeconds > 0 then math.abs(travelMeters) / frameSeconds else 0
 	local isWaiting = raceCar.isEngineOn and raceCar.launchSeconds == math.huge
 	local height, swayDegrees, noseDegrees, launchDegrees, stretch = 0, 0, 0, 0, 1
+	local victoryTurn = 0
+	local openness, chuteDegrees = CarMotion.getParachutePose(raceCar.brakeSeconds)
 	-- Chi ha chiesto a Roblox meno movimento vede l'auto scorrere e basta.
 	if GuiService.ReducedMotionEnabled then
 		stretch = 1
+		chuteDegrees = 0
 	elseif raceCar.isEngineOn then
 		local style = raceCar.carData.motion
 		height, swayDegrees = CarMotion.getBodyPose(style, raceCar.seconds, speed)
@@ -437,13 +507,15 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 			shakeHeight, shakeDegrees = CarMotion.getIdlePose(raceCar.seconds, raceCar.engineLoad)
 		end
 		height += shakeHeight
-		noseDegrees = shakeDegrees
+		noseDegrees = shakeDegrees + CarMotion.getBrakeDegrees(raceCar.brakeSeconds)
+		victoryTurn = CarMotion.getVictoryTurn(raceCar.victorySeconds)
 		stretch = CarMotion.getStretch(raceCar.stretchSeconds)
 	else
 		height, swayDegrees = CarMotion.getCoughPose(raceCar.burnedSeconds)
 	end
 	-- L'impennata alza anche le ruote davanti; saltelli e dondolio solo la carrozzeria.
 	local chassis = CFrame.new(raceCar.roadPosition)
+		* CFrame.Angles(0, victoryTurn, 0)
 		* CFrame.new(0, 0, raceCar.rearAxleZ)
 		* CFrame.Angles(math.rad(launchDegrees), 0, 0)
 		* CFrame.new(0, 0, -raceCar.rearAxleZ)
@@ -467,8 +539,27 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 			* CFrame.Angles(raceCar.wheelAngles[spinning.wheelIndex], 0, 0)
 			* spinning.offset
 	end
+	local blurTransparency = 1 - (1 - BLUR_TRANSPARENCY) * FeedbackMath.getWheelBlur(speed)
+	for _, blur in raceCar.wheelBlurs do
+		blur.part.Transparency = blurTransparency
+		blur.part.CFrame = chassis * CFrame.new(blur.center * Vector3.new(1, 1, stretch))
+	end
+	CarParachute.update(
+		raceCar.parachute,
+		car,
+		chassis * raceCar.tailOffset * CFrame.Angles(0, 0, math.rad(chuteDegrees)),
+		openness
+	)
+	local isSkidding = victoryTurn > 0
+		or (raceCar.brakeSeconds < CarMotion.PARACHUTE_SECONDS and speed > SKID_MIN_SPEED)
 	CarEffects.setIdle(raceCar.effects, isWaiting, raceCar.engineLoad)
-	CarEffects.update(raceCar.effects, CFrame.new(raceCar.roadPosition), speed, frameSeconds)
+	CarEffects.update(
+		raceCar.effects,
+		CFrame.new(raceCar.roadPosition),
+		speed,
+		isSkidding,
+		frameSeconds
+	)
 end
 
 -- Quanto è su di giri il motore prima della partenza, da 0 a 1.
@@ -508,6 +599,16 @@ function CarRenderer.playShift(car: Model, quality: Types.ClickQuality, closenes
 		raceCar.stretchSeconds = 0
 	end
 	CarEffects.playShift(raceCar.effects, quality, closeness)
+end
+
+-- Fine tempo: si apre il paracadute e le gomme strisciano. È solo aspetto: a frenare è RaceMath.
+function CarRenderer.playFinish(car: Model)
+	raceCars[car].brakeSeconds = 0
+end
+
+-- L'auto che ha vinto, già ferma, fa un giro su sé stessa.
+function CarRenderer.playVictory(car: Model)
+	raceCars[car].victorySeconds = 0
 end
 
 -- Scintille attorno a un dettaglio appena comprato. Se l'auto è ancora a blocchi non c'è niente da

@@ -227,6 +227,13 @@ export type ShiftKick = {
 	zoomDegrees: number,
 }
 
+-- Uno scoppio: secondi dall'inizio della festa e posizione in studs.
+export type Firework = {
+	seconds: number,
+	x: number,
+	y: number,
+}
+
 export type StartResult = {
 	-- La N di "1 su N": più è alta, più l'auto è veloce.
 	rarity: number,

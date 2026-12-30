@@ -185,7 +185,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 11.2, 4.2 · **File:** `VFXController`, `Assets/VFX`, `CarRenderer`, `UIController`
 - **Dopo:** 4.1
 
-### [ ] 4.3 Velocità, sorpassi e vittoria
+### [x] 4.3 Velocità, sorpassi e vittoria
 - **Vedrai:** linee di velocità, scie che si allungano, un lampo quando superi qualcuno, il paracadute alla fine e i fuochi d'artificio se vinci.
 - **Da fare:** le righe della tabella 11.2 "Alta velocità", "Sorpasso", "Record superato", "Fine tempo" e "Vittoria"; scie definitive, due per auto.
 - **Finito quando:** ogni riga ha la sua animazione; la frenata è solo scenica e non cambia i metri; RIGIOCA si può premere subito.

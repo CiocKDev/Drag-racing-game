@@ -50,6 +50,19 @@ local GEAR_SIDE_SPEED = 8 -- provvisorio
 local GEAR_BACK_SPEED = 7 -- provvisorio
 local GEAR_TURNS_PER_SECOND = 2.5 -- provvisorio
 
+-- Fine tempo: il muso affonda mentre l'auto frena e dietro si apre il paracadute.
+local BRAKE_DEGREES = 4 -- provvisorio
+local BRAKE_POSE_SECONDS = 1.8 -- provvisorio
+local PARACHUTE_SECONDS = 2.2 -- provvisorio
+-- Parti di quel tempo in cui si apre e in cui si sgonfia.
+local PARACHUTE_OPEN_SHARE = 0.15 -- provvisorio
+local PARACHUTE_CLOSE_SHARE = 0.2 -- provvisorio
+local PARACHUTE_OVERSHOOT = 0.25 -- provvisorio
+local PARACHUTE_SWAY_DEGREES = 7 -- provvisorio
+
+-- Chi vince fa un giro su sé stesso.
+local VICTORY_TURN_SECONDS = 1.5 -- provvisorio
+
 -- Per le auto che non ne hanno ancora uno loro.
 local STILL: Types.CarMotionStyle = {
 	idleShare = 0,
@@ -68,6 +81,9 @@ local CarMotion = {
 	STRETCH_SECONDS = STRETCH_SECONDS,
 	JOLT_SECONDS = JOLT_SECONDS,
 	COUGH_SECONDS = COUGH_SECONDS,
+	BRAKE_POSE_SECONDS = BRAKE_POSE_SECONDS,
+	PARACHUTE_SECONDS = PARACHUTE_SECONDS,
+	VICTORY_TURN_SECONDS = VICTORY_TURN_SECONDS,
 	GEAR_COUNT = GEAR_COUNT,
 	GEAR_SECONDS = GEAR_SECONDS,
 }
@@ -148,6 +164,35 @@ function CarMotion.getCoughPose(burnedSeconds: number): (number, number)
 	end
 	local cough = (1 - progress) * math.sin(progress * COUGH_COUNT * math.pi)
 	return COUGH_STUDS * math.abs(cough), COUGH_DEGREES * cough
+end
+
+-- Gradi del muso mentre l'auto frena: mai sopra lo zero.
+function CarMotion.getBrakeDegrees(brakeSeconds: number): number
+	local progress = getProgress(brakeSeconds, BRAKE_POSE_SECONDS)
+	return if progress then -BRAKE_DEGREES * math.sin(progress ^ 0.5 * math.pi) else 0
+end
+
+-- Quanto è aperto il paracadute (0 non c'è, 1 è pieno, poco di più mentre si gonfia di colpo) e di quanti
+-- gradi ondeggia.
+function CarMotion.getParachutePose(brakeSeconds: number): (number, number)
+	local progress = getProgress(brakeSeconds, PARACHUTE_SECONDS)
+	if not progress then
+		return 0, 0
+	end
+	local openness = 1
+	if progress < PARACHUTE_OPEN_SHARE then
+		local opening = progress / PARACHUTE_OPEN_SHARE
+		openness = opening * (1 + PARACHUTE_OVERSHOOT * math.sin(opening * math.pi))
+	elseif progress > 1 - PARACHUTE_CLOSE_SHARE then
+		openness = (1 - progress) / PARACHUTE_CLOSE_SHARE
+	end
+	return openness, PARACHUTE_SWAY_DEGREES * math.sin(progress * 5 * math.pi)
+end
+
+-- Radianti di cui è girata l'auto che ha vinto: un giro intero, piano all'inizio e alla fine.
+function CarMotion.getVictoryTurn(victorySeconds: number): number
+	local progress = getProgress(victorySeconds, VICTORY_TURN_SECONDS)
+	return if progress then 2 * math.pi * progress ^ 2 * (3 - 2 * progress) else 0
 end
 
 -- Dove si trova un ingranaggio, in studs dal centro dell'auto a terra, e di quanti radianti è girato.

@@ -19,7 +19,40 @@ local TRAIL_STAGES: { Types.TrailStage } = {
 	{ minRarity = 1000000, look = "Rainbow", widthStuds = 1.2, maxStuds = 240 }, -- provvisorio
 }
 
+-- Fuochi d'artificio della vittoria: quando scoppiano e dove, in studs dall'auto. Sono tutti davanti alla
+-- telecamera, che è ferma, e più in alto della strada.
+local FIREWORKS: { Types.Firework } = {
+	{ seconds = 0, x = -42, y = 34 }, -- provvisorio
+	{ seconds = 0.25, x = 46, y = 40 }, -- provvisorio
+	{ seconds = 0.7, x = 4, y = 46 }, -- provvisorio
+	{ seconds = 1.1, x = -62, y = 42 }, -- provvisorio
+	{ seconds = 1.4, x = 60, y = 30 }, -- provvisorio
+	{ seconds = 1.9, x = -24, y = 40 }, -- provvisorio
+	{ seconds = 2.2, x = 28, y = 34 }, -- provvisorio
+	{ seconds = 2.8, x = -52, y = 30 }, -- provvisorio
+	{ seconds = 3, x = 52, y = 44 }, -- provvisorio
+	{ seconds = 3.5, x = 0, y = 38 }, -- provvisorio
+}
+
 local FeedbackConfig = {
+	FIREWORKS = FIREWORKS,
+	FIREWORK_SPARKS = 70, -- provvisorio
+	-- Da questa velocità, in metri al secondo, compaiono linee di velocità e vento; a quella piena sono al
+	-- massimo.
+	RUSH_MIN_SPEED = 25, -- provvisorio
+	RUSH_FULL_SPEED = 500, -- provvisorio
+	-- Lo stesso per le ruote sfocate, che si vedono molto prima.
+	WHEEL_BLUR_MIN_SPEED = 12, -- provvisorio
+	WHEEL_BLUR_FULL_SPEED = 45, -- provvisorio
+	-- La lunghezza massima della scia, rispetto a quella del suo gradino, da piano ad alta velocità.
+	SLOW_TRAIL_SHARE = 0.6, -- provvisorio
+	FAST_TRAIL_SHARE = 2, -- provvisorio
+
+	-- Sorpasso. Metri di distacco che servono perché conti: due auto appaiate si supererebbero di continuo.
+	OVERTAKE_MARGIN_METERS = 3, -- provvisorio
+	OVERTAKE_NAME_SECONDS = 1.2, -- provvisorio
+	OVERTAKE_FLASH_SECONDS = 0.4, -- provvisorio
+	OVERTAKE_KICK = { shakeDegrees = 0.2, zoomDegrees = 4 } :: Types.ShiftKick, -- provvisorio
 	TRAIL_STAGES = TRAIL_STAGES,
 	-- Grandezza della fiammata agli scarichi: un cambio buono va dalla più piccola alla media, secondo
 	-- quanto è vicino al centro della zona verde.
