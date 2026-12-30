@@ -127,6 +127,12 @@ local function createWheel(car: Model, name: string, position: Vector3, diameter
 	wheel.Shape = Enum.PartType.Cylinder
 end
 
+-- Altezza del cofano sull'asfalto. Anche i modelli finiti hanno le misure di blocks.
+function CarRenderer.getHoodHeight(carData: Types.CarData): number
+	local blocks = carData.blocks
+	return blocks.wheelDiameter / 2 - WHEEL_ARCH_HEIGHT + blocks.height
+end
+
 -- L'auto provvisoria a blocchi, con i nomi e il pivot descritti in AGENTS.md.
 local function buildBlocks(carData: Types.CarData): Model
 	local blocks = carData.blocks
@@ -134,7 +140,7 @@ local function buildBlocks(carData: Types.CarData): Model
 	local accentColor = Color3.fromHex(blocks.accentHex)
 	local wheelRadius = blocks.wheelDiameter / 2
 	local rootHeight = wheelRadius - WHEEL_ARCH_HEIGHT + blocks.height / 2
-	local roofHeight = rootHeight + blocks.height / 2
+	local roofHeight = CarRenderer.getHoodHeight(carData)
 
 	local car = Instance.new("Model")
 	local rootSize = Vector3.new(blocks.width, blocks.height, blocks.length)
@@ -579,6 +585,19 @@ function CarRenderer.playLaunch(car: Model, quality: Types.ClickQuality)
 	raceCar.launchSeconds = 0
 	raceCar.launchQuality = quality
 	CarEffects.playLaunch(raceCar.effects, quality)
+end
+
+-- Inizia o finisce la scena di un evento fortunato: fiammata con impennata, o nitro con l'auto che si
+-- allunga. La raffica e le bombole le disegna LuckShow.
+function CarRenderer.setLuckLook(car: Model, look: Types.LuckLook?)
+	local raceCar = raceCars[car]
+	if look == "Fire" then
+		raceCar.launchSeconds = 0
+		raceCar.launchQuality = "Perfect"
+	elseif look == "Nitro" then
+		raceCar.stretchSeconds = 0
+	end
+	CarEffects.setLuckLook(raceCar.effects, look)
 end
 
 -- Il motore si spegne: l'auto non è partita.

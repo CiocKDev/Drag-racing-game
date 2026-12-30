@@ -8,6 +8,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
+local LuckMotion = require(ReplicatedStorage.Shared.LuckMotion)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local SpectacleMotion = require(ReplicatedStorage.Shared.SpectacleMotion)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -92,6 +93,14 @@ end
 -- La visuale si allarga di colpo attraversando un portale.
 function VFXController.playPortal()
 	kickCamera(FeedbackConfig.PORTAL_KICK)
+end
+
+-- Il momento fortuna: più l'evento è raro, più forte è il colpo. Senza evento non c'è.
+function VFXController.playLuck(eventId: string)
+	local kick = LuckMotion.getScene(eventId).kick
+	if kick then
+		kickCamera(kick)
+	end
 end
 
 -- Il lampo tra le corsie. side è -1 se chi si è superato sta a sinistra, 1 se a destra.

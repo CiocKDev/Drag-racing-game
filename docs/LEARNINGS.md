@@ -77,6 +77,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-30) **Provare gli effetti senza giocare:** in una copia temporanea, un Controller crea cinque auto con `CarRenderer.create` e ripete un effetto diverso su ognuna: una schermata li mostra tutti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/CarRenderer.luau
 - (2026-12-30) **Provare da soli un duello intero:** nella copia temporanea uno script del server manda al client `RaceSetup`, `RaceStart`, `ClickResult` e `RaceResult` con un avversario inventato (va aggiunto a `default.project.json`), e un Controller scrive con `print` che cosa c'è sullo schermo. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 - (2026-12-30) **Guardare un istante preciso della gara:** nella copia temporanea si sostituisce `workspace:GetServerTimeNow()` di `RaceController` e `InputController` con un orologio che si ferma qualche secondo ai momenti scelti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
+- (2026-12-30) **I nastri luminosi dritti lungo la strada non si vedono come effetto:** da dietro sembrano linee della corsia. Per il vento servono pezzi che girano attorno all'auto. File: src/ReplicatedStorage/Shared/LuckMotion.luau
+- (2026-12-30) **Nei modelli delle auto il bordo alto di `Root` è il tetto, non il cofano:** per il cofano usare `CarRenderer.getHoodHeight`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/LuckShow.luau
 - (2026-12-30) **I tempi degli effetti spenti valgono `math.huge`:** nelle formule `infinito - infinito` dà `NaN` e l'effetto resta acceso. Ogni formula va provata anche con `math.huge`. File: src/ReplicatedStorage/Shared/SpectacleMotion.luau
 
 ## Salvataggi

@@ -22,6 +22,9 @@ export type RaceView = {
 	speed: number,
 	-- I punti dell'asfalto sotto tutte le auto, compresa quella che si segue.
 	carPositions: { Vector3 },
+	-- Il primo piano del momento fortuna: vedi LuckMotion.getCameraShares.
+	closeShare: number,
+	hoodShare: number,
 }
 
 local CameraController = {}
@@ -100,8 +103,9 @@ function CameraController.updateRace(view: RaceView)
 		local offset = position - view.roadPosition
 		cover = math.max(cover, CameraMotion.getStopCover(side, offset.X, offset.Z))
 	end
+	local shot = CameraMotion.getCarShot(elapsedSeconds, finishSeconds, stopSeconds, side, cover)
 	show(
-		CameraMotion.getCarShot(elapsedSeconds, finishSeconds, stopSeconds, side, cover),
+		CameraMotion.addLuckShot(shot, view.closeShare, view.hoodShare, side, cover),
 		view.roadPosition,
 		FeedbackConfig.FIELD_OF_VIEW_DEGREES
 			+ FeedbackMath.getRush(view.speed) * CameraConfig.RUSH_FIELD_OF_VIEW_DEGREES

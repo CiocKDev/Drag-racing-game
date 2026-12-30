@@ -241,6 +241,41 @@ export type LuckBoost = {
 	bonusDistance: number,
 }
 
+-- Come si presenta una scena: raffica di vento, fiammata o bombole di nitro.
+export type LuckLook = "Gust" | "Fire" | "Nitro"
+
+-- Ciò che si vede nel momento fortuna, evento per evento.
+export type LuckScene = {
+	-- nil se l'evento non ha una scena sua.
+	look: LuckLook?,
+	-- Quando si ferma il numero dopo l'ultimo cambio; nil se insieme all'inizio dell'accelerazione.
+	landSeconds: number?,
+	-- Quanto durano ancora primo piano e rallentatore dopo che il numero si è fermato.
+	holdSeconds: number,
+	-- In quanto tempo l'auto torna alla posizione ufficiale e la telecamera al suo posto.
+	releaseSeconds: number,
+	kick: ShiftKick?,
+}
+
+-- Gli istanti del momento fortuna di una corsa, in secondi dal verde; infinito se non si sanno ancora.
+export type LuckTimeline = {
+	shiftSeconds: number,
+	-- Il numero si ferma.
+	landSeconds: number,
+	-- Il rallentatore inizia a finire, e poi è finito del tutto.
+	releaseSeconds: number,
+	normalSeconds: number,
+	sceneStartSeconds: number,
+	sceneEndSeconds: number,
+	look: LuckLook?,
+}
+
+-- Il rallentatore di un'auto: da quali metri è iniziato, nil se non c'è, e quanti metri le mancano.
+export type SlowMotion = {
+	anchor: number?,
+	lag: number,
+}
+
 -- Com'è riuscito un click. Cambia solo suono ed effetti: per la rarità conta la precisione esatta.
 export type ClickQuality = "Miss" | "Good" | "Perfect"
 

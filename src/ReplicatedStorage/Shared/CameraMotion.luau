@@ -85,6 +85,24 @@ function CameraMotion.getCarShot(
 	return shot
 end
 
+-- Il primo piano del momento fortuna sopra un'inquadratura già pronta. closeShare e hoodShare vengono da
+-- LuckMotion.getCameraShares; side e cover sono quelli di getCarShot.
+function CameraMotion.addLuckShot(
+	shot: Types.CameraShot,
+	closeShare: number,
+	hoodShare: number,
+	side: number,
+	cover: number
+): Types.CameraShot
+	if closeShare <= 0 then
+		return shot
+	end
+	local luckShot = CameraMotion.mix(CameraConfig.CLOSE, CameraConfig.HOOD, hoodShare)
+	luckShot.x *= side
+	luckShot.y += CameraConfig.STOP_LIFT_STUDS * cover
+	return CameraMotion.mix(shot, luckShot, closeShare)
+end
+
 -- Da 0 a 1: quanto un'altra auto copre quella che si guarda di lato. offsetX e offsetZ dicono dov'è
 -- l'altra rispetto a questa.
 function CameraMotion.getStopCover(side: number, offsetX: number, offsetZ: number): number
