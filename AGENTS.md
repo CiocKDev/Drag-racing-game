@@ -7,6 +7,7 @@ Gioco Roblox di drag racing a un tasto. Questo file dice **come** si lavora; [do
 I token servono al gioco, non alla procedura. Qualità del codice, test e controlli non si tagliano; tutto il resto sì.
 
 - **Un punto si prepara con `bash scripts/punto.sh 1.6`**: ramo, copia di lavoro, punto, sezioni del GDD citate, LEARNINGS e mappa del codice in un colpo solo. Non leggere per intero GDD e ROADMAP; se manca qualcosa cerca con `grep` e apri solo quella sezione.
+- **I modelli di Vector si creano con la skill `vector`**, dopo il sì dell'autore: vedi "Spazio e modelli".
 - **Si consegna con `bash scripts/consegna.sh`**: unione di `main`, controlli, invio, pull request ed esito di GitHub. Non rifare quei passi a mano.
 - Del codice leggi i file che cambierai o userai. Dei test solo quelli dei moduli che tocchi. Non rileggere ciò che hai già letto.
 - Raggruppa i comandi in una sola chiamata. Niente subagent, piani scritti, riepiloghi intermedi o documenti non richiesti.
@@ -122,7 +123,7 @@ return RaceService
 
 ## Spazio e modelli
 
-**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. I modelli importanti li costruisce solo Vector (Claude non fa mai una sua versione), gli sfondi delle zone li fa Claude. Claude finisce il resto del lavoro e manda **tutte le richieste insieme**; l'autore costruisce tutti i modelli; Claude li controlla ed esporta insieme; l'autore li importa insieme in Studio. `punto.sh` mostra già il metodo quando serve.
+**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. **Per ogni modello importante** (auto, modo di fermarsi, oggetto grande o in primo piano, souvenir, effetto) **Claude chiede sempre prima se farlo con Vector**, anche fuori da `/punto`: una domanda sola per tutti i modelli. Se l'autore dice sì, Claude usa la skill `vector` e fa tutto lui sul computer dell'autore, che approva solo lo stile. Senza un sì non ne fa una sua versione, salvo che l'autore gliela chieda. Gli sfondi delle zone li fa Claude, senza chiedere. `punto.sh` mostra già il metodo quando serve.
 
 Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 

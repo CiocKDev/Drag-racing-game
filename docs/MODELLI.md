@@ -8,17 +8,17 @@ Provato su Rusty (2.9) e sulla Città al Neon (2.8): se per altri modelli qualco
 
 | Chi | Compito |
 |---|---|
-| **Claude Code** | Fa tutto il resto del punto, scrive insieme tutte le richieste per Vector, controlla ed esporta insieme tutti i modelli, li prepara per il gioco |
-| **[Vector](https://heyvector.co/integrations/blender)** | Costruisce il modello nel file aperto in Blender. Non risulta un modo per dargli lavori da un altro programma: la richiesta passa dalla sua chat |
-| **Autore** | Costruisce tutti i modelli in Vector e approva lo stile; poi li importa tutti in Studio e salva i `.rbxm` |
+| **Claude Code** | Chiede se usare Vector, scrive insieme tutte le richieste, poi con la skill `vector` usa il computer dell'autore: invia le richieste, controlla ed esporta i modelli, li importa in Studio e li prepara per il gioco |
+| **[Vector](https://heyvector.co/integrations/blender)** | Costruisce il modello nel file aperto in Blender. Non risulta un modo per dargli lavori da un altro programma: la richiesta passa dalla sua chat, dove la scrive Claude |
+| **Autore** | Dice se usare Vector, approva lo stile e lascia libero lo schermo mentre Claude usa Studio. Accessi, crediti, pagamenti e termini di Vector restano solo suoi |
 
-**[R] I modelli li costruisce solo Vector.** Claude non ne crea una versione sua, nemmeno di prova o da confrontare: in Vector l'autore può già scegliere tra più modelli di AI. Se Vector non basta, Claude lo dice e aspetta.
+**[R] Per ogni modello importante Claude chiede prima se farlo con Vector**, con una domanda sola per tutti i modelli del compito. Senza un sì non invia niente e non ne crea una versione sua, nemmeno di prova, salvo che l'autore gliela chieda. Se Vector non basta, Claude lo dice e aspetta.
 
 **[R] Eccezione per le zone:** palazzi e oggetti di sfondo o secondari li costruisce Claude, con blocchi di Roblox o con Blender (`scripts/costruisci-citta.luau` è l'esempio). A Vector vanno solo i modelli grandi, in primo piano o più importanti.
 
 **[R] Modo di fermarsi:** ogni nuova auto porta anche l'oggetto con cui si ferma a fine corsa (GDD 8.2). Lo costruisce Vector, mai Claude; la richiesta va nello stesso messaggio di quella dell'auto. File: `blender/<Id auto>Brake.blend`.
 
-Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
+Claude Code e Vector non modificano mai la scena nello stesso momento: Claude aspetta la risposta finale di Vector. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
 ## Prima di iniziare
 
@@ -35,13 +35,13 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 
 ## I passi
 
-**[R] Si lavora a blocchi, non un modello per volta:** l'autore interviene in due momenti soli, per costruire tutti i modelli e per importarli tutti.
+**[R] Si lavora a blocchi, non un modello per volta:** l'autore interviene in due momenti soli, per dire sì a Vector e per approvare lo stile di tutti i modelli. I passi 3 e 5 li fa Claude con la skill `vector` (`.claude/skills/vector/SKILL.md`); se il controllo del computer non è disponibile, o se l'autore preferisce, li fa lui a mano come scritto qui.
 
 1. **Prima tutto il resto.** Claude finisce ciò che non dipende dai modelli: codice, test, sfondi, atmosfera. Lascia liberi gli spazi per i modelli di Vector, con le misure già decise, e lo verifica.
-2. **Tutte le richieste insieme.** Un solo messaggio con una richiesta per modello, ognuna in un blocco da copiare (schema sotto), in ordine di importanza e con il nome del file da salvare. Il messaggio dà anche il percorso completo di `blender/` nella copia di lavoro. Poi Claude si ferma.
-3. **L'autore costruisce.** Per ogni richiesta: file Blender nuovo, richiesta in Vector, stile approvato, file salvato in `blender/<Id>.blend`. Avvisa quando ci sono tutti. Se ne segnala uno prima, Claude lo controlla subito ma non chiede di importarlo.
+2. **Tutte le richieste insieme.** Un solo messaggio che chiede se farli con Vector, con una richiesta per modello, ognuna in un blocco da copiare (schema sotto), in ordine di importanza e con il nome del file da salvare. Poi Claude si ferma e aspetta il sì.
+3. **Costruzione in Vector.** Claude con la skill. A mano, l'autore per ogni richiesta: file Blender nuovo, richiesta in Vector, stile approvato, file salvato in `blender/<Id>.blend`. Avvisa quando ci sono tutti. Se ne segnala uno prima, Claude lo controlla subito ma non chiede di importarlo.
 4. **Controllo di tutti insieme.** `bash scripts/modelli.sh <Id> <Id> ...` stampa misure, triangoli e difetti, pulisce i file, scrive `build/<Id>.glb` e `.json` e una sola immagine, `build/modelli.png`. Claude confronta con le richieste. Se un file ha un altro nome ne fa una copia con quello giusto; gli originali vanno spostati in `build/`, perché contengono il percorso del computer e la repo è pubblica. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
-5. **Importazione di tutti insieme.** Claude dà una tabella: `.glb` da importare → nome con cui salvarlo. L'autore apre Studio con l'account o il gruppo che pubblicherà il gioco, importa ogni `.glb` con il 3D Importer senza sistemare niente, poi click destro → *Save to File* → `build/<Id>-studio.rbxm`. Avvisa quando ha finito.
+5. **Importazione di tutti insieme.** Claude con la skill, dopo l'approvazione dello stile. A mano, Claude dà una tabella: `.glb` da importare → nome con cui salvarlo. L'autore apre Studio con l'account o il gruppo che pubblicherà il gioco, importa ogni `.glb` con il 3D Importer senza sistemare niente, poi click destro → *Save / Export* → *Save to File…* → `build/<Id>-studio.rbxm`. Avvisa quando ha finito.
 6. **Nel gioco.** Claude prepara i modelli con gli script qui sotto, fa una prova e consegna. L'autore prova il gioco e approva; solo allora il punto è finito.
 
 | Modelli | Script dopo l'importazione | Risultato |
@@ -74,5 +74,5 @@ In inglese, breve, con questi punti:
 ## Diritti e dati
 
 - I [termini di Vector](https://heyvector.co/terms) cedono all'autore i diritti di Vector sui modelli, ma non dicono chiaramente se si possono usare in un gioco che guadagna: **va chiesto a Vector prima di pubblicare** (fase 6).
-- Vector può chiedere il permesso di usare e rivendere i contenuti raccolti. Accettare o no lo decide solo l'autore: Claude non preme mai quel pulsante.
+- Vector può chiedere il permesso di usare e rivendere i contenuti raccolti. Accettare o no lo decide solo l'autore: Claude non preme mai quel pulsante, nemmeno mentre usa la skill `vector`.
 - Nelle richieste a Vector non vanno mai dati personali, chiavi o codice del gioco.
