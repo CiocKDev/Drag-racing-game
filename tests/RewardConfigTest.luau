@@ -118,13 +118,14 @@ return {
 		assert(draw < RewardConfig.LAST_PAID_PLACE_FACTOR)
 	end,
 
-	["nel Multiplayer paga solo la prima metà, e sempre di più verso il primo posto"] = function()
+	["nel Multiplayer paga solo la prima metà (3 su 5), e sempre di più verso il primo posto"] = function()
+		assert(RewardConfig.getPaidPlaces(5) == 3)
 		local duelWin = RewardConfig.getResultFactor("Duel", 1, 2)
 		for racerCount = 2, 8 do
 			assert(RewardConfig.getResultFactor("Multiplayer", 1, racerCount) > duelWin)
 			for place = 1, racerCount do
 				local factor = RewardConfig.getResultFactor("Multiplayer", place, racerCount)
-				local isPaid = place <= math.floor(racerCount / 2)
+				local isPaid = place <= math.ceil(racerCount / 2)
 				assert((factor > 0) == isPaid, `{place} su {racerCount}: {factor}`)
 				if place > 1 and isPaid then
 					assert(

@@ -25,8 +25,8 @@ local RewardConfig = {
 	DUEL_WIN_FACTOR = 1, -- provvisorio
 	-- A testa. Più del record in Solo, meno dell'ultimo posto premiato nel Multiplayer.
 	DUEL_DRAW_FACTOR = 0.4, -- provvisorio
-	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per difetto).
-	PAID_PLACES_SHARE = 0.5, -- provvisorio
+	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per eccesso): 3 su 5.
+	PAID_PLACES_SHARE = 0.5,
 	FIRST_PLACE_FACTOR = 1.5, -- provvisorio
 	LAST_PAID_PLACE_FACTOR = 0.6, -- provvisorio
 	RARE_EVENT_POTENTIALS = RARE_EVENT_POTENTIALS,
@@ -35,6 +35,11 @@ local RewardConfig = {
 	-- Per scegliere il traguardo più vicino: corse stimate per raddoppiare la distanza.
 	GOAL_RACES_PER_DOUBLING = 10, -- provvisorio
 }
+
+-- Quanti posti prendono monete nel Multiplayer.
+function RewardConfig.getPaidPlaces(racerCount: number): number
+	return math.ceil(racerCount * RewardConfig.PAID_PLACES_SHARE)
+end
 
 -- Per quanto si moltiplicano le monete. place è la posizione in classifica, da 1; isTied conta solo
 -- nell'1v1.
@@ -51,7 +56,7 @@ function RewardConfig.getResultFactor(
 	elseif mode == "Duel" then
 		return if place == 1 then RewardConfig.DUEL_WIN_FACTOR else 0
 	end
-	local paidPlaces = math.max(math.floor(racerCount * RewardConfig.PAID_PLACES_SHARE), 1)
+	local paidPlaces = RewardConfig.getPaidPlaces(racerCount)
 	if place > paidPlaces then
 		return 0
 	end

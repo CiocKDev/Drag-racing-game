@@ -1,6 +1,6 @@
 --!strict
 -- Conduce le gare ufficiali: stati, controllo dei click, fortuna, classifica e premi. In una gara c'è un
--- concorrente per giocatore: uno in Solo, due nell'1v1.
+-- concorrente per giocatore: uno in Solo, due nell'1v1, un gruppo nel Multiplayer.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")

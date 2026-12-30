@@ -17,18 +17,8 @@ local CHARACTER_HEIGHT = 4
 -- Attraversando l'arco lo toccano molte parti del corpo: conta una volta sola.
 local ARCH_COOLDOWN_SECONDS = 2
 
-type Arch = {
-	-- Anche l'inizio del nome dei suoi blocchi in Plaza.
-	mode: Types.RaceMode,
-	isOpen: boolean,
-}
-
--- Il Multiplayer apre con il punto 3.2.
-local ARCHES: { Arch } = {
-	{ mode = "Solo", isOpen = true },
-	{ mode = "Duel", isOpen = true },
-	{ mode = "Multiplayer", isOpen = false },
-}
+-- Un arco per modalità, che è anche l'inizio del nome dei suoi blocchi in Plaza.
+local ARCH_MODES: { Types.RaceMode } = { "Solo", "Duel", "Multiplayer" }
 
 local isInLobby = true
 local playHandler: ((mode: Types.RaceMode) -> ())? = nil
@@ -79,7 +69,7 @@ function LobbyController.setPlayHandler(onPlay: (mode: Types.RaceMode) -> ())
 	playHandler = onPlay
 end
 
-local function onArchTouched(arch: Arch, part: BasePart)
+local function onArchTouched(mode: Types.RaceMode, part: BasePart)
 	local character = Players.LocalPlayer.Character
 	if not isInLobby or not character or not part:IsDescendantOf(character) then
 		return
@@ -88,23 +78,20 @@ local function onArchTouched(arch: Arch, part: BasePart)
 		return
 	end
 	lastArchAt = os.clock()
-	if not arch.isOpen then
-		UIController.showLobbyMessage(Texts.formatComingSoon(Texts.MODE_NAMES[arch.mode]))
-	elseif playHandler then
-		playHandler(arch.mode)
+	if playHandler then
+		playHandler(mode)
 	end
 end
 
-local function setupArch(plaza: Instance, arch: Arch)
+local function setupArch(plaza: Instance, mode: Types.RaceMode)
 	UIElements.createSign(
-		plaza:WaitForChild(`{arch.mode}Board`) :: BasePart,
+		plaza:WaitForChild(`{mode}Board`) :: BasePart,
 		Enum.NormalId.Back,
-		Texts.MODE_NAMES[arch.mode],
-		if arch.isOpen then nil else Texts.COMING_SOON
+		Texts.MODE_NAMES[mode]
 	)
-	local trigger = plaza:WaitForChild(`{arch.mode}Trigger`) :: BasePart
+	local trigger = plaza:WaitForChild(`{mode}Trigger`) :: BasePart
 	trigger.Touched:Connect(function(part: BasePart)
-		onArchTouched(arch, part)
+		onArchTouched(mode, part)
 	end)
 end
 
@@ -112,8 +99,8 @@ function LobbyController.start()
 	Players.LocalPlayer.CharacterAdded:Connect(placeCharacter)
 	local lobby = workspace:WaitForChild("Lobby")
 	local plaza = lobby:WaitForChild("Plaza")
-	for _, arch in ARCHES do
-		setupArch(plaza, arch)
+	for _, mode in ARCH_MODES do
+		setupArch(plaza, mode)
 	end
 	UIElements.createSign(
 		lobby:WaitForChild("Garage"):WaitForChild("Board") :: BasePart,

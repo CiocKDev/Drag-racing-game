@@ -144,7 +144,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **GDD:** 2, 3, 9, 13.1, 13.4 · **File:** `QueueService`, `RaceService`, `RaceController`, `CarRenderer`, `RewardConfig`, `UIController`
 - **Dopo:** 2.8, 2.9
 
-### [ ] 3.2 Multiplayer
+### [x] 3.2 Multiplayer
 - **Vedrai:** un gruppo intero parte insieme, con tutti i giocatori sulla barra della mappa e una classifica completa.
 - **Da fare:** minimo per partire, conto alla rovescia, partenza immediata a gruppo pieno; corsie per il numero massimo; premi solo per la prima metà della classifica (`RewardConfig.getResultFactor`); più gare insieme sulla stessa strada.
 - **Finito quando:** funziona con il minimo e con il massimo; due gare contemporanee non si vedono e non si disturbano; più disconnessioni non bloccano la gara.

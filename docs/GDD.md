@@ -61,7 +61,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 ### PvP e Multiplayer [P]
 - Ci si mette in coda da un pannello o da una pedana della lobby. Gli avversari sono nello stesso server.
 - **Abbinamento:** si cercano prima avversari con auto simili, poi la ricerca si allarga con l'attesa.
-- **Multiplayer:** raggiunto un minimo di giocatori parte un breve conto alla rovescia; a gruppo pieno si parte subito.
+- **Multiplayer:** **[R]** al massimo 5 giocatori, uno per corsia. Raggiunto un minimo di giocatori (per ora 3) parte un breve conto alla rovescia (per ora 10 secondi); a gruppo pieno si parte subito. Se si scende sotto il minimo il conto si ferma.
 - Se l'attesa si allunga compare "Gioca in Solo intanto?". La coda resta attiva e la gara trovata parte alla fine della corsa Solo.
 - Chi si disconnette è ultimo e non riceve monete. Se resta un solo giocatore, finisce la corsa e vince.
 - A pari metri (arrotondati all'intero) è pareggio.
@@ -301,7 +301,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 - **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora circa un settimo di una vittoria 1v1 **[P]**.
 - **[R]** Chi perde l'1v1 non riceve monete per la gara. Restano suoi il premio di una zona nuova e quello di un souvenir doppione, che non dipendono dal risultato.
 - **[P]** Il pareggio paga a testa il 40% di una vittoria 1v1. Il premio per il nuovo record vale solo in Solo.
-- **[R]** Nel Multiplayer si ricevono monete solo da un certo posto in su: per ora la prima metà della classifica, di più verso il primo posto **[P]**.
+- **[R]** Nel Multiplayer si ricevono monete solo da un certo posto in su: in 5 i primi 3, di più verso il primo posto. **[P]** Con meno giocatori paga la prima metà arrotondata per eccesso: 2 su 3, 2 su 4.
 
 Ordine dei premi, dal più basso al più alto [P]:
 
@@ -546,6 +546,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | Nome | Direzione | Contenuto |
 |---|---|---|
 | `JoinQueue` / `LeaveQueue` | Client → Server | modalità |
+| `QueueUpdate` | Server → Client in coda per il Multiplayer | quanti aspettano, istante della partenza (vuoto se non si è ancora al minimo) |
 | `RaceSetup` | Server → Client | id gara, giocatori con nome, auto con potenziamenti e vernice, corsie, record; modalità |
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |

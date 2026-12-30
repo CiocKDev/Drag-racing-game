@@ -83,6 +83,10 @@ return {
 		assert(RaceMath.getRacerLane(1, 1) == RaceMath.getCenterLane())
 		assert(RaceMath.getRacerLane(1, 2) + 1 == RaceMath.getRacerLane(2, 2))
 		assert(RaceMath.getRacerLane(1, RaceConfig.LANE_COUNT) == 1)
+		for racerCount = 1, RaceConfig.MULTIPLAYER_MAX_RACERS do
+			assert(RaceMath.getRacerLane(1, racerCount) >= 1)
+			assert(RaceMath.getRacerLane(racerCount, racerCount) <= RaceConfig.LANE_COUNT)
+		end
 		assert(RaceMath.getLaneX(2) - RaceMath.getLaneX(1) == RaceConfig.LANE_WIDTH_STUDS)
 	end,
 }
