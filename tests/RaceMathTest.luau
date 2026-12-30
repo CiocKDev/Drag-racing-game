@@ -533,6 +533,18 @@ return {
 		end
 	end,
 
+	["la frenata è solo scena: i metri validi sono quelli allo scadere"] = function()
+		local run = RaceMath.newRun(gearlessCar, startWithRarity(250000))
+		RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
+		local official = run.distance
+		assert(RaceMath.getParachuteSeconds(run) == RaceConfig.DURATION_SECONDS)
+		local stopSeconds = RaceMath.getStopSeconds(run)
+		RaceMath.advance(run, stopSeconds)
+		assert(RaceMath.getVisualDistance(run, stopSeconds) > official, "l'auto non frena")
+		local finishSeconds = RaceMath.getFinishSeconds(run)
+		assert(math.abs(RaceMath.getVisualDistance(run, finishSeconds) - official) < 1e-9)
+	end,
+
 	["le luci gialle si accendono a ritmo costante"] = function()
 		local interval = RaceConfig.LIGHT_INTERVAL_SECONDS
 		local count = RaceConfig.YELLOW_LIGHT_COUNT

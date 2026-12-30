@@ -185,7 +185,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 11.2, 4.2 · **File:** `VFXController`, `Assets/VFX`, `CarRenderer`, `UIController`
 - **Dopo:** 4.1
 
-### [ ] 4.3 Velocità, sorpassi e vittoria
+### [x] 4.3 Velocità, sorpassi e vittoria
 - **Vedrai:** linee di velocità, scie che si allungano, un lampo quando superi qualcuno, il paracadute alla fine e i fuochi d'artificio se vinci.
 - **Da fare:** le righe della tabella 11.2 "Alta velocità", "Sorpasso", "Record superato", "Fine tempo" e "Vittoria"; scie definitive, due per auto.
 - **Finito quando:** ogni riga ha la sua animazione; la frenata è solo scenica e non cambia i metri; RIGIOCA si può premere subito.
@@ -248,9 +248,9 @@ I modelli si creano con il metodo di docs/MODELLI.md: l'autore li costruisce tut
 
 **Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2.
 
-**Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage; i 12 piccoli dettagli dei potenziamenti (GDD 8.1). **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
+**Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage; i 12 piccoli dettagli dei potenziamenti (GDD 8.1); il suo **modo di fermarsi** (GDD 8.2), costruito da Vector insieme all'auto. **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
 
-Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `SouvenirConfig`; per ogni auto `Assets/Cars`, `CarConfig`. **Una zona e un gruppo di auto si possono fare in parallelo**; due zone, o due gruppi di auto, uno alla volta. GDD: 6.2, 6.3, 7, 9.1 per le zone; 7, 8, 11.2 per le auto.
+Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `SouvenirConfig`; per ogni auto `Assets/Cars`, `Assets/Brakes`, `CarConfig`. **Una zona e un gruppo di auto si possono fare in parallelo**; due zone, o due gruppi di auto, uno alla volta. GDD: 6.2, 6.3, 7, 9.1 per le zone; 7, 8, 11.2 per le auto.
 
 ### [ ] 5.1 Spiaggia Tropicale
 - **Vedrai:** sole, palme piegate, surf giganti, chioschi, onde, gabbiani e spruzzi.
@@ -290,6 +290,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 5.10 Auto iniziali: Bubble e Bassline
 - **Vedrai:** una compatta tonda color gomma da masticare e una berlina con casse enormi che pulsano.
+- **Da fare in più:** il primo modo di fermarsi con un modello. Creare `Assets/Brakes` (con `init.meta.json`), lo script che prepara il modello importato e il suo test; `CarRenderer` usa il modello dell'auto se c'è, altrimenti `CarParachute`.
 - **Dopo:** 4.10
 
 ### [ ] 5.11 Auto medie: Zigzag, Neon Kitsune, Frostbite

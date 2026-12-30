@@ -46,7 +46,7 @@ Il percorso in `src/` è identico a quello in Studio. **La repo è la fonte di v
 |---|---|
 | Formule, configurazioni, testi, tipi condivisi | `src/ReplicatedStorage/Shared/` |
 | Remote, un file ciascuno | `src/ReplicatedStorage/Remotes/<Nome>.model.json` |
-| Modelli 3D ed effetti, un `.rbxm` ciascuno | `src/ReplicatedStorage/Assets/{Cars,ZoneModules,MapLOD,Souvenirs,VFX}/` |
+| Modelli 3D ed effetti, un `.rbxm` ciascuno | `src/ReplicatedStorage/Assets/{Cars,Brakes,ZoneModules,MapLOD,Souvenirs,VFX}/` |
 | Logica del server | `src/ServerScriptService/Services/<Nome>Service.luau` |
 | Librerie esterne, mai modificate | `src/ServerScriptService/Vendor/` |
 | Logica del client | `src/StarterPlayer/StarterPlayerScripts/Controllers/` |
@@ -129,6 +129,7 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 - Si corre verso **-Z** (il davanti di Roblox). La strada è centrata sull'origine: il via è a Z positivo, la fine a Z negativo. Le corsie sono affiancate su X. L'asfalto è a Y = 0.
 - Il rapporto metri/studs è una sola costante in `RaceMath`.
 - **Auto:** Model con `PrimaryPart` chiamata `Root`, davanti verso -Z, pivot al centro a livello dell'asfalto. Ruote `WheelFL`, `WheelFR`, `WheelRL`, `WheelRR`. Attachment `DriverSeat`, `TrailLeft`, `TrailRight`, `ExhaustLeft`, `ExhaustRight`: `Trail*` al centro dei fanali posteriori ed `Exhaust*` sulla bocca degli scarichi, perché da lì escono scie e fiamme. Nome del Model = id in `CarConfig`. Dettagli dei potenziamenti (GDD 8.1) nella cartella `Upgrades` del Model: un Model per livello, nome = id in `UpgradeConfig` + livello, per esempio `StartSpeed2`; si vedono quelli fino al livello comprato.
+- **Modo di fermarsi (GDD 8.2):** `Assets/Brakes/<id auto>`, pivot nel punto in cui si lega alla coda, esteso verso +Z (dietro). Massimo 6 studs di larghezza, 9 di lunghezza e 3 sopra il pivot, per non coprire l'auto. Si apre e si chiude con la scala, come fa `CarParachute`, che resta per le auto senza modello.
 - **Vernici:** le parti dell'auto che cambiano colore hanno l'attributo `PaintSlot` = `Body` (carrozzeria) o `Accent` (secondo colore); le altre non si verniciano mai.
 - **Ruote:** i pezzi che girano con una ruota, come i cerchi, hanno l'attributo `Wheel` = nome della ruota.
 - **Modulo di zona:** Model con pivot all'inizio, al centro della strada, a Y = 0, che si estende verso -Z. Attributo `LengthStuds`. Nome: id zona + numero, `IceZone01`.

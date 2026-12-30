@@ -3,11 +3,14 @@
 -- colori della zona in cui finiscono. Ai lati ci pensa ZoneScenery, a portali e archi RoadLandmarks.
 -- Sopra, il cartello del record.
 
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
+local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local RoadLandmarks = require(script.Parent.RoadLandmarks)
+local SpectacleMotion = require(ReplicatedStorage.Shared.SpectacleMotion)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ZoneAtmosphere = require(script.Parent.ZoneAtmosphere)
@@ -38,6 +41,17 @@ local RECORD_BOARD_HEIGHT = 12
 -- Oltre i moduli visibili: il cartello si deve leggere appena compare.
 local RECORD_VISIBLE_STUDS = 5000
 
+-- Un pezzo a bordo strada che il vento dell'auto piega attorno alla sua base.
+type WindPart = {
+	part: Part,
+	-- La base rispetto all'inizio del modulo, e il pezzo rispetto alla base.
+	base: CFrame,
+	offset: CFrame,
+	-- Metri tra l'inizio del modulo e la base.
+	meter: number,
+	degrees: number,
+}
+
 type RoadModule = {
 	-- Posto sulla strada: il modulo 0 inizia al via. nil finché non è stato posato.
 	index: number?,
@@ -46,6 +60,7 @@ type RoadModule = {
 	ground: Part,
 	coloredParts: { Part },
 	signParts: { Part },
+	windParts: { WindPart },
 	signGui: SurfaceGui,
 	signLabel: TextLabel,
 }
@@ -97,6 +112,18 @@ local function createSign(model: Model): ({ Part }, SurfaceGui, TextLabel)
 	return { pole, board }, gui, label
 end
 
+-- Il modulo è ancora sull'origine; baseZ è dove il pezzo tocca terra.
+local function createWindPart(part: Part, baseX: number, baseZ: number): WindPart
+	local base = CFrame.new(baseX, 0, baseZ)
+	return {
+		part = part,
+		base = base,
+		offset = base:ToObjectSpace(part.CFrame),
+		meter = -baseZ / RaceMath.STUDS_PER_METER,
+		degrees = 0,
+	}
+end
+
 -- Il modulo nasce sull'origine: inizia a Z = 0 e si estende verso -Z, come descritto in AGENTS.md.
 local function createModule(parent: Instance): RoadModule
 	local model = Instance.new("Model")
@@ -134,14 +161,14 @@ local function createModule(parent: Instance): RoadModule
 			createPart(model, Vector3.new(1.4, 1.2, 10), Vector3.new(x, 0.6, z), LIGHT_COLOR)
 		end
 	end
+	local windParts: { WindPart } = {}
 	for post = 1, POSTS_PER_MODULE do
 		local z = -(post - 0.5) * MODULE_STUDS / POSTS_PER_MODULE
 		for _, side in { -1, 1 } do
 			local position = Vector3.new(side * (ROAD_WIDTH_STUDS / 2 + 4), 6, z)
-			table.insert(
-				coloredParts,
-				createPart(model, Vector3.new(1, 12, 1), position, LIGHT_COLOR)
-			)
+			local part = createPart(model, Vector3.new(1, 12, 1), position, LIGHT_COLOR)
+			table.insert(coloredParts, part)
+			table.insert(windParts, createWindPart(part, position.X, z))
 		end
 	end
 
@@ -150,6 +177,9 @@ local function createModule(parent: Instance): RoadModule
 	end
 
 	local signParts, signGui, signLabel = createSign(model)
+	for _, part in signParts do
+		table.insert(windParts, createWindPart(part, part.Position.X, part.Position.Z))
+	end
 	model.WorldPivot = CFrame.identity
 	model.Parent = parent
 	return {
@@ -159,6 +189,7 @@ local function createModule(parent: Instance): RoadModule
 		ground = ground,
 		coloredParts = coloredParts,
 		signParts = signParts,
+		windParts = windParts,
 		signGui = signGui,
 		signLabel = signLabel,
 	}
@@ -215,6 +246,19 @@ local function createRecordSign()
 	recordSign.WorldPivot = CFrame.identity
 end
 
+-- Piega un pezzo in avanti e verso l'esterno, come se l'auto lo spingesse.
+local function bendPart(roadModule: RoadModule, windPart: WindPart, degrees: number)
+	if windPart.degrees == degrees then
+		return
+	end
+	windPart.degrees = degrees
+	local radians = math.rad(degrees)
+	windPart.part.CFrame = roadModule.model:GetPivot()
+		* windPart.base
+		* CFrame.Angles(-radians, 0, -math.sign(windPart.base.X) * radians * 0.6)
+		* windPart.offset
+end
+
 local function placeModule(roadModule: RoadModule, index: number)
 	if roadModule.index then
 		ZoneScenery.hide(roadModule.index)
@@ -222,6 +266,10 @@ local function placeModule(roadModule: RoadModule, index: number)
 	roadModule.index = index
 	local startMeter = index * ZoneConfig.MODULE_LENGTH
 	roadModule.model:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(startMeter)))
+	-- Un modulo ripreso da dietro può avere ancora i pali piegati.
+	for _, windPart in roadModule.windParts do
+		bendPart(roadModule, windPart, 0)
+	end
 
 	local look = ZoneConfig.getZoneAt(startMeter).look
 	roadModule.road.Color = Color3.fromHex(look.roadHex)
@@ -245,13 +293,23 @@ end
 
 -- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
 -- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro. Restituisce la zona in cui si è
--- appena entrati attraversando un portale, altrimenti nil.
-function MapStreamer.update(distance: number): Types.ZoneData?
+-- appena entrati attraversando un portale, altrimenti nil. speed, in metri al secondo, è quanto vento fa
+-- l'auto.
+function MapStreamer.update(distance: number, speed: number?): Types.ZoneData?
 	local firstIndex = math.floor(distance / ZoneConfig.MODULE_LENGTH) - MODULES_BEHIND
 	for index = firstIndex, firstIndex + MODULE_COUNT - 1 do
 		local roadModule = roadModules[index % MODULE_COUNT + 1]
 		if roadModule.index ~= index then
 			placeModule(roadModule, index)
+		end
+	end
+	local rush = if GuiService.ReducedMotionEnabled then 0 else FeedbackMath.getRush(speed or 0)
+	-- Il modulo dietro, quello dell'auto e il successivo: più lontano il vento non arriva.
+	for index = firstIndex, firstIndex + MODULES_BEHIND + 1 do
+		local roadModule = roadModules[index % MODULE_COUNT + 1]
+		for _, windPart in roadModule.windParts do
+			local metersAhead = index * ZoneConfig.MODULE_LENGTH + windPart.meter - distance
+			bendPart(roadModule, windPart, SpectacleMotion.getWindDegrees(metersAhead, rush))
 		end
 	end
 	ZoneScenery.setDistance(distance)

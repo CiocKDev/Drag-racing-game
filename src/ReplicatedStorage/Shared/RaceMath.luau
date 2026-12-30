@@ -333,6 +333,24 @@ function RaceMath.getFinishSeconds(run: Types.Run): number
 	return if run.luckBoost then run.luckBoost.finishSeconds else RaceConfig.DURATION_SECONDS
 end
 
+-- Secondi dal verde a cui l'auto è ferma.
+function RaceMath.getStopSeconds(run: Types.Run): number
+	return math.max(
+		RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS,
+		RaceMath.getFinishSeconds(run)
+	)
+end
+
+-- Secondi dal verde a cui si apre il paracadute. Le scene lunghe finiscono con l'auto già ferma: lì si
+-- apre un po' prima, mentre rallenta. È solo aspetto: i metri non cambiano.
+function RaceMath.getParachuteSeconds(run: Types.Run): number
+	local finishSeconds = RaceMath.getFinishSeconds(run)
+	if finishSeconds >= RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS then
+		return finishSeconds - RaceConfig.BRAKE_SECONDS / 2
+	end
+	return finishSeconds
+end
+
 -- Quanto sono saliti i giri dopo l'ultimo cambio: da 0 verso 1, sempre più piano.
 function RaceMath.getFinalRise(secondsAfterShift: number): number
 	return 1 - math.exp(-math.max(secondsAfterShift, 0) / RaceConfig.FINAL_REVS_SECONDS)

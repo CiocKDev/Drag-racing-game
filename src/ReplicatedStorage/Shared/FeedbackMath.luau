@@ -73,6 +73,52 @@ function FeedbackMath.getTrailStage(rarity: number): number
 	return stageIndex
 end
 
+-- Quanto si sente la velocità, da 0 a 1. Le auto più forti vanno decine di volte più veloci delle prime:
+-- conta quante volte la velocità si moltiplica, così l'effetto cresce per tutte.
+function FeedbackMath.getRush(speed: number): number
+	local slowest = FeedbackConfig.RUSH_MIN_SPEED
+	if speed <= slowest then
+		return 0
+	end
+	return math.min(
+		math.log(speed / slowest) / math.log(FeedbackConfig.RUSH_FULL_SPEED / slowest),
+		1
+	)
+end
+
+-- Quanto sono sfocate le ruote, da 0 a 1.
+function FeedbackMath.getWheelBlur(speed: number): number
+	local slowest = FeedbackConfig.WHEEL_BLUR_MIN_SPEED
+	return math.clamp((speed - slowest) / (FeedbackConfig.WHEEL_BLUR_FULL_SPEED - slowest), 0, 1)
+end
+
+-- Lunghezza massima della scia in studs: cresce con il gradino della rarità e con la velocità.
+function FeedbackMath.getTrailStuds(stageIndex: number, speed: number): number
+	local shortest = FeedbackConfig.SLOW_TRAIL_SHARE
+	local share = shortest
+		+ (FeedbackConfig.FAST_TRAIL_SHARE - shortest) * FeedbackMath.getRush(speed)
+	return FeedbackConfig.TRAIL_STAGES[stageIndex].maxStuds * share
+end
+
+-- true se l'avversario è davanti. leadMeters è il suo vantaggio; finché è piccolo resta com'era.
+function FeedbackMath.isOpponentAhead(wasAhead: boolean, leadMeters: number): boolean
+	if math.abs(leadMeters) < FeedbackConfig.OVERTAKE_MARGIN_METERS then
+		return wasAhead
+	end
+	return leadMeters > 0
+end
+
+-- Il nome di chi si è appena superato scivola indietro, cioè verso il basso e verso il bordo. Distanza dal
+-- centro e dall'alto in parti di schermo, grandezza e opacità.
+function FeedbackMath.getOvertakePose(seconds: number): (number, number, number, number)
+	local progress = math.clamp(seconds / FeedbackConfig.OVERTAKE_NAME_SECONDS, 0, 1)
+	local slide = progress ^ 2
+	return 0.2 + 0.14 * slide,
+		0.46 + 0.3 * slide,
+		0.8 + 0.6 * slide,
+		math.min((1 - progress) / 0.3, 1)
+end
+
 -- Forza che resta di un colpo, da 1 a 0.
 function FeedbackMath.getShakeStrength(shakeSeconds: number): number
 	return (1 - math.clamp(shakeSeconds / FeedbackConfig.SHAKE_SECONDS, 0, 1)) ^ 2

@@ -159,6 +159,11 @@ local rarityScale: UIScale
 local gearScale: UIScale
 local recordScale: UIScale
 local zoneNameScale: UIScale
+local distanceScale: UIScale
+-- I nomi di chi si supera: più di uno, perché si possono superare due avversari di fila.
+type OvertakeLabel = { label: TextLabel, scale: UIScale, side: number, seconds: number }
+local overtakeLabels: { OvertakeLabel } = {}
+local lastOvertakeLabel = 0
 -- Le luci del semaforo si gonfiano quando si accendono: secondi da allora, nell'ordine delle luci.
 local lightScales: { UIScale } = {}
 local lightSeconds: { number } = {}
@@ -171,6 +176,7 @@ local raritySeconds = math.huge
 local gearSeconds = math.huge
 local recordSeconds = math.huge
 local zoneNameSeconds = math.huge
+local finishSeconds = math.huge
 local zoneFlashSeconds = math.huge
 -- true se al centro c'è la rarità, e non un messaggio.
 local isRarityCentered = false
@@ -950,6 +956,38 @@ function UIController.setRecordMessageVisible(isVisible: boolean)
 	recordSeconds = 0
 end
 
+-- Tempo scaduto: il contatore dei metri scatta e diventa d'oro, il contagiri non serve più.
+function UIController.playFinish()
+	finishSeconds = 0
+	distanceLabel.TextColor3 = RECORD_COLOR
+	revGauge.Visible = false
+end
+
+local function drawOvertakes()
+	for _, overtake in overtakeLabels do
+		local label = overtake.label
+		local x, y, scale, opacity = FeedbackMath.getOvertakePose(overtake.seconds)
+		label.Visible = opacity > 0
+		label.Position = UDim2.fromScale(0.5 + overtake.side * x, y)
+		label.TextTransparency = 1 - opacity
+		overtake.scale.Scale = scale
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			stroke.Transparency = 1 - opacity
+		end
+	end
+end
+
+-- Il nome di chi si è superato, che scivola indietro. side è -1 se sta a sinistra, 1 se a destra.
+function UIController.playOvertake(name: string, side: number)
+	lastOvertakeLabel = lastOvertakeLabel % #overtakeLabels + 1
+	local overtake = overtakeLabels[lastOvertakeLabel]
+	overtake.label.Text = name
+	overtake.side = side
+	overtake.seconds = 0
+	drawOvertakes()
+end
+
 function UIController.setTimeLeft(secondsLeft: number)
 	timeLabel.Text = Texts.formatTimeLeft(secondsLeft)
 end
@@ -1015,7 +1053,13 @@ function UIController.updateBounces(frameSeconds: number)
 	recordSeconds += frameSeconds
 	zoneNameSeconds += frameSeconds
 	zoneFlashSeconds += frameSeconds
+	finishSeconds += frameSeconds
 	drawZoneName()
+	for _, overtake in overtakeLabels do
+		overtake.seconds += frameSeconds
+	end
+	drawOvertakes()
+	distanceScale.Scale = FeedbackMath.getBounceScale(finishSeconds, false)
 	for index, scale in lightScales do
 		lightSeconds[index] += frameSeconds
 		scale.Scale = FeedbackMath.getBounceScale(lightSeconds[index], false)
@@ -1083,7 +1127,14 @@ function UIController.showRace()
 	gearSeconds = math.huge
 	zoneNameSeconds = math.huge
 	zoneFlashSeconds = math.huge
+	finishSeconds = math.huge
+	distanceScale.Scale = 1
+	distanceLabel.TextColor3 = TEXT_COLOR
 	drawZoneName()
+	for _, overtake in overtakeLabels do
+		overtake.seconds = math.huge
+	end
+	drawOvertakes()
 	rarityLabel.Text = ""
 	eventLabel.Text = ""
 	recordLabel.Visible = false
@@ -1353,6 +1404,18 @@ function UIController.init()
 	zoneNameScale = createScale(zoneNameLabel)
 	distanceLabel =
 		createLabel(raceView, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
+	distanceScale = createScale(distanceLabel)
+	for index = 1, RaceConfig.MULTIPLAYER_MAX_RACERS - 1 do
+		local label = createLabel(
+			raceView,
+			"Overtake",
+			UDim2.fromScale(0.5, 0.46),
+			UDim2.fromScale(0.24, 0.07)
+		)
+		label.Visible = false
+		overtakeLabels[index] =
+			{ label = label, scale = createScale(label), side = 1, seconds = math.huge }
+	end
 	zoneLabel =
 		createLabel(raceView, "Zone", UDim2.fromScale(0.5, 0.175), UDim2.fromScale(0.5, 0.05))
 	timeLabel =

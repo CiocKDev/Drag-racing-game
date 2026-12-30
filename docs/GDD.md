@@ -297,6 +297,31 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 - **[P]** Il dettaglio compare subito dopo l'acquisto, con un piccolo effetto. Si vede nel garage e in gara, anche dagli avversari.
 - Sono solo estetici: i numeri vengono da `UpgradeConfig`. Le vernici non li coprono.
 
+### 8.2 Il modo di fermarsi
+
+**[R]** A fine corsa ogni auto si ferma con un oggetto suo, come il paracadute di Rusty ma pensato per quell'auto. Il modello lo costruisce Vector insieme a quello dell'auto.
+
+**[R]** Abbinamenti:
+
+| Zona a tema | Auto | Come si ferma |
+|---|---|---|
+| Città al Neon | Rusty (già fatto, 4.3) | Paracadute a spicchi |
+| Spiaggia Tropicale | Bubble | Salvagente gigante che si gonfia dietro |
+| Canyon del Deserto | Zigzag | Aquilone a forma di fulmine, teso dal vento |
+| Zona del Ghiaccio | Frostbite | Ancora di ghiaccio che gratta l'asfalto |
+| Zona della Lava | Hothead | Due retrorazzi che sputano fuoco in avanti |
+| Mondo delle Caramelle | Sugar Rush | Gomma da masticare che si allunga e trattiene |
+| Giungla dei Dinosauri | Raptor X | Coda con artigli che si pianta a terra |
+| Abisso Sottomarino | Deep Drift | Medusa che si apre come un ombrello |
+| Cyber Città | Glitch | Rete di pixel che si ricompone dietro l'auto |
+| Spazio | Nova Prime | Vela solare dorata |
+| Nessuna | Bassline | Cassa gigante che frena con un'onda di bassi |
+| Nessuna | Neon Kitsune | Code di luce che si aprono a ventaglio |
+
+- Finché un'auto non ha il suo, usa il paracadute.
+- È solo scenico: tutti si fermano negli stessi tempi e i metri validi non cambiano (sezione 2, regola 3).
+- Si vede anche sulle auto avversarie e non copre l'auto.
+
 ## 9. Monete e progressione
 
 - Le monete dipendono dalla distanza raggiunta, con un moltiplicatore per modalità e risultato.
@@ -415,7 +440,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | **FINE DEL MONDO** | Scena unica descritta nella sezione 5.4 |
 | Sorpasso | Lampo tra le corsie, nome dell'avversario che scivola indietro |
 | Record superato | Cartello che esplode in coriandoli |
-| Fine tempo | Paracadute colorato, sgommata, contatore che scatta |
+| Fine tempo | L'auto si ferma con il suo oggetto (sezione 8.2; paracadute finché non ce l'ha), sgommata, contatore che scatta |
 | Vittoria | L'auto fa un giro su sé stessa, fuochi d'artificio, pioggia di monete |
 | Acquisto auto | Telo che vola via, riflettori, coriandoli |
 
@@ -482,6 +507,7 @@ ReplicatedStorage
 │   ├── ZoneTransition    (passaggio da una zona all'altra: quando, luce, lampo e nome)
 │   ├── PortalShape       (i pezzi dei portali, da ZoneConfig)
 │   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
+│   ├── SpectacleMotion   (linee di velocità, cartello in pezzi, monete e vento sui pali)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
@@ -528,7 +554,8 @@ StarterPlayer/StarterPlayerScripts
     ├── MapController     (la mappa delle zone)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
-    ├── CarEffects        (fiamme, fumo, scintille, ingranaggi e scie di ogni auto)
+    ├── CarEffects        (fiamme, fumo, scintille, ingranaggi, scie e sgommate di ogni auto)
+    ├── CarParachute      (il paracadute di fine corsa)
     ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer

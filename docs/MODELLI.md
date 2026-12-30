@@ -16,6 +16,8 @@ Provato su Rusty (2.9) e sulla Città al Neon (2.8): se per altri modelli qualco
 
 **[R] Eccezione per le zone:** palazzi e oggetti di sfondo o secondari li costruisce Claude, con blocchi di Roblox o con Blender (`scripts/costruisci-citta.luau` è l'esempio). A Vector vanno solo i modelli grandi, in primo piano o più importanti.
 
+**[R] Modo di fermarsi:** ogni nuova auto porta anche l'oggetto con cui si ferma a fine corsa (GDD 8.2). Lo costruisce Vector, mai Claude; la richiesta va nello stesso messaggio di quella dell'auto. File: `blender/<Id auto>Brake.blend`.
+
 Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
 ## Prima di iniziare
@@ -63,6 +65,7 @@ In inglese, breve, con questi punti:
 - **Posizione:** davanti verso **+Y** di Blender, che esportando diventa -Z in Roblox; base a Z = 0; origine dove `AGENTS.md` vuole il pivot.
 - **Spazio da lasciare libero**, per esempio per la strada, sempre in numeri. **Scritte:** non si modellano; si chiede un pannello vuoto `SignPanel`.
 - **Pezzi separati**, elencati uno per uno con nome, colore e, se si muovono, origine. Per le auto i nomi di `AGENTS.md`: ogni ruota con l'origine al centro, carrozzeria, secondo colore, ogni livello dei potenziamenti.
+- **Per un modo di fermarsi:** descrivere l'auto a cui appartiene (tema, colori, misure da `CarConfig`) e chiedere un oggetto già aperto, visto soprattutto da dietro e dall'alto, con le misure di `AGENTS.md`. In Blender si estende verso **-Y** e l'origine è dove si lega alla coda. Se ne vedono fino a 5 insieme: al massimo 3.000 triangoli.
 - **Colori:** un oggetto per ogni colore, materiali semplici, niente texture. Le parti da verniciare si colorano in Roblox: non devono essere unite alle altre.
 - **Leggerezza:** un limite di triangoli per il modello, scelto da Claude secondo quante copie si vedono insieme, e mai più di 20.000 per oggetto. Niente facce nascoste, luci, telecamere o pavimento.
 - Trasformazioni applicate, modificatori applicati, normali verso l'esterno.

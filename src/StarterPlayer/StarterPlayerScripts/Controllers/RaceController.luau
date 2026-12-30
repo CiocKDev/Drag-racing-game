@@ -12,6 +12,7 @@ local StarterGui = game:GetService("StarterGui")
 local CameraController = require(script.Parent.CameraController)
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
+local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local LobbyController = require(script.Parent.LobbyController)
 local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
@@ -21,6 +22,7 @@ local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
 local RaceRules = require(ReplicatedStorage.Shared.RaceRules)
+local SpectacleMotion = require(ReplicatedStorage.Shared.SpectacleMotion)
 local SoundController = require(script.Parent.SoundController)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -41,6 +43,10 @@ local FAST_SPIN_SECONDS = 0.04
 local SLOW_SPIN_SECONDS = 0.3
 -- Chi non parte: in quanto tempo la telecamera passa sull'auto dell'avversario.
 local WATCH_TRANSITION_SECONDS = 1 -- provvisorio
+-- In quanto tempo si sente un cambio di velocità: niente sbalzi quando risponde il server.
+local SPEED_SMOOTH_SECONDS = 0.1 -- provvisorio
+-- Quanto si continua ad animare dopo che le auto sono ferme e c'è il risultato: la festa di chi vince.
+local AFTER_STOP_SECONDS = SpectacleMotion.VICTORY_SECONDS + 0.5
 -- Per quanto si legge che un avversario è uscito.
 local LEFT_MESSAGE_SECONDS = 2 -- provvisorio
 
@@ -127,6 +133,14 @@ local function createRace(
 	-- Metri a cui l'auto è disegnata.
 	local visualDistance = 0
 	local isTimeUp = false
+	local hasBraked = false
+	-- Velocità di ciò che si guarda, in metri al secondo, e dov'era al fotogramma prima.
+	local viewSpeed = 0
+	local lastViewDistance = 0
+	-- Secondi da quando tutto è fermo e c'è il risultato; nil finché non lo è.
+	local settledSeconds: number? = nil
+	-- L'auto che fa festa; nil se nessuno ha vinto.
+	local winnerCar: Model? = nil
 	local result: Types.RacerResult? = nil
 	local frameConnection: RBXScriptConnection
 	local leaveConnection: RBXScriptConnection
@@ -339,7 +353,14 @@ local function createRace(
 		local raceDistance =
 			RaceMath.getVisualDistance(run, math.min(elapsedSeconds, finishSeconds))
 		UIController.setDistance(math.max(raceDistance + correction, 0))
-		if not run.hasStarted or isTimeUp then
+		if not run.hasStarted then
+			return
+		end
+		if not hasBraked and elapsedSeconds >= RaceMath.getParachuteSeconds(run) then
+			hasBraked = true
+			CarRenderer.playFinish(car)
+		end
+		if isTimeUp then
 			return
 		end
 		updateGear(currentPrediction, now, elapsedSeconds)
@@ -348,6 +369,8 @@ local function createRace(
 			isTimeUp = true
 			InputController.setHandlers(nil, nil)
 			UIController.showMessage(Texts.RACE_FINISHED)
+			UIController.playFinish()
+			SoundController.playFinish()
 			SoundController.stopEngine()
 		end
 	end
@@ -389,7 +412,13 @@ local function createRace(
 				UIController.showMessage(Texts.formatWatching(watched.name))
 			end
 		end
-		local enteredZone = MapStreamer.update(viewDistance)
+		if frameSeconds > 0 then
+			local speed = math.abs(viewDistance - lastViewDistance) / frameSeconds
+			viewSpeed += (speed - viewSpeed) * (1 - math.exp(-frameSeconds / SPEED_SMOOTH_SECONDS))
+		end
+		lastViewDistance = viewDistance
+		VFXController.setView(viewPosition, viewSpeed)
+		local enteredZone = MapStreamer.update(viewDistance, viewSpeed)
 		if enteredZone then
 			UIController.showZoneName(enteredZone)
 			VFXController.playPortal()
@@ -401,6 +430,33 @@ local function createRace(
 		for _, opponent in opponents do
 			OpponentCar.update(opponent, elapsedSeconds, frameSeconds)
 			UIController.setOpponentDistance(opponent.userId, opponent.visualDistance)
+		end
+	end
+
+	-- Solo finché si corre: chi supera un'auto che sta già frenando non ha superato nessuno.
+	local function updateOvertakes()
+		if not prediction or not prediction.run.hasStarted or isTimeUp then
+			return
+		end
+		for _, opponent in opponents do
+			local wasAhead = opponent.isAhead
+			opponent.isAhead =
+				FeedbackMath.isOpponentAhead(wasAhead, opponent.visualDistance - visualDistance)
+			if wasAhead and not opponent.isAhead then
+				local opponentX = CarRenderer.getRoadPosition(opponent.car).X
+				local side = math.sign(opponentX - CarRenderer.getRoadPosition(car).X)
+				UIController.playOvertake(opponent.name, side)
+				VFXController.playOvertake(side)
+			end
+		end
+	end
+
+	local function celebrate()
+		if winnerCar then
+			CarRenderer.playVictory(winnerCar)
+		end
+		if winnerCar == car then
+			VFXController.playVictory()
 		end
 	end
 
@@ -441,6 +497,7 @@ local function createRace(
 		end
 		CarRenderer.update(car, visualDistance, frameSeconds)
 		updateOpponents(elapsedSeconds, frameSeconds)
+		updateOvertakes()
 		-- Dopo aver spostato le auto: negli eventi rari un fotogramma vale decine di metri.
 		updateView(elapsedSeconds, frameSeconds)
 		VFXController.updateCamera(frameSeconds)
@@ -449,10 +506,10 @@ local function createRace(
 			math.clamp(RaceConfig.DURATION_SECONDS - elapsedSeconds, 0, RaceConfig.DURATION_SECONDS)
 		)
 
-		-- Dopo il risultato resta solo da finire la frenata.
+		-- Dopo il risultato restano la frenata e poi la festa. RIGIOCA intanto si può già premere.
 		local stopSeconds = RaceConfig.DURATION_SECONDS + RaceConfig.BRAKE_SECONDS
 		if prediction then
-			stopSeconds = math.max(stopSeconds, RaceMath.getFinishSeconds(prediction.run))
+			stopSeconds = RaceMath.getStopSeconds(prediction.run)
 		end
 		local hasStopped = elapsedSeconds >= stopSeconds
 		if
@@ -460,7 +517,14 @@ local function createRace(
 			and (hasStopped or not result.rarity)
 			and haveOpponentsStopped(elapsedSeconds)
 		then
-			frameConnection:Disconnect()
+			if not settledSeconds then
+				celebrate()
+			end
+			local seconds = (settledSeconds or 0) + frameSeconds
+			settledSeconds = seconds
+			if seconds >= AFTER_STOP_SECONDS then
+				frameConnection:Disconnect()
+			end
 		end
 	end
 
@@ -548,6 +612,9 @@ local function createRace(
 			return
 		end
 		table.remove(opponents, table.find(opponents, opponent))
+		if winnerCar == opponent.car then
+			winnerCar = nil
+		end
 		OpponentCar.destroy(opponent)
 		UIController.removeOpponent(opponent.userId)
 		if not result then
@@ -564,6 +631,13 @@ local function createRace(
 				ownResult = racerResult
 			elseif opponent and not racerResult.hasLeft then
 				checkDistance(racerResult, OpponentCar.getFinalDistance(opponent))
+			end
+			-- Da soli non si vince contro nessuno; chi non è partito non fa festa.
+			local isWinner = mode ~= "Solo" and racerResult.place == 1 and not racerResult.isTied
+			if isWinner and racerResult.rarity and not racerResult.hasLeft then
+				winnerCar = if racerResult.userId == setup.userId
+					then car
+					else opponent and opponent.car
 			end
 		end
 		if not ownResult then

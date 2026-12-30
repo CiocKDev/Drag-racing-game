@@ -30,6 +30,10 @@ export type Opponent = {
 	correction: number,
 	-- Marcia di cui si sono già visti gli effetti: se avanza da sola il cambio è automatico.
 	shownGear: number,
+	-- true se il paracadute si è già aperto.
+	hasBraked: boolean,
+	-- true se è davanti al giocatore: quando smette di esserlo è un sorpasso.
+	isAhead: boolean,
 }
 
 local OpponentCar = {}
@@ -54,6 +58,8 @@ function OpponentCar.create(setup: Types.RacerSetup): Opponent
 		visualDistance = 0,
 		correction = 0,
 		shownGear = 1,
+		hasBraked = false,
+		isAhead = false,
 	}
 end
 
@@ -125,7 +131,7 @@ function OpponentCar.onLuckReveal(
 	opponent.correction += shownDistance - getDistance(opponent, elapsedSeconds)
 end
 
--- Motore che sale di giri con il semaforo, cambi automatici e scia.
+-- Motore che sale di giri con il semaforo, cambi automatici, scia e paracadute.
 local function updateLook(opponent: Opponent, elapsedSeconds: number)
 	local prediction = opponent.prediction
 	if not prediction then
@@ -140,6 +146,10 @@ local function updateLook(opponent: Opponent, elapsedSeconds: number)
 	if run.gear > opponent.shownGear then
 		opponent.shownGear = run.gear
 		CarRenderer.playShift(opponent.car, run.lastShiftQuality, run.lastShiftCloseness)
+	end
+	if not opponent.hasBraked and elapsedSeconds >= RaceMath.getParachuteSeconds(run) then
+		opponent.hasBraked = true
+		CarRenderer.playFinish(opponent.car)
 	end
 	local boost, luckResult = run.luckBoost, prediction.luckResult
 	local isLuckShown = boost ~= nil and elapsedSeconds >= boost.startSeconds

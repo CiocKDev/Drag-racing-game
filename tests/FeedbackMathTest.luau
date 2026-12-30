@@ -140,6 +140,51 @@ return {
 		assert(FeedbackMath.getRarityLift(200, 5000, FeedbackConfig.COUNT_SECONDS) == 0)
 	end,
 
+	["l'effetto della velocità cresce per tutte le auto e poi si ferma"] = function()
+		assert(FeedbackMath.getRush(0) == 0 and FeedbackMath.getWheelBlur(0) == 0)
+		assert(FeedbackMath.getRush(FeedbackConfig.RUSH_MIN_SPEED) == 0)
+		local previous = 0
+		for _, speed in { 40, 80, 200, 400 } do
+			local rush = FeedbackMath.getRush(speed)
+			assert(rush > previous and rush < 1)
+			previous = rush
+		end
+		assert(FeedbackMath.getRush(5000) == 1 and FeedbackMath.getWheelBlur(5000) == 1)
+	end,
+
+	["la scia si allunga con la velocità a ogni gradino"] = function()
+		for index in FeedbackConfig.TRAIL_STAGES do
+			local slow = FeedbackMath.getTrailStuds(index, 0)
+			local fast = FeedbackMath.getTrailStuds(index, 100)
+			assert(slow > 0 and fast > slow)
+			assert(FeedbackMath.getTrailStuds(index, 5000) > fast)
+		end
+	end,
+
+	["un sorpasso conta una volta sola, anche tra auto appaiate"] = function()
+		local margin = FeedbackConfig.OVERTAKE_MARGIN_METERS
+		local isAhead, overtakes = false, 0
+		-- Al via sono pari, poi l'avversario va avanti, si resta appaiati e lo si supera.
+		for _, lead in { 0, 1, margin + 1, 1, -1, 1, -1, -margin - 1, -1, 1, -margin * 5 } do
+			local isStillAhead = FeedbackMath.isOpponentAhead(isAhead, lead)
+			if isAhead and not isStillAhead then
+				overtakes += 1
+			end
+			isAhead = isStillAhead
+		end
+		assert(overtakes == 1)
+	end,
+
+	["il nome di chi si supera scivola indietro e svanisce"] = function()
+		local seconds = FeedbackConfig.OVERTAKE_NAME_SECONDS
+		local startX, startY, _, startOpacity = FeedbackMath.getOvertakePose(0)
+		local endX, endY, _, endOpacity = FeedbackMath.getOvertakePose(seconds)
+		assert(endX > startX and endY > startY and endX < 0.4 and endY < 0.8)
+		assert(startOpacity == 1 and endOpacity == 0)
+		local _, _, _, lateOpacity = FeedbackMath.getOvertakePose(math.huge)
+		assert(lateOpacity == 0)
+	end,
+
 	["lo scossone si spegne"] = function()
 		assert(FeedbackMath.getShakeStrength(0) == 1)
 		assert(FeedbackMath.getShakeStrength(FeedbackConfig.SHAKE_SECONDS) == 0)

@@ -1,5 +1,5 @@
 --!strict
--- Gli effetti di un'auto in corsa: sbuffi, fiammate, fumo, scintille, ingranaggi e scie. Si creano una
+-- Gli effetti di un'auto in corsa: sbuffi, fiammate, fumo, scintille, ingranaggi, scie e sgommate. Si creano una
 -- volta sola insieme all'auto e poi si riaccendono: a un click non nasce niente di nuovo.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -67,6 +67,14 @@ local FIRE_TRAIL = ColorSequence.new({
 	ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 40, 20)),
 })
 
+-- Sgommata: due strisce nere sull'asfalto, una per ruota posteriore, e il fumo delle gomme.
+local SKID_SECONDS = 4 -- provvisorio
+local SKID_WIDTH = 0.9 -- provvisorio
+-- Appena sopra l'asfalto, altrimenti sfarfallano.
+local SKID_HEIGHT = 0.12
+local SKID_COLOR = Color3.fromRGB(18, 18, 20)
+local SKID_SMOKE_RATE = 22 -- provvisorio
+
 type CarTrail = {
 	trail: Trail,
 	top: Attachment,
@@ -91,6 +99,7 @@ export type Effects = {
 	flashSeconds: number,
 	gears: { Model },
 	gearSeconds: number,
+	skids: { Trail },
 	trails: { CarTrail },
 	trailStage: number,
 	rainbowTurns: number,
@@ -216,6 +225,22 @@ local function createTrail(root: BasePart, position: Vector3, isExhaust: boolean
 	}
 end
 
+-- Piatta sull'asfalto, sotto una ruota posteriore.
+local function createSkid(root: BasePart, wheelPosition: Vector3): Trail
+	local ground = Vector3.new(wheelPosition.X, SKID_HEIGHT, wheelPosition.Z)
+	local halfWidth = Vector3.new(SKID_WIDTH / 2, 0, 0)
+	local skid = Instance.new("Trail")
+	skid.Name = "Skid"
+	skid.Attachment0 = createPoint(root, "SkidLeft", ground - halfWidth, 0)
+	skid.Attachment1 = createPoint(root, "SkidRight", ground + halfWidth, 0)
+	skid.Color = ColorSequence.new(SKID_COLOR)
+	skid.Transparency = NumberSequence.new(0.25, 1)
+	skid.Lifetime = SKID_SECONDS
+	skid.Enabled = false
+	skid.Parent = root
+	return skid
+end
+
 local function applyTrailStage(effects: Effects)
 	local stage = FeedbackConfig.TRAIL_STAGES[effects.trailStage]
 	for _, carTrail in effects.trails do
@@ -223,7 +248,6 @@ local function applyTrailStage(effects: Effects)
 		carTrail.trail.Color = if stage.look == "Flame" and carTrail.isExhaust
 			then FIRE_TRAIL
 			else ColorSequence.new(effects.trailColor)
-		carTrail.trail.MaxLength = stage.maxStuds
 		carTrail.trail.Enabled = not carTrail.isExhaust or stage.look ~= "Line"
 		local width = stage.widthStuds * (if carTrail.isExhaust then EXHAUST_TRAIL_SHARE else 1)
 		carTrail.top.CFrame = carTrail.origin * CFrame.new(0, width / 2, 0)
@@ -308,6 +332,7 @@ function CarEffects.create(car: Model, carData: Types.CarData): Effects
 		flashSeconds = math.huge,
 		gears = {},
 		gearSeconds = math.huge,
+		skids = {},
 		trails = {},
 		trailStage = 1,
 		rainbowTurns = 0,
@@ -341,7 +366,10 @@ function CarEffects.create(car: Model, carData: Types.CarData): Effects
 		launchSmoke.Speed = NumberRange.new(6, 16)
 		launchSmoke.SpreadAngle = Vector2.new(35, 35)
 		launchSmoke.LightInfluence = 0.3
+		launchSmoke.Rate = SKID_SMOKE_RATE
 		table.insert(effects.launchSmokes, launchSmoke)
+		local wheel = car:FindFirstChild(if side < 0 then "WheelRL" else "WheelRR") :: BasePart
+		table.insert(effects.skids, createSkid(root, wheel.Position))
 
 		local trailPosition = findPosition(
 			car,
@@ -446,8 +474,24 @@ function CarEffects.setRarity(effects: Effects, rarity: number)
 end
 
 -- Va chiamata a ogni fotogramma, dopo aver spostato l'auto. road è il punto dell'asfalto sotto di lei,
--- speed è in metri al secondo.
-function CarEffects.update(effects: Effects, road: CFrame, speed: number, frameSeconds: number)
+-- speed è in metri al secondo; isSkidding se le gomme strisciano.
+function CarEffects.update(
+	effects: Effects,
+	road: CFrame,
+	speed: number,
+	isSkidding: boolean,
+	frameSeconds: number
+)
+	for _, skid in effects.skids do
+		skid.Enabled = isSkidding
+	end
+	for _, smoke in effects.launchSmokes do
+		smoke.Enabled = isSkidding
+	end
+	local trailStuds = FeedbackMath.getTrailStuds(effects.trailStage, speed)
+	for _, carTrail in effects.trails do
+		carTrail.trail.MaxLength = trailStuds
+	end
 	effects.flashSeconds += frameSeconds
 	local flashStrength = 1 - math.min(effects.flashSeconds / FLASH_SECONDS, 1)
 	effects.flash.Enabled = flashStrength > 0
