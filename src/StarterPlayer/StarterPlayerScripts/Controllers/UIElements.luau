@@ -61,7 +61,12 @@ function UIElements.createButton(
 end
 
 -- Scritta grande su una faccia di un blocco della lobby; subtitle, se c'è, sta sotto in piccolo.
-function UIElements.createSign(part: BasePart, face: Enum.NormalId, text: string, subtitle: string?)
+function UIElements.createSign(
+	part: BasePart,
+	face: Enum.NormalId,
+	text: string,
+	subtitle: string?
+): SurfaceGui
 	local gui = Instance.new("SurfaceGui")
 	gui.Name = "Sign"
 	gui.Face = face
@@ -86,6 +91,7 @@ function UIElements.createSign(part: BasePart, face: Enum.NormalId, text: string
 		).Text =
 			subtitle
 	end
+	return gui
 end
 
 return UIElements

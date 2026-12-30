@@ -1,46 +1,125 @@
 --!strict
--- Cielo, luce, foschia, lucine e musica della zona in cui si trova l'auto. Le zone ancora senza look
--- hanno la luce di partenza di Roblox.
+-- Cielo, luce, foschia, particelle e musica della zona in cui si trova l'auto. Passando un portale la luce
+-- sfuma in un attimo in quella nuova; l'ora del giorno cambia di colpo, coperta dal lampo.
 
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local SoundController = require(script.Parent.SoundController)
 local Types = require(ReplicatedStorage.Shared.Types)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local ZoneTransition = require(ReplicatedStorage.Shared.ZoneTransition)
 
--- Le lucine nascono in un riquadro davanti alla telecamera e le vengono incontro.
+-- Le particelle nascono in un riquadro davanti alla telecamera e le vengono incontro.
 local MOTE_OFFSET = CFrame.new(0, 6, -110)
 local MOTE_AREA = Vector3.new(170, 60, 1)
 local MOTE_SPEED = 70
 local MOTE_SECONDS = 1.6
 local MOTES_PER_SECOND = 7
 
+-- Il fondale del cielo sta oltre l'ultimo modulo di strada e segue la telecamera, che in corsa guarda
+-- sempre avanti.
+local SKY_DISTANCE = 4300
+local SKY_BOTTOM = -100
+local SKY_TOP = 3600
+local SKY_WIDTH = 16000
+
+-- Tutto ciò che sfuma da una zona all'altra.
+type Mood = {
+	skyLow: Color3,
+	skyHigh: Color3,
+	skyOpacity: number,
+	brightness: number,
+	ambient: Color3,
+	fogDensity: number,
+	fogHaze: number,
+	fogColor: Color3,
+	fogDecay: Color3,
+	bloomIntensity: number,
+}
+
 local atmosphere: Atmosphere
 local bloom: BloomEffect
 local motePart: Part
-local currentZoneId: string? = nil
+local skyPart: Part
+local skyBeam: Beam
+-- Per id della zona. Si creano una volta sola: al portale si accendono e si spengono.
+local moteEmitters: { [string]: { ParticleEmitter } } = {}
 
-local initialClockTime = 0
-local initialBrightness = 0
-local initialAmbient = Color3.new()
-local initialOutdoorAmbient = Color3.new()
+local currentZoneId: string? = nil
+local shownMood: Mood
+local fromMood: Mood
+local toMood: Mood
+-- Secondi dal portale; nil se la luce è già quella della zona.
+local blendSeconds: number? = nil
 
 local ZoneAtmosphere = {}
 
-local function setMotes(colorHexes: { string })
-	motePart:ClearAllChildren()
-	for _, colorHex in colorHexes do
+local function createMood(look: Types.ZoneLook): Mood
+	return {
+		skyLow = Color3.fromHex(look.skyLowHex),
+		skyHigh = Color3.fromHex(look.skyHighHex),
+		skyOpacity = look.skyOpacity,
+		brightness = look.brightness,
+		ambient = Color3.fromHex(look.ambientHex),
+		fogDensity = look.fogDensity,
+		fogHaze = look.fogHaze,
+		fogColor = Color3.fromHex(look.fogHex),
+		fogDecay = Color3.fromHex(look.fogDecayHex),
+		bloomIntensity = look.bloomIntensity,
+	}
+end
+
+local function mixMoods(from: Mood, to: Mood, share: number): Mood
+	local function mix(fromValue: number, toValue: number): number
+		return fromValue + (toValue - fromValue) * share
+	end
+	return {
+		skyLow = from.skyLow:Lerp(to.skyLow, share),
+		skyHigh = from.skyHigh:Lerp(to.skyHigh, share),
+		skyOpacity = mix(from.skyOpacity, to.skyOpacity),
+		brightness = mix(from.brightness, to.brightness),
+		ambient = from.ambient:Lerp(to.ambient, share),
+		fogDensity = mix(from.fogDensity, to.fogDensity),
+		fogHaze = mix(from.fogHaze, to.fogHaze),
+		fogColor = from.fogColor:Lerp(to.fogColor, share),
+		fogDecay = from.fogDecay:Lerp(to.fogDecay, share),
+		bloomIntensity = mix(from.bloomIntensity, to.bloomIntensity),
+	}
+end
+
+local function showMood(mood: Mood)
+	shownMood = mood
+	skyBeam.Enabled = mood.skyOpacity > 0
+	skyBeam.Color = ColorSequence.new(mood.skyLow, mood.skyHigh)
+	skyBeam.Transparency = NumberSequence.new(1 - mood.skyOpacity)
+	Lighting.Brightness = mood.brightness
+	Lighting.Ambient = mood.ambient
+	Lighting.OutdoorAmbient = mood.ambient
+	atmosphere.Density = mood.fogDensity
+	atmosphere.Haze = mood.fogHaze
+	atmosphere.Color = mood.fogColor
+	atmosphere.Decay = mood.fogDecay
+	bloom.Intensity = mood.bloomIntensity
+end
+
+local function createMotes(look: Types.ZoneLook): { ParticleEmitter }
+	local emitters: { ParticleEmitter } = {}
+	for _, colorHex in look.moteHexes do
 		local emitter = Instance.new("ParticleEmitter")
+		emitter.Enabled = false
 		emitter.Texture = "rbxasset://textures/particles/sparkles_main.dds"
 		emitter.Color = ColorSequence.new(Color3.fromHex(colorHex))
 		-- Viaggiano con la telecamera: ferme nel mondo, a queste velocità sparirebbero subito.
 		emitter.LockedToPart = true
 		emitter.EmissionDirection = Enum.NormalId.Back
 		emitter.Speed = NumberRange.new(MOTE_SPEED)
+		emitter.Acceleration = Vector3.new(0, -look.moteFall, 0)
 		emitter.Lifetime = NumberRange.new(MOTE_SECONDS)
 		emitter.Rate = MOTES_PER_SECOND
-		emitter.Size = NumberSequence.new(0.7)
+		emitter.Size = NumberSequence.new(look.moteSizeStuds)
 		emitter.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),
 			NumberSequenceKeypoint.new(0.3, 0.3),
@@ -49,71 +128,114 @@ local function setMotes(colorHexes: { string })
 		emitter.LightEmission = 1
 		emitter.LightInfluence = 0
 		emitter.Parent = motePart
+		table.insert(emitters, emitter)
+	end
+	return emitters
+end
+
+-- Va chiamata quando la zona cambia. isInstant senza sfumatura: nuova corsa o ritorno in lobby.
+function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
+	if isInstant then
+		for _, emitters in moteEmitters do
+			for _, emitter in emitters do
+				emitter:Clear()
+			end
+		end
+	end
+	if zone.id ~= currentZoneId then
+		for _, emitter in moteEmitters[currentZoneId or ""] or {} do
+			emitter.Enabled = false
+		end
+		for _, emitter in moteEmitters[zone.id] do
+			emitter.Enabled = true
+			if not isInstant then
+				emitter:Emit(FeedbackConfig.PORTAL_MOTES_PER_COLOR)
+			end
+		end
+		currentZoneId = zone.id
+		Lighting.ClockTime = zone.look.clockTime
+		SoundController.setMusic(zone.look.musicId)
+		toMood = createMood(zone.look)
+		fromMood = shownMood
+		blendSeconds = 0
+	end
+	if isInstant then
+		blendSeconds = nil
+		showMood(toMood)
 	end
 end
 
--- Si può chiamare a ogni fotogramma: fa qualcosa solo quando la zona cambia.
-function ZoneAtmosphere.setZone(zone: Types.ZoneData)
-	if zone.id == currentZoneId then
-		return
-	end
-	currentZoneId = zone.id
-	local look = zone.look
-	SoundController.setMusic(if look then look.musicId else nil)
-	setMotes(if look then look.moteHexes else {})
-	bloom.Enabled = look ~= nil
-	atmosphere.Parent = if look then Lighting else nil
-	if not look then
-		Lighting.ClockTime = initialClockTime
-		Lighting.Brightness = initialBrightness
-		Lighting.Ambient = initialAmbient
-		Lighting.OutdoorAmbient = initialOutdoorAmbient
-		return
-	end
-	Lighting.ClockTime = look.clockTime
-	Lighting.Brightness = look.brightness
-	Lighting.Ambient = Color3.fromHex(look.ambientHex)
-	Lighting.OutdoorAmbient = Color3.fromHex(look.ambientHex)
-	atmosphere.Density = look.fogDensity
-	atmosphere.Haze = look.fogHaze
-	atmosphere.Color = Color3.fromHex(look.fogHex)
-	atmosphere.Decay = Color3.fromHex(look.fogDecayHex)
-	bloom.Intensity = look.bloomIntensity
-end
-
-local function followCamera()
+local function onFrame(frameSeconds: number)
 	local camera = workspace.CurrentCamera
 	if camera then
 		motePart.CFrame = camera.CFrame * MOTE_OFFSET
+		local position = camera.CFrame.Position
+		skyPart.CFrame = CFrame.new(position.X, 0, position.Z - SKY_DISTANCE)
+	end
+	if blendSeconds then
+		local seconds = blendSeconds + frameSeconds
+		local share = ZoneTransition.getBlend(seconds)
+		blendSeconds = if share < 1 then seconds else nil
+		showMood(mixMoods(fromMood, toMood, share))
 	end
 end
 
-function ZoneAtmosphere.init()
-	initialClockTime = Lighting.ClockTime
-	initialBrightness = Lighting.Brightness
-	initialAmbient = Lighting.Ambient
-	initialOutdoorAmbient = Lighting.OutdoorAmbient
+local function createHiddenPart(name: string, size: Vector3): Part
+	local part = Instance.new("Part")
+	part.Name = name
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.Transparency = 1
+	part.Size = size
+	part.Parent = workspace
+	return part
+end
 
+-- Una striscia verticale larghissima, dall'orizzonte in su.
+local function createSky(): Beam
+	local bottom = Instance.new("Attachment")
+	bottom.Position = Vector3.new(0, SKY_BOTTOM, 0)
+	bottom.Parent = skyPart
+	local top = Instance.new("Attachment")
+	top.Position = Vector3.new(0, SKY_TOP, 0)
+	top.Parent = skyPart
+	local beam = Instance.new("Beam")
+	beam.Attachment0 = bottom
+	beam.Attachment1 = top
+	beam.Width0 = SKY_WIDTH
+	beam.Width1 = SKY_WIDTH
+	beam.CurveSize0 = 0
+	beam.CurveSize1 = 0
+	beam.FaceCamera = true
+	beam.LightInfluence = 0
+	beam.LightEmission = 0
+	beam.Parent = skyPart
+	return beam
+end
+
+function ZoneAtmosphere.init()
 	atmosphere = Instance.new("Atmosphere")
+	atmosphere.Parent = Lighting
 	bloom = Instance.new("BloomEffect")
 	bloom.Size = 18
 	bloom.Threshold = 1.4
-	bloom.Enabled = false
 	bloom.Parent = Lighting
 
-	motePart = Instance.new("Part")
-	motePart.Name = "Motes"
-	motePart.Anchored = true
-	motePart.CanCollide = false
-	motePart.CanQuery = false
-	motePart.CanTouch = false
-	motePart.Transparency = 1
-	motePart.Size = MOTE_AREA
-	motePart.Parent = workspace
+	motePart = createHiddenPart("Motes", MOTE_AREA)
+	skyPart = createHiddenPart("ZoneSky", Vector3.one)
+	skyBeam = createSky()
+
+	for _, zone in ZoneConfig.ZONES do
+		moteEmitters[zone.id] = createMotes(zone.look)
+	end
+	toMood = createMood(ZoneConfig.ZONES[1].look)
+	showMood(toMood)
 end
 
 function ZoneAtmosphere.start()
-	RunService.PreRender:Connect(followCamera)
+	RunService.PreRender:Connect(onFrame)
 end
 
 return ZoneAtmosphere

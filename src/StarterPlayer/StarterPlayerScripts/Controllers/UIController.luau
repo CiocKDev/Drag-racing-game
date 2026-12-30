@@ -22,6 +22,7 @@ local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local SouvenirTile = require(script.Parent.SouvenirTile)
 local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local ZoneTransition = require(ReplicatedStorage.Shared.ZoneTransition)
 
 local Remotes = ReplicatedStorage.Remotes
 local createLabel = UIElements.createLabel
@@ -77,6 +78,9 @@ local rarityLabel: TextLabel
 local messageLabel: TextLabel
 local eventLabel: TextLabel
 local recordLabel: TextLabel
+-- Attraversando un portale: nome della zona e lampo su tutto lo schermo.
+local zoneNameLabel: TextLabel
+local zoneFlash: Frame
 local mapBar: Frame
 local mapPlayerMarker: Frame
 -- Gli avversari sulla mappa, per id del giocatore.
@@ -151,6 +155,7 @@ local messageScale: UIScale
 local rarityScale: UIScale
 local gearScale: UIScale
 local recordScale: UIScale
+local zoneNameScale: UIScale
 -- La rarità sta contando da countFrom a countTo; nil finché non ce n'è una.
 local countFrom: number? = nil
 local countTo = 0
@@ -158,6 +163,8 @@ local countTo = 0
 local raritySeconds = math.huge
 local gearSeconds = math.huge
 local recordSeconds = math.huge
+local zoneNameSeconds = math.huge
+local zoneFlashSeconds = math.huge
 -- true se al centro c'è la rarità, e non un messaggio.
 local isRarityCentered = false
 
@@ -824,6 +831,38 @@ function UIController.setDistance(distance: number)
 	mapPlayerMarker.Position = getMapBarPosition(distance)
 end
 
+local function drawZoneName()
+	local scale, opacity = ZoneTransition.getNamePose(zoneNameSeconds)
+	zoneNameLabel.Visible = opacity > 0
+	-- Lo stesso nome in piccolo, subito sopra, sarebbe un doppione.
+	zoneLabel.Visible = opacity <= 0
+	zoneNameScale.Scale = scale
+	zoneNameLabel.TextTransparency = 1 - opacity
+	local stroke = zoneNameLabel:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		stroke.Transparency = 1 - opacity
+	end
+	local flashOpacity = ZoneTransition.getFlashOpacity(zoneFlashSeconds)
+	zoneFlash.Visible = flashOpacity > 0
+	zoneFlash.BackgroundTransparency = 1 - flashOpacity
+end
+
+-- Il nome della zona in cui si è appena entrati, largo quanto lo schermo, e un lampo del suo colore.
+function UIController.showZoneName(zone: Types.ZoneData)
+	local color = Color3.fromHex(if zone.portal then zone.portal.glowHex else zone.colorHex)
+	zoneNameLabel.Text = Texts.ZONE_NAMES[zone.id]
+	zoneNameSeconds = 0
+	-- Chi ha chiesto a Roblox meno movimento non riceve lampi.
+	if
+		zoneFlashSeconds >= FeedbackConfig.ZONE_FLASH_GAP_SECONDS
+		and not GuiService.ReducedMotionEnabled
+	then
+		zoneFlash.BackgroundColor3 = color
+		zoneFlashSeconds = 0
+	end
+	drawZoneName()
+end
+
 -- Toglie dalla mappa un avversario uscito.
 function UIController.removeOpponent(userId: number)
 	local marker = opponentMarkers[userId]
@@ -934,6 +973,9 @@ function UIController.updateBounces(frameSeconds: number)
 	raritySeconds += frameSeconds
 	gearSeconds += frameSeconds
 	recordSeconds += frameSeconds
+	zoneNameSeconds += frameSeconds
+	zoneFlashSeconds += frameSeconds
+	drawZoneName()
 	recordScale.Scale = FeedbackMath.getBounceScale(recordSeconds, false)
 	gearScale.Scale = FeedbackMath.getBounceScale(gearSeconds, false)
 	if countFrom then
@@ -994,6 +1036,9 @@ function UIController.showRace()
 	countFrom = nil
 	raritySeconds = math.huge
 	gearSeconds = math.huge
+	zoneNameSeconds = math.huge
+	zoneFlashSeconds = math.huge
+	drawZoneName()
 	rarityLabel.Text = ""
 	eventLabel.Text = ""
 	recordLabel.Visible = false
@@ -1244,6 +1289,23 @@ function UIController.init()
 	screen.ResetOnSpawn = false
 
 	raceView = createView(screen, "RaceView")
+	zoneFlash = Instance.new("Frame")
+	zoneFlash.Name = "ZoneFlash"
+	-- Sotto a tutte le scritte, e più alto dello schermo per coprire anche la barra di Roblox.
+	zoneFlash.ZIndex = 0
+	zoneFlash.AnchorPoint = Vector2.new(0.5, 0.5)
+	zoneFlash.Position = UDim2.fromScale(0.5, 0.5)
+	zoneFlash.Size = UDim2.new(1, 400, 1, 400)
+	zoneFlash.BorderSizePixel = 0
+	zoneFlash.Visible = false
+	zoneFlash.Parent = raceView
+	-- Tra la distanza e la rarità al centro, dove alla partenza sta il semaforo.
+	zoneNameLabel =
+		createLabel(raceView, "ZoneName", UDim2.fromScale(0.5, 0.235), UDim2.fromScale(0.86, 0.125))
+	-- Così la scritta può superare i 100 punti e riempire lo schermo.
+	zoneNameLabel.RichText = true
+	zoneNameLabel.Visible = false
+	zoneNameScale = createScale(zoneNameLabel)
 	distanceLabel =
 		createLabel(raceView, "Distance", UDim2.fromScale(0.5, 0.02), UDim2.fromScale(0.5, 0.16))
 	zoneLabel =

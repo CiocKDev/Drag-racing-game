@@ -17,6 +17,7 @@ local RaceController = require(script.Parent.RaceController)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local UIController = require(script.Parent.UIController)
+local VFXController = require(script.Parent.VFXController)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 local TEST_KEY = Enum.KeyCode.T
@@ -69,7 +70,13 @@ local function startDrive()
 		local distance = ZoneConfig.ROAD_LENGTH * progress
 		CarRenderer.update(car, distance, frameSeconds)
 		CameraController.follow(CarRenderer.getRoadPosition(car))
-		MapStreamer.update(distance)
+		local enteredZone = MapStreamer.update(distance)
+		if enteredZone then
+			UIController.showZoneName(enteredZone)
+			VFXController.playPortal()
+		end
+		VFXController.updateCamera(frameSeconds)
+		UIController.updateBounces(frameSeconds)
 		UIController.setDistance(distance)
 		UIController.setTimeLeft(DRIVE_SECONDS - elapsedSeconds)
 

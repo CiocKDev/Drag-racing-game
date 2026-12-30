@@ -77,6 +77,59 @@ return {
 		assert(ZoneConfig.getMapPosition(ZoneConfig.ROAD_LENGTH + 50) == 1)
 	end,
 
+	["ogni zona ha colori validi e, tranne la prima, un portale diverso dagli altri"] = function()
+		local seen: { [string]: boolean } = {}
+		for index, zone in ZoneConfig.ZONES do
+			for name, value in zone.look :: { [string]: any } do
+				if string.match(name, "Hex$") then
+					assert(string.match(value, "^#%x%x%x%x%x%x$"), `{zone.id}: {name}`)
+				end
+			end
+			assert(#zone.look.moteHexes > 0, zone.id)
+			for _, colorHex in zone.look.moteHexes do
+				assert(string.match(colorHex, "^#%x%x%x%x%x%x$"), zone.id)
+			end
+			assert(zone.look.clockTime >= 0 and zone.look.clockTime < 24, zone.id)
+			local portal = zone.portal
+			assert((portal ~= nil) == (index > 1), zone.id)
+			if portal then
+				for _, colorHex in { portal.frameHex, portal.glowHex, portal.ornamentHex } do
+					assert(string.match(colorHex, "^#%x%x%x%x%x%x$"), zone.id)
+				end
+				assert(portal.sides >= 4 and portal.sides % 2 == 0, zone.id)
+				assert(not seen[portal.glowHex], `{zone.id} ha il portale di un'altra zona`)
+				seen[portal.glowHex] = true
+			end
+		end
+	end,
+
+	["gli archi stanno all'inizio di un modulo e lontani dai portali"] = function()
+		for _, meter in ZoneConfig.ARCH_METERS do
+			assert(meter > 0 and meter < ZoneConfig.ROAD_LENGTH, `{meter} m`)
+			assert(meter % ZoneConfig.MODULE_LENGTH == 0, `{meter} m`)
+			assert(ZoneConfig.hasLandmark(meter))
+			for index = 2, #ZoneConfig.ZONES do
+				local portalMeter = ZoneConfig.getZoneStart(index)
+				assert(math.abs(portalMeter - meter) >= 2 * ZoneConfig.MODULE_LENGTH, `{meter} m`)
+				assert(ZoneConfig.hasLandmark(portalMeter))
+			end
+		end
+		assert(not ZoneConfig.hasLandmark(0) and not ZoneConfig.hasLandmark(100))
+	end,
+
+	["i modelli da preparare sono quelli dei primi moduli della zona"] = function()
+		local counts = ZoneConfig.getFirstModules(1, 8)
+		assert(counts.NeonCity01 == 1 and counts.NeonCity03 == 2 and counts.NeonCity07 == 1)
+		assert(next(ZoneConfig.getFirstModules(#ZoneConfig.ZONES + 1, 8)) == nil)
+		for zoneIndex, zone in ZoneConfig.ZONES do
+			local total = 0
+			for _, count in ZoneConfig.getFirstModules(zoneIndex, 1000) do
+				total += count
+			end
+			assert(total == if zone.modules then zone.length / ZoneConfig.MODULE_LENGTH else 0)
+		end
+	end,
+
 	["le corsie sono affiancate e quella centrale è sull'origine"] = function()
 		assert(RaceMath.getLaneX(RaceMath.getCenterLane()) == 0)
 		assert(RaceMath.getLaneX(1) == -RaceMath.getLaneX(RaceConfig.LANE_COUNT))

@@ -171,7 +171,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 
 ## Fase 4: Spettacolo
 
-### [ ] 4.1 Portali e atmosfera delle zone
+### [x] 4.1 Portali e atmosfera delle zone
 - **Vedrai:** tra una zona e l'altra attraversi un portale gigante: cielo, luce e particelle cambiano e il nome della zona riempie lo schermo.
 - **Da fare:** portale personalizzabile da `ZoneConfig`; passaggio rapido di cielo, illuminazione e particelle; precaricamento della zona successiva; archi nei punti importanti. Le zone ancora grigie ricevono almeno cielo e colori propri.
 - **Finito quando:** nessuno scatto visibile al passaggio, anche a velocità da evento raro; il nome non copre contagiri e rarità; tornando in lobby l'atmosfera si ripristina.

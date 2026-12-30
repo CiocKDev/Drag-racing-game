@@ -479,6 +479,8 @@ ReplicatedStorage
 │   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
+│   ├── ZoneTransition    (passaggio da una zona all'altra: quando, luce, lampo e nome)
+│   ├── PortalShape       (i pezzi dei portali, da ZoneConfig)
 │   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
@@ -530,6 +532,7 @@ StarterPlayer/StarterPlayerScripts
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
+    ├── RoadLandmarks     (portali tra le zone e archi nei punti importanti)
     ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)
     ├── CameraController
     ├── VFXController
