@@ -7,6 +7,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local DataService = require(script.Parent.DataService)
+local FriendRaceRules = require(ReplicatedStorage.Shared.FriendRaceRules)
 local GhostConfig = require(ReplicatedStorage.Shared.GhostConfig)
 local GhostService = require(script.Parent.GhostService)
 local MessageLimiter = require(script.Parent.MessageLimiter)
@@ -163,9 +164,94 @@ function updateMultiplayer()
 	end
 end
 
+-- Gara tra amici in attesa di partire. Si apre con gli inviti di chi la crea; entra solo chi è invitato.
+type PrivateRace = {
+	id: number,
+	host: Player,
+	invitedUserIds: { [number]: boolean },
+	-- In ordine di arrivo: chi l'ha creata è il primo.
+	members: { Player },
+}
+
+local privateRaces: { [number]: PrivateRace } = {}
+local lastPrivateRaceId = 0
+
+local function getMemberNames(privateRace: PrivateRace): { string }
+	local names: { string } = {}
+	for index, member in privateRace.members do
+		names[index] = member.DisplayName
+	end
+	return names
+end
+
+-- Dice a chi è nella gara come sta, e a chi è invitato e c'è già (non ancora dentro) che può entrare.
+local function updatePrivateRace(privateRace: PrivateRace)
+	local names = getMemberNames(privateRace)
+	for _, member in privateRace.members do
+		Remotes.PrivateRaceUpdate:FireClient(
+			member,
+			privateRace.id,
+			names,
+			true,
+			member == privateRace.host
+		)
+	end
+	for _, player in Players:GetPlayers() do
+		if
+			privateRace.invitedUserIds[player.UserId]
+			and not table.find(privateRace.members, player)
+		then
+			Remotes.PrivateRaceUpdate:FireClient(player, privateRace.id, names, false, false)
+		end
+	end
+end
+
+-- Chiude la gara: chi era dentro o invitato non la vede più e può giocare altrove.
+local function closePrivateRace(privateRace: PrivateRace, leaving: Player?)
+	privateRaces[privateRace.id] = nil
+	for _, member in privateRace.members do
+		if member ~= leaving then
+			Remotes.PrivateRaceUpdate:FireClient(member, nil, {}, false, false)
+		end
+	end
+	for _, player in Players:GetPlayers() do
+		if
+			player ~= leaving
+			and privateRace.invitedUserIds[player.UserId]
+			and not table.find(privateRace.members, player)
+		then
+			Remotes.PrivateRaceUpdate:FireClient(player, nil, {}, false, false)
+		end
+	end
+end
+
+-- Con 0 va bene il primo invito ricevuto: chi arriva da un invito di Roblox non conosce ancora l'id.
+local function findInvitedRace(player: Player, raceId: number): PrivateRace?
+	for _, privateRace in privateRaces do
+		if
+			(raceId == 0 or privateRace.id == raceId) and privateRace.invitedUserIds[player.UserId]
+		then
+			return privateRace
+		end
+	end
+	return nil
+end
+
+-- Chi lascia una gara tra amici: se l'ha creata lei, la gara si chiude e gli altri sono liberi.
+local function leavePrivateRace(player: Player)
+	for _, privateRace in table.clone(privateRaces) do
+		if privateRace.host == player then
+			closePrivateRace(privateRace, player)
+		elseif removeFrom(privateRace.members, player) then
+			updatePrivateRace(privateRace)
+		end
+	end
+end
+
 local function leaveQueue(player: Player)
 	requestedModes[player] = nil
 	requestNumbers[player] = nil
+	leavePrivateRace(player)
 	removeFrom(duelQueue, player)
 	if removeFrom(multiplayerQueue, player) then
 		updateMultiplayer()
@@ -212,7 +298,82 @@ local function onLeaveQueue(player: Player)
 	end
 end
 
+-- Crea una gara tra amici con questi invitati e restituisce il suo id; nil se non si può.
+local function onCreatePrivateRace(player: Player, invitedUserIds: unknown): number?
+	if not MessageLimiter.canSend(player) or not RaceService.canRace(player) then
+		return nil
+	end
+	local invites = FriendRaceRules.getValidInvites(invitedUserIds, player.UserId)
+	if not invites then
+		return nil
+	end
+	-- Chi crea una gara lascia la coda e la gara che aveva.
+	leaveQueue(player)
+	lastPrivateRaceId += 1
+	local invited: { [number]: boolean } = {}
+	for _, userId in invites do
+		invited[userId] = true
+	end
+	local privateRace: PrivateRace = {
+		id = lastPrivateRaceId,
+		host = player,
+		invitedUserIds = invited,
+		members = { player },
+	}
+	privateRaces[privateRace.id] = privateRace
+	updatePrivateRace(privateRace)
+	return privateRace.id
+end
+
+-- Entra in una gara tra amici a cui si è invitati (raceId 0: qualunque invito). Restituisce se ci è entrato.
+local function onJoinPrivateRace(player: Player, raceId: unknown): boolean
+	if
+		not MessageLimiter.canSend(player)
+		or type(raceId) ~= "number"
+		or not RaceService.canRace(player)
+	then
+		return false
+	end
+	local privateRace = findInvitedRace(player, raceId)
+	if
+		not privateRace
+		or table.find(privateRace.members, player)
+		or #privateRace.members >= RaceConfig.MULTIPLAYER_MAX_RACERS
+	then
+		return false
+	end
+	leaveQueue(player)
+	table.insert(privateRace.members, player)
+	updatePrivateRace(privateRace)
+	return true
+end
+
+-- Solo chi ha creato la gara può farla partire, con almeno due giocatori: chi non può correre esce.
+local function onStartPrivateRace(player: Player, raceId: unknown): boolean
+	if not MessageLimiter.canSend(player) or type(raceId) ~= "number" then
+		return false
+	end
+	local privateRace = privateRaces[raceId]
+	if not privateRace or privateRace.host ~= player then
+		return false
+	end
+	removeUnable(privateRace.members)
+	if not FriendRaceRules.canStart(#privateRace.members) then
+		updatePrivateRace(privateRace)
+		return false
+	end
+	local racers = table.clone(privateRace.members)
+	-- Due giocatori fanno un 1v1, di più un Multiplayer.
+	local mode: Types.RaceMode = if #racers == DUEL_RACER_COUNT then "Duel" else "Multiplayer"
+	closePrivateRace(privateRace)
+	RaceService.startRace(mode, racers, nil, true)
+	return true
+end
+
 function QueueService.init()
+	Remotes.CreatePrivateRace.OnServerInvoke = onCreatePrivateRace
+	Remotes.JoinPrivateRace.OnServerInvoke = onJoinPrivateRace
+	Remotes.StartPrivateRace.OnServerInvoke = onStartPrivateRace
 	Remotes.JoinQueue.OnServerEvent:Connect(onJoinQueue)
 	Remotes.LeaveQueue.OnServerEvent:Connect(onLeaveQueue)
 	Players.PlayerRemoving:Connect(leaveQueue)

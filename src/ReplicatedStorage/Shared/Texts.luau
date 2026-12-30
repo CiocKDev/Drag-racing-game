@@ -193,6 +193,15 @@ local Texts = {
 	LOSS_NO_COINS = "Niente monete per chi perde",
 	PLAYER_LEFT = "uscito",
 	QUEUE_SEARCHING = "Cerco un avversario...",
+	PRIVATE_INVITE = "INVITA AMICI",
+	PRIVATE_SEND_INVITES = "INVITA",
+	PRIVATE_CLOSE = "CHIUDI",
+	PRIVATE_JOIN = "UNISCITI",
+	PRIVATE_START = "AVVIA",
+	PRIVATE_PICK = "Scegli da 1 a 4 amici da invitare",
+	PRIVATE_NOBODY = "Non c'è nessun altro nel server",
+	PRIVATE_NEED_TWO = "Servono almeno due giocatori per partire",
+	PRIVATE_INVALID = "Non si è potuta creare la gara tra amici",
 	WIN = "VITTORIA!",
 	DATA_LOADING = "Carico i tuoi dati...",
 	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
@@ -265,6 +274,15 @@ end
 -- In coda per il Multiplayer, finché non si raggiunge il minimo.
 function Texts.formatWaitingRacers(racerCount: number, minRacers: number): string
 	return `Aspetto altri piloti: {racerCount} su {minRacers}`
+end
+
+-- Chi c'è nella gara tra amici; a chi non è ancora dentro si dice che è stato invitato.
+function Texts.formatPrivateRace(names: { string }, isMember: boolean): string
+	local list = table.concat(names, ", ")
+	if isMember then
+		return `Gara tra amici: {list}`
+	end
+	return `Ti hanno invitato a una gara tra amici: {list}`
 end
 
 -- In coda per il Multiplayer, quando il gruppo sta per partire.

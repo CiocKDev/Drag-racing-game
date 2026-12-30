@@ -9,6 +9,7 @@ local RunService = game:GetService("RunService")
 
 local AlbumService = require(script.Parent.AlbumService)
 local DataService = require(script.Parent.DataService)
+local FriendRaceRules = require(ReplicatedStorage.Shared.FriendRaceRules)
 local GhostRun = require(ReplicatedStorage.Shared.GhostRun)
 local GhostService = require(script.Parent.GhostService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
@@ -53,6 +54,8 @@ type Race = {
 	entries: { Entry },
 	ghosts: { GhostEntry },
 	state: Types.RaceState,
+	-- Gara tra amici: paga solo chi vince, e le vittorie contro la stessa compagnia fanno calare il premio.
+	isPrivate: boolean,
 }
 
 -- Estratta solo quando arriva un click valido: nessun client può conoscerla prima.
@@ -64,6 +67,9 @@ local playerRaces: { [Player]: Race } = {}
 -- Solo in Studio: l'evento scelto con i tasti di prova per la prossima fortuna.
 local forcedEventIds: { [Player]: string } = {}
 local lastRaceId = 0
+-- Vittorie in gare tra amici, per chiave di compagnia (vedi FriendRaceRules.getRivalryKey). Non si salvano:
+-- ripartono da zero con il server.
+local friendWins: { [string]: number } = {}
 
 local RaceService = {}
 
@@ -94,6 +100,26 @@ local function freePlayer(race: Race, player: Player)
 	end
 end
 
+-- Chi ha vinto contro chi: la compagnia è gli altri concorrenti della gara.
+local function getRivalryKey(race: Race, entry: Entry): string
+	local opponentIds: { number } = {}
+	for _, other in race.entries do
+		if other ~= entry then
+			table.insert(opponentIds, other.player.UserId)
+		end
+	end
+	return FriendRaceRules.getRivalryKey(entry.player.UserId, opponentIds)
+end
+
+-- Quanto vale il risultato. Nelle gare tra amici conta quante volte si è già battuta la stessa compagnia.
+local function getResultFactor(race: Race, entry: Entry, place: number, isTied: boolean): number
+	if race.isPrivate then
+		local previousWins = friendWins[getRivalryKey(race, entry)] or 0
+		return RewardConfig.getPrivateResultFactor(place, isTied, previousWins)
+	end
+	return RewardConfig.getResultFactor(race.mode, place, #race.entries + #race.ghosts, isTied)
+end
+
 -- Dà le monete della corsa, scopre le zone e aggiorna il record. nil se l'auto non è partita o se non
 -- si è potuto registrare nulla.
 local function giveReward(
@@ -111,7 +137,7 @@ local function giveReward(
 		eventId,
 		run.distance,
 		distance,
-		RewardConfig.getResultFactor(race.mode, place, #race.entries + #race.ghosts, isTied)
+		getResultFactor(race, entry, place, isTied)
 	)
 	-- Vanno chiesti prima di registrare la corsa, che cambia record e zone scoperte.
 	local data = DataService.getData(entry.player)
@@ -176,6 +202,10 @@ local function givePrizes(race: Race, entry: Entry, result: Types.RacerResult)
 	end
 	result.reward, result.newRecord =
 		giveReward(race, entry, run, luckResult, result.place, result.isTied)
+	if race.isPrivate and result.place == 1 and not result.isTied and result.reward then
+		local key = getRivalryKey(race, entry)
+		friendWins[key] = (friendWins[key] or 0) + 1
+	end
 	result.souvenir = AlbumService.giveSouvenir(
 		entry.player,
 		entry.car,
@@ -415,10 +445,12 @@ function RaceService.canRace(player: Player): boolean
 end
 
 -- Prepara una gara tra questi giocatori e queste ombre. Non fa nulla se uno di loro non può correre.
+-- isPrivate: gara tra amici, senza ombre.
 function RaceService.startRace(
 	mode: Types.RaceMode,
 	players: { Player },
-	ghosts: { Types.GhostRun }?
+	ghosts: { Types.GhostRun }?,
+	isPrivate: boolean?
 )
 	local ghostRuns = ghosts or {}
 	local racerCount = #players + #ghostRuns
@@ -479,6 +511,7 @@ function RaceService.startRace(
 		entries = entries,
 		ghosts = ghostEntries,
 		state = "Preparing",
+		isPrivate = isPrivate == true,
 	}
 	races[race.id] = race
 	for _, player in players do

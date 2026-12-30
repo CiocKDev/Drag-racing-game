@@ -13,6 +13,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
+local FriendRaceRules = require(ReplicatedStorage.Shared.FriendRaceRules)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -53,6 +54,9 @@ local OPPONENT_COLORS = {
 	Color3.fromRGB(255, 140, 40),
 }
 local QUEUE_COLOR = Color3.fromRGB(40, 45, 80)
+local INVITE_COLOR = Color3.fromRGB(230, 120, 200)
+-- Colore di chi è scelto nell'elenco degli inviti.
+local PICKED_COLOR = Color3.fromRGB(70, 110, 230)
 local LOBBY_MESSAGE_SECONDS = 3
 -- Pulsanti delle altre schermate, in colonna sotto le monete.
 local MENU_TOP = 0.25
@@ -109,6 +113,20 @@ local keepWatchingButton: TextButton
 local queueFrame: Frame
 local queueLabel: TextLabel
 local leaveQueueHandler: (() -> ())? = nil
+-- La gara tra amici in lobby: chi c'è, e i pulsanti per invitare, entrare, avviare e uscire.
+local privateFrame: Frame
+local privateLabel: TextLabel
+local privateInviteButton: TextButton
+local privateJoinButton: TextButton
+local privateStartButton: TextButton
+local privateLeaveButton: TextButton
+local privateJoinHandler: (() -> ())? = nil
+local privateStartHandler: (() -> ())? = nil
+local sendInvitesHandler: ((players: { Player }) -> ())? = nil
+-- Elenco per invitare: chi è scelto, e chi è scelto nel pannello aperto.
+local invitePanel: Frame
+local inviteList: ScrollingFrame
+local invitePicked: { [Player]: boolean } = {}
 local lobbyView: Frame
 local lobbyMessageLabel: TextLabel
 -- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
@@ -566,6 +584,119 @@ local function createQueuePanel(parent: Instance)
 		end)
 end
 
+-- Sotto il pannello della coda: la gara tra amici. I pulsanti che servono dipendono da chi siamo.
+local function createPrivatePanel(parent: Instance)
+	privateFrame = Instance.new("Frame")
+	privateFrame.Name = "PrivateRace"
+	privateFrame.AnchorPoint = Vector2.new(0.5, 0)
+	privateFrame.Position = UDim2.fromScale(0.5, 0.15)
+	privateFrame.Size = UDim2.fromScale(0.46, 0.15)
+	privateFrame.BackgroundColor3 = QUEUE_COLOR
+	privateFrame.Parent = parent
+	UIElements.addCorner(privateFrame, 0.2)
+	privateLabel =
+		createLabel(privateFrame, "Text", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.9, 0.36))
+	privateJoinButton = UIElements.createButton(
+		privateFrame,
+		"Join",
+		UDim2.fromScale(0.2, 0.5),
+		UDim2.fromScale(0.2, 0.38),
+		LOBBY_COLOR,
+		Texts.PRIVATE_JOIN
+	)
+	privateStartButton = UIElements.createButton(
+		privateFrame,
+		"Start",
+		UDim2.fromScale(0.4, 0.5),
+		UDim2.fromScale(0.2, 0.38),
+		REPLAY_COLOR,
+		Texts.PRIVATE_START
+	)
+	privateLeaveButton = UIElements.createButton(
+		privateFrame,
+		"Leave",
+		UDim2.fromScale(0.6, 0.5),
+		UDim2.fromScale(0.2, 0.38),
+		FAILED_COLOR,
+		Texts.LEAVE_QUEUE
+	)
+	privateInviteButton = UIElements.createButton(
+		privateFrame,
+		"Invite",
+		UDim2.fromScale(0.8, 0.5),
+		UDim2.fromScale(0.2, 0.38),
+		INVITE_COLOR,
+		Texts.PRIVATE_INVITE
+	)
+	privateJoinButton.Activated:Connect(function()
+		if privateJoinHandler then
+			privateJoinHandler()
+		end
+	end)
+	privateStartButton.Activated:Connect(function()
+		if privateStartHandler then
+			privateStartHandler()
+		end
+	end)
+	privateLeaveButton.Activated:Connect(function()
+		if leaveQueueHandler then
+			leaveQueueHandler()
+		end
+	end)
+	privateInviteButton.Activated:Connect(function()
+		UIController.openInvitePanel()
+	end)
+end
+
+-- Il pannello per scegliere gli amici: un pulsante per ognuno nel server, da accendere.
+local function createInvitePanel(parent: Instance)
+	invitePanel = Instance.new("Frame")
+	invitePanel.Name = "InvitePanel"
+	invitePanel.AnchorPoint = Vector2.new(0.5, 0.5)
+	invitePanel.Position = UDim2.fromScale(0.5, 0.5)
+	invitePanel.Size = UDim2.fromScale(0.4, 0.62)
+	invitePanel.BackgroundColor3 = QUEUE_COLOR
+	invitePanel.Visible = false
+	invitePanel.Parent = parent
+	UIElements.addCorner(invitePanel, 0.06)
+	createLabel(invitePanel, "Title", UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.9, 0.09)).Text =
+		Texts.PRIVATE_PICK
+	inviteList = Instance.new("ScrollingFrame")
+	inviteList.Name = "List"
+	inviteList.AnchorPoint = Vector2.new(0.5, 0)
+	inviteList.Position = UDim2.fromScale(0.5, 0.16)
+	inviteList.Size = UDim2.fromScale(0.9, 0.62)
+	inviteList.BackgroundTransparency = 1
+	inviteList.BorderSizePixel = 0
+	inviteList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	inviteList.CanvasSize = UDim2.fromScale(0, 0)
+	inviteList.ScrollBarThickness = 6
+	inviteList.Parent = invitePanel
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = inviteList
+	local sendButton = UIElements.createButton(
+		invitePanel,
+		"Send",
+		UDim2.fromScale(0.3, 0.84),
+		UDim2.fromScale(0.36, 0.11),
+		INVITE_COLOR,
+		Texts.PRIVATE_SEND_INVITES
+	)
+	sendButton.Activated:Connect(UIController.sendInvites)
+	local closeButton = UIElements.createButton(
+		invitePanel,
+		"Close",
+		UDim2.fromScale(0.7, 0.84),
+		UDim2.fromScale(0.36, 0.11),
+		FAILED_COLOR,
+		Texts.PRIVATE_CLOSE
+	)
+	closeButton.Activated:Connect(function()
+		invitePanel.Visible = false
+	end)
+end
+
 -- In lobby un messaggio che dura poco e i pulsanti delle altre schermate: per correre si attraversa
 -- un arco.
 local function createLobbyView(parent: Instance)
@@ -584,6 +715,88 @@ local function createLobbyView(parent: Instance)
 	end)
 	createComingSoonButton(3, "Settings", Texts.SETTINGS)
 	createQueuePanel(lobbyView)
+	createPrivatePanel(lobbyView)
+	createInvitePanel(lobbyView)
+end
+
+-- Pannello della gara tra amici. names nil: nessuna gara aperta per noi, si può invitare.
+function UIController.setPrivateRace(names: { string }?, isMember: boolean, isHost: boolean)
+	if not names then
+		privateLabel.Text = ""
+		privateInviteButton.Visible = true
+		privateJoinButton.Visible = false
+		privateStartButton.Visible = false
+		privateLeaveButton.Visible = false
+		return
+	end
+	privateLabel.Text = Texts.formatPrivateRace(names, isMember)
+	privateInviteButton.Visible = false
+	privateJoinButton.Visible = not isMember
+	privateStartButton.Visible = isHost and #names >= FriendRaceRules.MIN_RACERS
+	privateLeaveButton.Visible = isMember
+end
+
+-- Chi si è aperto con il pulsante INVITA: sceglie tra chi c'è nel server.
+function UIController.openInvitePanel()
+	for _, child in inviteList:GetChildren() do
+		if child:IsA("TextButton") then
+			child:Destroy()
+		end
+	end
+	invitePicked = {}
+	local localPlayer = Players.LocalPlayer
+	local others = 0
+	for _, player in Players:GetPlayers() do
+		if player ~= localPlayer then
+			others += 1
+			local row = UIElements.createButton(
+				inviteList,
+				player.Name,
+				UDim2.fromScale(0, 0),
+				UDim2.fromScale(1, 0.13),
+				QUEUE_COLOR,
+				player.DisplayName
+			)
+			row.Activated:Connect(function()
+				local picked = not invitePicked[player]
+				invitePicked[player] = if picked then true else nil
+				row.BackgroundColor3 = if picked then PICKED_COLOR else QUEUE_COLOR
+			end)
+		end
+	end
+	if others == 0 then
+		UIController.showLobbyMessage(Texts.PRIVATE_NOBODY)
+		return
+	end
+	invitePanel.Visible = true
+end
+
+-- Invia gli inviti scelti; la gara la crea il controller, che ha anche il server.
+function UIController.sendInvites()
+	local chosen: { Player } = {}
+	for player in invitePicked do
+		if player.Parent == Players then
+			table.insert(chosen, player)
+		end
+	end
+	if #chosen < 1 or #chosen > FriendRaceRules.MAX_INVITES then
+		UIController.showLobbyMessage(Texts.PRIVATE_PICK)
+		return
+	end
+	invitePanel.Visible = false
+	if sendInvitesHandler then
+		sendInvitesHandler(chosen)
+	end
+end
+
+function UIController.setPrivateHandlers(
+	onJoin: () -> (),
+	onStart: () -> (),
+	onSendInvites: (players: { Player }) -> ()
+)
+	privateJoinHandler = onJoin
+	privateStartHandler = onStart
+	sendInvitesHandler = onSendInvites
 end
 
 function UIController.setCharge(holdSeconds: number)

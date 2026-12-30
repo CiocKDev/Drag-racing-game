@@ -25,6 +25,10 @@ local RewardConfig = {
 	DUEL_WIN_FACTOR = 1, -- provvisorio
 	-- A testa. Più del record in Solo, meno dell'ultimo posto premiato nel Multiplayer.
 	DUEL_DRAW_FACTOR = 0.4, -- provvisorio
+	-- Vittoria in una gara tra amici: più del Solo, meno di una vittoria in coda. A ogni vittoria contro la
+	-- stessa compagnia il premio è questa quota della precedente.
+	FRIEND_WIN_FACTOR = 0.7, -- provvisorio
+	FRIEND_REPEAT_DECAY = 0.85, -- provvisorio
 	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per eccesso): 3 su 5.
 	PAID_PLACES_SHARE = 0.5,
 	FIRST_PLACE_FACTOR = 1.5, -- provvisorio
@@ -63,6 +67,23 @@ function RewardConfig.getResultFactor(
 	local progress = (place - 1) / math.max(paidPlaces - 1, 1)
 	local first = RewardConfig.FIRST_PLACE_FACTOR
 	return first + (RewardConfig.LAST_PAID_PLACE_FACTOR - first) * progress
+end
+
+-- previousWins: quante volte chi vince ha già battuto la stessa compagnia in una gara tra amici.
+function RewardConfig.getFriendWinFactor(previousWins: number): number
+	return RewardConfig.FRIEND_WIN_FACTOR * RewardConfig.FRIEND_REPEAT_DECAY ^ previousWins
+end
+
+-- Nelle gare tra amici paga solo chi vince: pareggio e sconfitta non danno monete per la corsa.
+function RewardConfig.getPrivateResultFactor(
+	place: number,
+	isTied: boolean,
+	previousWins: number
+): number
+	if place ~= 1 or isTied then
+		return 0
+	end
+	return RewardConfig.getFriendWinFactor(previousWins)
 end
 
 -- normalDistance sono i metri della corsa senza l'evento, distance quelli del risultato;
