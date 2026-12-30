@@ -514,6 +514,7 @@ ReplicatedStorage
 │   ├── SpectacleMotion   (linee di velocità, cartello in pezzi, monete e vento sui pali)
 │   ├── CameraConfig      (numeri delle inquadrature, sezione 11.1)
 │   ├── CameraMotion      (dove sta la telecamera in ogni momento della corsa)
+│   ├── LuckMotion        (momento fortuna: rallentatore, numero che gira e pezzi delle scene; i suoi numeri sono in LuckSceneConfig)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni, volume e tono del motore)
 │   ├── SoundConfig       (tutti gli audio con licenza e volume, sezione 11.3)
@@ -568,6 +569,7 @@ StarterPlayer/StarterPlayerScripts
     ├── CarEffects        (fiamme, fumo, scintille, ingranaggi, scie e sgommate di ogni auto)
     ├── CarParachute      (il paracadute di fine corsa)
     ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
+    ├── LuckShow          (numero gigante e scena fortunata sopra ogni auto)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)

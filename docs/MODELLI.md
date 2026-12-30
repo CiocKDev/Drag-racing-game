@@ -48,6 +48,7 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 |---|---|---|
 | Auto | `lune run scripts/prepara-auto <Id>` | `Assets/Cars/<Id>.rbxm`, controllato da `tests/CarModelTest.luau` |
 | Zona e souvenir | `lune run scripts/prepara-zona`, poi `lune run scripts/costruisci-citta` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
+| Effetti, come la bombola del nitro | `lune run scripts/prepara-vfx <Id>` | `Assets/VFX/<Id>.rbxm` |
 
 I due script delle zone oggi valgono per la Città al Neon: la prossima zona aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.
 

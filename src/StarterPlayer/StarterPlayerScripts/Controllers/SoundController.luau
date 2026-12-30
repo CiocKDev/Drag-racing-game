@@ -152,6 +152,11 @@ function SoundController.setCharge(charge: number)
 	engineVolume, enginePitch = FeedbackMath.getChargeEngine(charge)
 end
 
+-- Il numero del momento fortuna si è allungato: più cifre ha, più il colpo è alto.
+function SoundController.playDigit(digitCount: number)
+	playClick("Good", FeedbackMath.getClickPitch(10 ^ digitCount))
+end
+
 -- L'auto parte davvero: solo ora si sente com'è riuscito il click.
 function SoundController.playLaunch(quality: Types.ClickQuality)
 	playClick(quality, 1)

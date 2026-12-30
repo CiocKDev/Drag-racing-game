@@ -7,6 +7,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
+local LuckMotion = require(ReplicatedStorage.Shared.LuckMotion)
+local LuckShow = require(script.Parent.LuckShow)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
@@ -28,6 +30,8 @@ export type Opponent = {
 	-- Metri a cui l'auto è disegnata, e quanti di questi vanno ancora recuperati.
 	visualDistance: number,
 	correction: number,
+	slowMotion: Types.SlowMotion,
+	luckShow: LuckShow.Show,
 	-- Marcia di cui si sono già visti gli effetti: se avanza da sola il cambio è automatico.
 	shownGear: number,
 	-- true se il paracadute si è già aperto.
@@ -57,6 +61,8 @@ function OpponentCar.create(setup: Types.RacerSetup): Opponent
 		prediction = nil,
 		visualDistance = 0,
 		correction = 0,
+		slowMotion = { anchor = nil, lag = 0 },
+		luckShow = LuckShow.create(car, carData, false),
 		shownGear = 1,
 		hasBraked = false,
 		isAhead = false,
@@ -64,6 +70,7 @@ function OpponentCar.create(setup: Types.RacerSetup): Opponent
 end
 
 function OpponentCar.destroy(opponent: Opponent)
+	LuckShow.destroy(opponent.luckShow)
 	CarRenderer.destroy(opponent.car)
 end
 
@@ -159,14 +166,43 @@ local function updateLook(opponent: Opponent, elapsedSeconds: number)
 	)
 end
 
--- Va chiamata a ogni fotogramma. elapsedSeconds è nil finché non si sa l'istante del verde.
-function OpponentCar.update(opponent: Opponent, elapsedSeconds: number?, frameSeconds: number)
+-- Gli istanti del suo momento fortuna; nil se non c'è ancora.
+function OpponentCar.getLuckTimeline(opponent: Opponent): Types.LuckTimeline?
+	local prediction = opponent.prediction
+	return if prediction then LuckMotion.getTimeline(prediction.run, prediction.luckResult) else nil
+end
+
+-- Va chiamata a ogni fotogramma. elapsedSeconds è nil finché non si sa l'istante del verde; hold è il
+-- rallentatore di chi guarda, uguale per tutte le auto: così nessuna sembra sorpassare.
+function OpponentCar.update(
+	opponent: Opponent,
+	elapsedSeconds: number?,
+	hold: number,
+	frameSeconds: number
+)
 	if elapsedSeconds then
 		opponent.correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
-		opponent.visualDistance = getDistance(opponent, elapsedSeconds) + opponent.correction
+		local shownDistance, missing = LuckMotion.slowDown(
+			opponent.slowMotion,
+			getDistance(opponent, elapsedSeconds) + opponent.correction,
+			hold
+		)
+		opponent.visualDistance = shownDistance
+		opponent.correction += missing
 		updateLook(opponent, elapsedSeconds)
 	end
 	CarRenderer.update(opponent.car, opponent.visualDistance, frameSeconds)
+end
+
+-- Il suo numero e la sua scena. Va chiamata dopo aver spostato la telecamera.
+function OpponentCar.updateLuck(opponent: Opponent, elapsedSeconds: number)
+	local prediction = opponent.prediction
+	LuckShow.update(
+		opponent.luckShow,
+		OpponentCar.getLuckTimeline(opponent),
+		if prediction then prediction.luckResult else nil,
+		elapsedSeconds
+	)
 end
 
 -- true se la corsa e la frenata sono finite.

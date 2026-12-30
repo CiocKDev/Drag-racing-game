@@ -19,6 +19,8 @@ local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
 local OpponentCar = require(script.Parent.OpponentCar)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
+local LuckMotion = require(ReplicatedStorage.Shared.LuckMotion)
+local LuckShow = require(script.Parent.LuckShow)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
@@ -39,9 +41,6 @@ local LIGHTS_DISPLAY_SECONDS = 1.5
 local RARITY_DISPLAY_SECONDS = 1
 -- In quanto tempo l'auto recupera la posizione corretta dopo una risposta del server.
 local CORRECTION_SECONDS = 0.15
--- Ogni quanto cambia il numero che gira al momento fortuna: veloce all'inizio, lento alla fine.
-local FAST_SPIN_SECONDS = 0.04
-local SLOW_SPIN_SECONDS = 0.3
 -- Chi non parte: in quanto tempo la telecamera passa sull'auto dell'avversario.
 local WATCH_TRANSITION_SECONDS = 1 -- provvisorio
 -- In quanto tempo si sente un cambio di velocità: niente sbalzi quando risponde il server.
@@ -88,6 +87,7 @@ local function createRace(
 	local carData = UpgradeConfig.getUpgradedCar(CarConfig.CARS[setup.carId], setup.upgrades)
 	local car = CarRenderer.create(carData, setup.lane, setup.paintId, setup.upgrades)
 	CarRenderer.addDriver(car, Players.LocalPlayer)
+	local luckShow = LuckShow.create(car, carData, true)
 	-- Per la classifica: chi esce non si trova più tra i giocatori.
 	local names: { [number]: string } = {}
 	local opponents: { OpponentCar.Opponent } = {}
@@ -111,8 +111,10 @@ local function createRace(
 		elapsedSeconds: number?,
 		roadPosition: Vector3,
 		speed: number,
-		run: Types.Run?
+		run: Types.Run?,
+		timeline: Types.LuckTimeline?
 	): CameraController.RaceView
+		local closeShare, hoodShare = LuckMotion.getCameraShares(timeline, elapsedSeconds or 0)
 		local carPositions = { CarRenderer.getRoadPosition(car) }
 		for _, opponent in opponents do
 			table.insert(carPositions, CarRenderer.getRoadPosition(opponent.car))
@@ -123,6 +125,8 @@ local function createRace(
 			roadPosition = roadPosition,
 			speed = speed,
 			carPositions = carPositions,
+			closeShare = closeShare,
+			hoodShare = hoodShare,
 		}
 	end
 
@@ -144,10 +148,15 @@ local function createRace(
 	local startQuality: Types.ClickQuality = "Miss"
 	-- Quando togliere la rarità dal centro; nil se non c'è.
 	local hideRarityAt: number? = nil
-	-- Rarità da cui è partito il numero che gira; nil se non sta girando.
-	local spinFromRarity: number? = nil
-	local nextSpinAt = 0
+	-- true mentre il numero gira sopra l'auto, e quante cifre aveva.
+	local isSpinning = false
+	local shownDigitCount = 0
+	-- true se si legge la rarità definitiva, e se è partito l'evento.
 	local isLuckShown = false
+	local isEventStarted = false
+	-- Il rallentatore del momento fortuna: riguarda solo ciò che si vede.
+	local slowMotion: Types.SlowMotion = { anchor = nil, lag = 0 }
+	local hold = 0
 	-- true se il cartello del record è già esploso, o se non c'è.
 	local isRecordPassed = bestDistance <= 0
 	-- Metri tra l'auto disegnata e quella calcolata: evita lo scatto quando risponde il server.
@@ -255,45 +264,33 @@ local function createRace(
 		end
 	end
 
-	-- Dopo l'ultimo cambio il numero gira, rallenta verso la rarità definitiva e si ferma quando
-	-- parte l'accelerazione. Finché il server non risponde gira e basta: copre il ritardo di rete.
-	local function updateLuck(currentPrediction: Types.Prediction, now: number, elapsed: number)
-		local run = currentPrediction.run
-		local boost = run.luckBoost
+	-- Dopo l'ultimo cambio il numero gira sopra l'auto (LuckShow) e si ferma sulla rarità definitiva; poi
+	-- parte l'evento. Finché il server non risponde gira e basta: copre il ritardo di rete.
+	local function updateLuck(currentPrediction: Types.Prediction, elapsed: number)
+		if not isSpinning then
+			isSpinning = true
+			hideRarityAt = nil
+			UIController.showMessage("")
+		end
 		local luckResult = currentPrediction.luckResult
-		if boost and luckResult and elapsed >= boost.startSeconds then
-			if not isLuckShown then
-				isLuckShown = true
-				UIController.showLuck(luckResult)
-				SoundController.playEvent(luckResult.eventId)
-				CarRenderer.setRarity(car, luckResult.rarity)
-				if LuckConfig.isRareEvent(luckResult.eventId) then
-					-- Da qui la corsa conta solo per il record fortunato.
-					UIController.setRecordMessageVisible(false)
-				end
+		local timeline = LuckMotion.getTimeline(currentPrediction.run, luckResult)
+		if not timeline or not luckResult then
+			return
+		end
+		if not isLuckShown and elapsed >= timeline.landSeconds then
+			isLuckShown = true
+			UIController.showLuck(luckResult.rarity)
+			CarRenderer.setRarity(car, luckResult.rarity)
+			if LuckConfig.isRareEvent(luckResult.eventId) then
+				-- Da qui la corsa conta solo per il record fortunato.
+				UIController.setRecordMessageVisible(false)
 			end
-			return
 		end
-		local fromRarity = spinFromRarity or run.rarity
-		spinFromRarity = fromRarity
-		if now < nextSpinAt then
-			return
+		if not isEventStarted and elapsed >= timeline.sceneStartSeconds then
+			isEventStarted = true
+			SoundController.playEvent(luckResult.eventId)
+			VFXController.playLuck(luckResult.eventId)
 		end
-		local progress = 0
-		local rarity = fromRarity
-		if boost and luckResult then
-			local spinSeconds = boost.startSeconds - run.gearStartSeconds
-			progress = math.clamp((elapsed - run.gearStartSeconds) / spinSeconds, 0, 1)
-			rarity = fromRarity * (luckResult.rarity / fromRarity) ^ progress
-		end
-		-- Le cifre sono a caso, la grandezza no: così il numero si allunga poco alla volta.
-		local spinningRarity = rarity * (0.3 + 2 * math.random())
-		UIController.showSpinningRarity(
-			math.clamp(spinningRarity, RaceConfig.MIN_RARITY, RaceConfig.MAX_CLICK_RARITY)
-		)
-		nextSpinAt = now
-			+ FAST_SPIN_SECONDS
-			+ (SLOW_SPIN_SECONDS - FAST_SPIN_SECONDS) * progress ^ 2
 	end
 
 	-- Mostra marcia e rarità quando cambiano, sia per un click sia per un cambio automatico.
@@ -326,13 +323,13 @@ local function createRace(
 		if not RaceMath.canShift(run) then
 			local rise = RaceMath.getFinalRise(elapsed - run.gearStartSeconds)
 			SoundController.setFinalRise(run.finalStartRevs or 0, rise)
-			updateLuck(currentPrediction, now, elapsed)
+			updateLuck(currentPrediction, elapsed)
 			return
 		end
 		SoundController.setRevs(revs)
-		if spinFromRarity then
+		if isSpinning then
 			-- Il server ha rifiutato l'ultimo click: si torna alla marcia di prima.
-			spinFromRarity = nil
+			isSpinning = false
 			hideRarityAt = now
 		end
 		if run.gear ~= shownRarityGear and RacePrediction.isConfirmed(currentPrediction) then
@@ -372,10 +369,16 @@ local function createRace(
 		local run = currentPrediction.run
 		RaceMath.advance(run, elapsedSeconds)
 		correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
-		visualDistance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
+		local distance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
+		local shownDistance, missing = LuckMotion.slowDown(slowMotion, distance, hold)
+		visualDistance = shownDistance
+		correction += missing
 		local finishSeconds = RaceMath.getFinishSeconds(run)
-		local raceDistance =
-			RaceMath.getVisualDistance(run, math.min(elapsedSeconds, finishSeconds))
+		-- Con il rallentatore il contatore segue l'auto che si vede; allo scadere sono i metri ufficiali.
+		local raceDistance = RaceMath.getVisualDistance(
+			run,
+			math.min(elapsedSeconds, finishSeconds)
+		) - slowMotion.lag
 		UIController.setDistance(math.max(raceDistance + correction, 0))
 		if not run.hasStarted then
 			return
@@ -410,6 +413,37 @@ local function createRace(
 			end
 		end
 		return nil
+	end
+
+	-- Il momento fortuna di ciò che si guarda: la propria auto o, per chi non è partito, l'avversario.
+	local function getViewedTimeline(elapsedSeconds: number): Types.LuckTimeline?
+		local watched = getWatchedOpponent(elapsedSeconds)
+		if watched then
+			return OpponentCar.getLuckTimeline(watched)
+		end
+		return if prediction
+			then LuckMotion.getTimeline(prediction.run, prediction.luckResult)
+			else nil
+	end
+
+	-- Dopo la telecamera: il cartello del numero si regola sulla sua distanza.
+	local function updateLuckShows(elapsedSeconds: number)
+		if prediction then
+			LuckShow.update(
+				luckShow,
+				LuckMotion.getTimeline(prediction.run, prediction.luckResult),
+				prediction.luckResult,
+				elapsedSeconds
+			)
+			local digitCount = LuckShow.getDigitCount(luckShow)
+			if digitCount > shownDigitCount and shownDigitCount > 0 then
+				SoundController.playDigit(digitCount)
+			end
+			shownDigitCount = digitCount
+		end
+		for _, opponent in opponents do
+			OpponentCar.updateLuck(opponent, elapsedSeconds)
+		end
 	end
 
 	-- Strada e telecamera: seguono la propria auto o, per chi non è partito, quella dell'avversario.
@@ -448,12 +482,20 @@ local function createRace(
 			VFXController.playPortal()
 		end
 		local run = if prediction then prediction.run else nil
-		CameraController.updateRace(getCameraView(elapsedSeconds, viewPosition, viewSpeed, run))
+		CameraController.updateRace(
+			getCameraView(
+				elapsedSeconds,
+				viewPosition,
+				viewSpeed,
+				run,
+				getViewedTimeline(elapsedSeconds)
+			)
+		)
 	end
 
 	local function updateOpponents(elapsedSeconds: number?, frameSeconds: number)
 		for _, opponent in opponents do
-			OpponentCar.update(opponent, elapsedSeconds, frameSeconds)
+			OpponentCar.update(opponent, elapsedSeconds, hold, frameSeconds)
 			UIController.setOpponentDistance(opponent.userId, opponent.visualDistance)
 		end
 	end
@@ -499,7 +541,7 @@ local function createRace(
 			CarRenderer.update(car, visualDistance, frameSeconds)
 			updateOpponents(nil, frameSeconds)
 			local roadPosition = CarRenderer.getRoadPosition(car)
-			CameraController.updateRace(getCameraView(nil, roadPosition, 0, nil))
+			CameraController.updateRace(getCameraView(nil, roadPosition, 0, nil, nil))
 			return
 		end
 		local now = workspace:GetServerTimeNow()
@@ -518,6 +560,7 @@ local function createRace(
 				UIController.setStartVisible(false)
 			end
 		end
+		hold = LuckMotion.getHold(getViewedTimeline(elapsedSeconds), elapsedSeconds)
 		if prediction then
 			updateRun(prediction, now, elapsedSeconds, frameSeconds)
 		end
@@ -526,6 +569,7 @@ local function createRace(
 		updateOvertakes()
 		-- Dopo aver spostato le auto: negli eventi rari un fotogramma vale decine di metri.
 		updateView(elapsedSeconds, frameSeconds)
+		updateLuckShows(elapsedSeconds)
 		VFXController.updateCamera(frameSeconds)
 		UIController.updateBounces(frameSeconds)
 		UIController.setTimeLeft(
@@ -712,6 +756,7 @@ local function createRace(
 			leaveConnection:Disconnect()
 			SoundController.stopEngine()
 			VFXController.reset()
+			LuckShow.destroy(luckShow)
 			CarRenderer.destroy(car)
 			for _, opponent in opponents do
 				OpponentCar.destroy(opponent)
