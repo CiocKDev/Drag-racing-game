@@ -14,7 +14,7 @@ gdd_sections() {
 			printing = 0
 			if ($1 == "##") { chapter = $2; sub(/\.$/, "", chapter); section = "" }
 			else if ($2 ~ /^[0-9]+\.[0-9]+$/) section = $2
-			for (i = 1; i <= count; i++) if (list[i] == chapter || (section != "" && list[i] == section)) printing = 1
+			for (i = 1; i <= count; i++) if (list[i] "" == chapter "" || (section != "" && list[i] "" == section "")) printing = 1
 		}
 		printing'
 }
@@ -33,7 +33,7 @@ main() {
 		exit 0
 	fi
 
-	title="$(awk -v p="$point" '/^### \[/ { rest = $0; sub(/^### \[.\] /, "", rest); split(rest, w, " "); if (w[1] == p) { print; exit } }' <<<"$roadmap")"
+	title="$(awk -v p="$point" '/^### \[/ { rest = $0; sub(/^### \[.\] /, "", rest); split(rest, w, " "); if (w[1] "" == p "") { print; exit } }' <<<"$roadmap")"
 	[ -n "$title" ] || { echo "FERMO: il punto $point non esiste nella ROADMAP."; exit 1; }
 	block="$(awk -v t="$title" '$0 == t { p = 1; print; next } /^##/ { p = 0 } p' <<<"$roadmap")"
 	phase="$(awk -v f="## Fase ${point%%.*}:" 'index($0, f) == 1 { p = 1; print; next } /^##/ { p = 0 } p' <<<"$roadmap")"

@@ -195,7 +195,6 @@ local Texts = {
 	QUEUE_SEARCHING = "Cerco un avversario...",
 	PRIVATE_INVITE = "INVITA AMICI",
 	PRIVATE_SEND_INVITES = "INVITA",
-	PRIVATE_CLOSE = "CHIUDI",
 	PRIVATE_JOIN = "UNISCITI",
 	PRIVATE_START = "AVVIA",
 	PRIVATE_PICK = "Scegli da 1 a 4 amici da invitare",
@@ -207,6 +206,7 @@ local Texts = {
 	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
 	DATA_SESSION_ENDED = "Il gioco è stato aperto da un'altra parte o il server si è chiuso. Rientra per continuare!",
 	EVENT_NAMES = EVENT_NAMES,
+	FRIENDS = "AMICI",
 	GARAGE = "GARAGE",
 	MAP = "MAPPA",
 	MODE_NAMES = MODE_NAMES,
@@ -221,7 +221,7 @@ local Texts = {
 	RACE_FINISHED = "TEMPO SCADUTO!",
 	RECORD = "RECORD",
 	REPLAY = "RIGIOCA",
-	SETTINGS = "IMPOSTAZIONI",
+	SETTINGS = "OPZIONI",
 	TO_LOBBY = "VAI ALLA LOBBY",
 	SELECT = "SCEGLI",
 	SHOP_MESSAGES = SHOP_MESSAGES,
@@ -373,13 +373,13 @@ end
 function Texts.formatRewardDetail(reward: Types.RaceReward): string
 	local detail = `Distanza +{formatInteger(reward.distanceCoins)}`
 	if reward.eventCoins > 0 then
-		detail ..= `   Evento raro +{formatInteger(reward.eventCoins)}`
+		detail ..= `\nEvento raro +{formatInteger(reward.eventCoins)}`
 	end
 	if reward.recordCoins > 0 then
-		detail ..= `   Nuovo record +{formatInteger(reward.recordCoins)}`
+		detail ..= `\nNuovo record +{formatInteger(reward.recordCoins)}`
 	end
 	if reward.zoneCoins > 0 then
-		detail ..= `   Nuova zona +{formatInteger(reward.zoneCoins)}`
+		detail ..= `\nNuova zona +{formatInteger(reward.zoneCoins)}`
 	end
 	return detail
 end

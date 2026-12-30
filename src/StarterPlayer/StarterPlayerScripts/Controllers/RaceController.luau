@@ -14,6 +14,7 @@ local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local LobbyController = require(script.Parent.LobbyController)
+local FriendsController = require(script.Parent.FriendsController)
 local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
 local OpponentCar = require(script.Parent.OpponentCar)
@@ -185,7 +186,7 @@ local function createRace(
 				VFXController.playShift(quality)
 				CarRenderer.playShift(car, quality, prediction.run.lastShiftCloseness)
 				clickedGear = prediction.run.gear
-				UIController.playShift()
+				UIController.playShift(quality)
 				Remotes.Click:FireServer(raceId, clickNumber, inputAt)
 			end
 		end
@@ -193,7 +194,7 @@ local function createRace(
 
 	local function showStart(startResult: Types.StartResult)
 		InputController.setHandlers(if startResult.hasStarted then onShiftPressed else nil, nil)
-		UIController.showStartResult(startResult)
+		UIController.showStartResult(startResult, startQuality)
 		if startResult.hasStarted then
 			SoundController.playLaunch(startQuality)
 			CarRenderer.playLaunch(car, startQuality)
@@ -301,6 +302,7 @@ local function createRace(
 		if run.gear ~= shownGear then
 			if shownGear > 0 and run.gear > shownGear and run.gear ~= clickedGear then
 				-- Cambio automatico: nessuno ha cliccato, ma è comunque sbagliato.
+				UIController.playShift(run.lastShiftQuality)
 				VFXController.playShift(run.lastShiftQuality)
 				CarRenderer.playShift(car, run.lastShiftQuality, run.lastShiftCloseness)
 			end
@@ -888,10 +890,10 @@ local function onPrivateRaceUpdate(
 )
 	privateRaceId = raceId
 	if not raceId then
-		UIController.setPrivateRace(nil, false, false)
+		FriendsController.setRace(nil, false, false)
 		return
 	end
-	UIController.setPrivateRace(names, isMember, isHost)
+	FriendsController.setRace(names, isMember, isHost)
 end
 
 -- Crea una gara tra amici con questi giocatori e manda l'invito di Roblox a ciascuno. L'amico che non
@@ -946,7 +948,7 @@ function RaceController.start()
 	UIController.setReplayHandler(replay)
 	UIController.setLeaveQueueHandler(leaveQueue)
 	UIController.setLobbyHandler(goToLobby)
-	UIController.setPrivateHandlers(joinPrivateRace, startPrivateRace, createPrivateRace)
+	FriendsController.setHandlers(joinPrivateRace, startPrivateRace, leaveQueue, createPrivateRace)
 	LobbyController.setPlayHandler(requestRace)
 	goToLobby()
 	-- Chi arriva da un invito entra subito nella gara che lo ha invitato, se c'è ancora.

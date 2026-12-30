@@ -80,6 +80,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-30) **I nastri luminosi dritti lungo la strada non si vedono come effetto:** da dietro sembrano linee della corsia. Per il vento servono pezzi che girano attorno all'auto. File: src/ReplicatedStorage/Shared/LuckMotion.luau
 - (2026-12-30) **Nei modelli delle auto il bordo alto di `Root` è il tetto, non il cofano:** per il cofano usare `CarRenderer.getHoodHeight`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/LuckShow.luau
 - (2026-12-30) **I tempi degli effetti spenti valgono `math.huge`:** nelle formule `infinito - infinito` dà `NaN` e l'effetto resta acceso. Ogni formula va provata anche con `math.huge`. File: src/ReplicatedStorage/Shared/SpectacleMotion.luau
+- (2026-12-30) **Guardare l'interfaccia da telefono senza simulatore:** nella copia temporanea si spostano i figli della ScreenGui in un Frame di 844×390 punti e un Controller mostra una schermata per volta con dati finti a ogni tasto. File: src/StarterPlayer/StarterPlayerScripts/Controllers/UIController.luau
+- (2026-12-30) **Il contagiri e la carica non sono in scala:** `GaugeMotion.getPosition` porta il momento esatto al centro solo nel disegno. Tempi e zona verde restano in `RaceMath` e `RaceConfig`: non ricavarli dalla posizione sullo schermo. File: src/ReplicatedStorage/Shared/GaugeMotion.luau
 
 ## Salvataggi
 

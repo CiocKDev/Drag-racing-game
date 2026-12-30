@@ -1,6 +1,7 @@
 --!strict
 -- Il pannello dell'auto in uso, con due pagine: i potenziamenti, una riga per statistica con livelli e
--- prezzo, e le vernici (PaintPicker). Si chiude da solo quando ci si allontana dall'auto. Le richieste al server le manda GarageController.
+-- prezzo, e le vernici (PaintPicker). Si chiude da solo quando ci si allontana dall'auto o si apre un altro
+-- pannello. Le richieste al server le manda GarageController.
 
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -11,19 +12,14 @@ local PaintPicker = require(script.Parent.PaintPicker)
 local PlayerData = require(ReplicatedStorage.Shared.PlayerData)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local UIController = require(script.Parent.UIController)
 local UIElements = require(script.Parent.UIElements)
 local UpgradeConfig = require(ReplicatedStorage.Shared.UpgradeConfig)
 
-local PANEL_COLOR = Color3.fromRGB(27, 26, 51)
-local BUY_COLOR = Color3.fromRGB(40, 190, 80)
-local DISABLED_COLOR = Color3.fromRGB(95, 95, 110)
-local CLOSE_COLOR = Color3.fromRGB(225, 60, 70)
-local PAGE_BUTTON_COLOR = Color3.fromRGB(150, 85, 225)
-local LEVEL_ON_COLOR = Color3.fromRGB(255, 210, 60)
-local LEVEL_OFF_COLOR = Color3.fromRGB(70, 70, 95)
+local COLORS = UIElements.COLORS
 
-local ROWS_TOP = 0.27
-local ROW_HEIGHT = 0.235
+local ROWS_TOP = 0.24
+local ROW_HEIGHT = 0.205
 local CLOSE_STUDS = 32
 local DISTANCE_CHECK_SECONDS = 0.3
 
@@ -55,7 +51,8 @@ local function createRow(index: number, statId: string): Row
 		upgradesView,
 		statId,
 		UDim2.fromScale(0.34, top),
-		UDim2.fromScale(0.6, 0.1)
+		UDim2.fromScale(0.6, 0.1),
+		"Note"
 	)
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	local levels = {}
@@ -63,18 +60,22 @@ local function createRow(index: number, statId: string): Row
 		local bar = Instance.new("Frame")
 		bar.Name = `Level{level}`
 		bar.Position = UDim2.fromScale(0.04 + (level - 1) * 0.15, top + 0.12)
-		bar.Size = UDim2.fromScale(0.135, 0.05)
+		bar.Size = UDim2.fromScale(0.13, 0.045)
+		bar.BorderSizePixel = 0
 		bar.Parent = upgradesView
-		UIElements.addCorner(bar, 0.4)
+		UIElements.addCorner(bar, 0.5)
+		UIElements.addBorder(bar, COLORS.Line)
 		levels[level] = bar
 	end
 	local button = UIElements.createButton(
 		upgradesView,
 		`Buy{statId}`,
 		UDim2.fromScale(0.82, top + 0.01),
-		UDim2.fromScale(0.3, 0.16),
-		BUY_COLOR,
-		""
+		UDim2.fromScale(0.29, 0.15),
+		COLORS.Go,
+		"",
+		"Fill",
+		"Note"
 	)
 	button.Activated:Connect(function()
 		if buyHandler then
@@ -85,11 +86,17 @@ local function createRow(index: number, statId: string): Row
 end
 
 local function close()
-	shownCar = nil
-	buyHandler = nil
-	paintHandler = nil
 	panel.Visible = false
-	GuiService.SelectedObject = nil
+end
+
+-- Vale anche quando a chiuderlo è un altro pannello.
+local function onVisibleChanged()
+	if not panel.Visible then
+		shownCar = nil
+		buyHandler = nil
+		paintHandler = nil
+		GuiService.SelectedObject = nil
+	end
 end
 
 local function isNear(position: Vector3): boolean
@@ -133,12 +140,12 @@ function UpgradeController.refresh(data: Types.PlayerData)
 			if canUpgrade then UpgradeConfig.getStat(car, row.statId, level + 1) else nil
 		)
 		for index, bar in row.levels do
-			bar.BackgroundColor3 = if index <= level then LEVEL_ON_COLOR else LEVEL_OFF_COLOR
+			bar.BackgroundColor3 = if index <= level then COLORS.Coins else COLORS.Row
 		end
 		row.button.Text = if canUpgrade then Texts.formatCoins(price) else Texts.MAX_LEVEL
 		row.button.BackgroundColor3 = if canUpgrade and data.coins >= price
-			then BUY_COLOR
-			else DISABLED_COLOR
+			then COLORS.Go
+			else COLORS.Disabled
 	end
 end
 
@@ -150,11 +157,11 @@ function UpgradeController.open(
 	onBuy: (statId: string) -> (),
 	onPaint: (paintId: string) -> ()
 )
+	panel.Visible = true
 	shownCar = car
 	buyHandler = onBuy
 	paintHandler = onPaint
 	UpgradeController.refresh(data)
-	panel.Visible = true
 	showPage(false)
 	openCount += 1
 	local openNumber = openCount
@@ -168,21 +175,12 @@ function UpgradeController.open(
 	end)
 end
 
-function UpgradeController.init()
-	local screen = Instance.new("ScreenGui")
-	screen.Name = "UpgradeGui"
-	screen.ResetOnSpawn = false
-
-	panel = Instance.new("Frame")
-	panel.Name = "Panel"
-	panel.AnchorPoint = Vector2.new(1, 0.5)
-	panel.Position = UDim2.fromScale(0.98, 0.56)
-	panel.Size = UDim2.fromScale(0.42, 0.6)
-	panel.BackgroundColor3 = PANEL_COLOR
-	panel.BackgroundTransparency = 0.1
-	panel.Visible = false
-	panel.Parent = screen
-	UIElements.addCorner(panel, 0.06)
+function UpgradeController.start()
+	local lobbyView = UIController.getLobbyView()
+	panel, titleLabel = UIElements.createSidePanel(lobbyView, "GaragePanel", 0.42, COLORS.Garage)
+	panel:GetPropertyChangedSignal("Visible"):Connect(onVisibleChanged)
+	UIController.addExclusivePanel(panel)
+	lobbyView:GetPropertyChangedSignal("Visible"):Connect(close)
 
 	upgradesView = Instance.new("Frame")
 	upgradesView.Name = "Upgrades"
@@ -194,43 +192,34 @@ function UpgradeController.init()
 			paintHandler(paintId)
 		end
 	end)
+	-- Le due pagine coprono tutto il pannello: la X deve restare sopra.
+	local closeButton = panel:FindFirstChild("Close") :: TextButton
+	closeButton.ZIndex = 2
 	pageButton = UIElements.createButton(
 		panel,
 		"Page",
-		UDim2.fromScale(0.5, 1.02),
-		UDim2.fromScale(0.6, 0.13),
-		PAGE_BUTTON_COLOR,
-		Texts.PAINTS
+		UDim2.fromScale(0.5, 0.865),
+		UDim2.fromScale(0.7, 0.11),
+		COLORS.Album,
+		Texts.PAINTS,
+		"Outline",
+		"Body"
 	)
 	pageButton.Activated:Connect(function()
 		showPage(upgradesView.Visible)
 	end)
 
-	titleLabel = UIElements.createLabel(
-		panel,
-		"Title",
-		UDim2.fromScale(0.45, 0.02),
-		UDim2.fromScale(0.7, 0.13)
-	)
 	potentialLabel = UIElements.createLabel(
 		upgradesView,
 		"Potential",
-		UDim2.fromScale(0.45, 0.15),
-		UDim2.fromScale(0.7, 0.08)
+		UDim2.fromScale(0.44, 0.13),
+		UDim2.fromScale(0.78, 0.08),
+		"Note"
 	)
-	local closeButton = UIElements.createButton(
-		panel,
-		"Close",
-		UDim2.fromScale(0.92, 0.03),
-		UDim2.fromScale(0.1, 0.13),
-		CLOSE_COLOR,
-		"X"
-	)
-	closeButton.Activated:Connect(close)
+	potentialLabel.TextXAlignment = Enum.TextXAlignment.Left
 	for index, statId in UpgradeConfig.STAT_IDS do
 		rows[index] = createRow(index, statId)
 	end
-	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
 return UpgradeController
