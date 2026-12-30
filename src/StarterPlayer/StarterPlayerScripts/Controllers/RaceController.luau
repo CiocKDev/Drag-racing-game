@@ -523,7 +523,8 @@ local function createRace(
 
 	local function onOpponentLeft(player: Player)
 		local opponent = findOpponent(player.UserId)
-		if not opponent then
+		-- Chi entra ed esce mentre corre una sua vecchia corsa non cambia la gara.
+		if not opponent or opponent.player ~= player then
 			return
 		end
 		table.remove(opponents, table.find(opponents, opponent))

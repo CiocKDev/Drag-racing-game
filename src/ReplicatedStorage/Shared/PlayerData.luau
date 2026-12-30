@@ -4,6 +4,7 @@
 -- Se invece cambia la forma di un campo, va aumentata version e scritta la conversione.
 
 local CarConfig = require("./CarConfig")
+local GhostConfig = require("./GhostConfig")
 local LuckConfig = require("./LuckConfig")
 local RewardConfig = require("./RewardConfig")
 local SouvenirConfig = require("./SouvenirConfig")
@@ -25,6 +26,9 @@ function PlayerData.new(): Types.PlayerData
 		worldEndCount = 0,
 		wins = 0,
 		races = 0,
+		rankedRaces = 0,
+		rankedStreak = 0,
+		averageShare = 0,
 		zonesDiscovered = { 1 },
 		tutorialDone = false,
 		souvenirs = {},
@@ -112,6 +116,30 @@ function PlayerData.addRace(
 		data.wins += 1
 	end
 	data.coins += RewardConfig.getTotalCoins(reward)
+end
+
+-- Aggiorna bravura e serie, da cui dipende la forza delle ombre. isGoodResult è nil se la gara non
+-- cambia la serie: in Solo e nei pareggi.
+function PlayerData.addForm(
+	data: Types.PlayerData,
+	car: Types.CarData,
+	luckResult: Types.LuckResult,
+	isGoodResult: boolean?
+)
+	-- Un evento raro è fortuna, non bravura.
+	if not LuckConfig.isRareEvent(luckResult.eventId) then
+		local share = luckResult.distance / car.potential
+		data.averageShare = if data.averageShare > 0
+			then data.averageShare + (share - data.averageShare) * GhostConfig.SHARE_UPDATE
+			else share
+	end
+	if isGoodResult == nil then
+		return
+	end
+	data.rankedRaces += 1
+	data.rankedStreak = if isGoodResult
+		then math.max(data.rankedStreak, 0) + 1
+		else math.min(data.rankedStreak, 0) - 1
 end
 
 function PlayerData.ownsPaint(data: Types.PlayerData, paintId: string): boolean

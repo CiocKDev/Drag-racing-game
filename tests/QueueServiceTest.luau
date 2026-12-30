@@ -4,6 +4,8 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
+local GhostConfig = require("../src/ReplicatedStorage/Shared/GhostConfig")
+local GhostRun = require("../src/ReplicatedStorage/Shared/GhostRun")
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local NextGoal = require("../src/ReplicatedStorage/Shared/NextGoal")
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
@@ -33,6 +35,15 @@ local function newSignal()
 	}
 end
 
+-- Numeri casuali sempre uguali.
+local function newRandom(seed: number): () -> number
+	local value = seed
+	return function(): number
+		value = (value * 16807) % 2147483647
+		return value / 2147483647
+	end
+end
+
 local function newServer()
 	-- messages: ciò che ogni giocatore riceve, in ordine.
 	local server = { now = 1000, messages = {}, hasData = true }
@@ -51,9 +62,16 @@ local function newServer()
 		}
 	end
 	remotes.SelectPaint = {}
-	local players = { PlayerRemoving = newSignal() }
+	local present = {}
+	local players = {
+		PlayerRemoving = newSignal(),
+		GetPlayers = function()
+			return present
+		end,
+	}
 	local services = {
 		Players = players,
+		DataStoreService = {},
 		RunService = {
 			IsStudio = function()
 				return false
@@ -62,6 +80,9 @@ local function newServer()
 		ReplicatedStorage = {
 			Remotes = remotes,
 			Shared = {
+				CarConfig = CarConfig,
+				GhostConfig = GhostConfig,
+				GhostRun = GhostRun,
 				LuckConfig = LuckConfig,
 				NextGoal = NextGoal,
 				PlayerData = PlayerData,
@@ -119,6 +140,9 @@ local function newServer()
 					NextNumber = function()
 						return 0.5
 					end,
+					NextInteger = function(_, minimum)
+						return minimum
+					end,
 				}
 			end,
 		},
@@ -138,7 +162,7 @@ local function newServer()
 			return module
 		end,
 	}
-	for _, name in { "AlbumService", "RaceService", "QueueService" } do
+	for _, name in { "AlbumService", "GhostService", "RaceService", "QueueService" } do
 		local source = fs.readFile(`{SERVICES_PATH}/{name}.luau`)
 		modules[name] = luau.load(source, { debugName = name, environment = environment })()
 		if modules[name].init then
@@ -166,6 +190,7 @@ local function newServer()
 	function server.join(userId)
 		local player = { UserId = userId, DisplayName = `Pilota{userId}`, data = PlayerData.new() }
 		server.messages[player] = {}
+		table.insert(present, player)
 		return player
 	end
 
@@ -180,6 +205,7 @@ local function newServer()
 
 	function server.leave(player)
 		players.PlayerRemoving.fire(player)
+		table.remove(present, table.find(present, player))
 	end
 
 	-- L'ultimo messaggio di questo tipo ricevuto dal giocatore.
@@ -201,6 +227,22 @@ local function newServer()
 			end
 		end
 		return count
+	end
+
+	-- Mette tra le ombre count corse di altri giocatori, con id da 1001 in su.
+	function server.addGhosts(count)
+		local ghostRandom = newRandom(7)
+		local ghosts = {}
+		while #ghosts < count do
+			local id = 1001 + #ghosts
+			local ghost = GhostRun.simulate(id, `Ombra{id}`, "Rusty", 0.1, ghostRandom)
+			if ghost then
+				ghost.recordedAt = os.time()
+				modules.GhostService.addRun(ghost)
+				table.insert(ghosts, ghost)
+			end
+		end
+		return ghosts
 	end
 
 	return server
@@ -696,6 +738,130 @@ return {
 			return server.getLast(groups[1][1], "RaceResult")[2][1].distance
 		end
 		assert(runGroup(false) == runGroup(true))
+	end,
+
+	["1v1: se non arriva nessuno l'avversario è un'ombra, che il client rifà metro per metro"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		local ghosts = server.addGhosts(8)
+		server.send("JoinQueue", racer, "Duel")
+		server.advance(GhostConfig.WAIT_SECONDS - 0.1)
+		assert(server.count(racer, "RaceSetup") == 0, "Non ha aspettato un giocatore vero")
+		server.advance(0.1)
+		local setups = server.getLast(racer, "RaceSetup")[2]
+		assert(#setups == 2 and setups[1].lane ~= setups[2].lane)
+		assert(setups[2].userId > 1000 and setups[2].name == `Ombra{setups[2].userId}`)
+		local raceId = server.getLast(racer, "RaceSetup")[1]
+		server.send("RaceReady", racer, raceId)
+		local greenAt = server.getLast(racer, "RaceStart")[2]
+		server.advance(greenAt - server.now)
+		pressStart(server, racer, raceId, greenAt, 0)
+		assert(server.count(racer, "LuckReveal") == 0, "Si saprebbe già come va a finire")
+		server.advance(60)
+		local results = server.getLast(racer, "RaceResult")[2]
+		assert(#results == 2 and server.count(racer, "RaceResult") == 1)
+		for _, result in results do
+			local distance = replayDistance(server, racer, result.userId)
+			assert(math.abs(distance - result.distance) < 0.01, `{distance}, {result.distance}`)
+		end
+		local ghost = ghosts[setups[2].userId - 1000]
+		local ghostResult = if results[1].userId == 1 then results[2] else results[1]
+		assert(ghostResult.distance == ghost.luckResult.distance)
+		assert(ghostResult.reward == nil and racer.data.rankedRaces == 1)
+		assert(math.abs(racer.data.rankedStreak) == 1)
+	end,
+
+	["1v1: un giocatore vero che arriva in tempo prende il posto dell'ombra"] = function()
+		local server = newServer()
+		local first, second = server.join(1), server.join(2)
+		server.addGhosts(8)
+		server.send("JoinQueue", first, "Duel")
+		server.advance(GhostConfig.WAIT_SECONDS - 1)
+		server.send("JoinQueue", second, "Duel")
+		server.advance(60)
+		assert(server.count(first, "RaceSetup") == 1 and server.count(second, "RaceSetup") == 1)
+		assert(server.getLast(first, "RaceSetup")[2][2].userId == 2)
+	end,
+
+	["1v1: chi esce dalla coda o ci rientra non parte con l'attesa di prima"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		server.addGhosts(8)
+		server.send("JoinQueue", racer, "Duel")
+		server.advance(GhostConfig.WAIT_SECONDS - 1)
+		server.send("LeaveQueue", racer)
+		server.advance(0.5)
+		server.send("JoinQueue", racer, "Duel")
+		server.advance(1)
+		assert(server.count(racer, "RaceSetup") == 0)
+		server.send("LeaveQueue", racer)
+		server.advance(60)
+		assert(server.count(racer, "RaceSetup") == 0, "Partito fuori dalla coda")
+	end,
+
+	["Multiplayer: le ombre riempiono i posti vuoti, tutte di giocatori diversi"] = function()
+		for playerCount = 1, RaceConfig.MULTIPLAYER_MAX_RACERS - 1 do
+			local server = newServer()
+			server.addGhosts(20)
+			local players = joinGroup(server, 1, playerCount)
+			local update = server.getLast(players[1], "QueueUpdate")
+			assert(update[1] == playerCount and update[2], "Il conto non è partito")
+			server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS)
+			local setups = server.getLast(players[1], "RaceSetup")[2]
+			assert(#setups == RaceConfig.MULTIPLAYER_MAX_RACERS, `{#setups}`)
+			local userIds, lanes = {}, {}
+			for _, setup in setups do
+				assert(not userIds[setup.userId] and not lanes[setup.lane])
+				userIds[setup.userId], lanes[setup.lane] = true, true
+			end
+			local raceId, greenAt = startGroup(server, players)
+			pressStart(server, players[1], raceId, greenAt, 0)
+			server.advance(60)
+			local results = server.getLast(players[1], "RaceResult")[2]
+			assert(#results == RaceConfig.MULTIPLAYER_MAX_RACERS)
+			for index = 2, #results do
+				assert(results[index].distance <= results[index - 1].distance)
+			end
+			for _, result in results do
+				if result.userId == 1 then
+					assert((result.reward.distanceCoins > 0) == (result.place <= 3))
+				end
+			end
+		end
+	end,
+
+	["con le ombre: se i giocatori escono tutti la gara finisce, e chi non parte può rigiocare"] = function()
+		local server = newServer()
+		server.addGhosts(20)
+		local leaver, idle = server.join(1), server.join(2)
+		server.send("JoinQueue", leaver, "Multiplayer")
+		server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS)
+		assert(server.count(leaver, "RaceSetup") == 1)
+		server.leave(leaver)
+		server.send("JoinQueue", idle, "Duel")
+		server.advance(60)
+		assert(server.count(idle, "RaceResult") == 1)
+		assert(idle.data.coins == 0 and idle.data.rankedRaces == 0)
+		server.send("JoinQueue", idle, "Solo")
+		assert(server.count(idle, "RaceSetup") == 2)
+	end,
+
+	["una corsa finita diventa un'ombra per gli altri, mai per chi è nello stesso server"] = function()
+		local server = newServer()
+		local owner, rival = server.join(1), server.join(2)
+		startRace(server, owner)
+		server.advance(60)
+		local distance = server.getLast(owner, "RaceResult")[2][1].distance
+		server.send("JoinQueue", rival, "Duel")
+		server.advance(60)
+		assert(server.count(rival, "RaceSetup") == 0, "Vede in gara chi è in lobby con lui")
+		server.leave(owner)
+		server.advance(60)
+		assert(server.getLast(rival, "RaceSetup")[2][2].userId == 1)
+		for _, result in server.getLast(rival, "RaceResult")[2] do
+			assert(result.userId ~= 1 or result.distance == distance)
+		end
+		assert(owner.data.races == 1 and owner.data.wins == 0, "L'ombra ha cambiato i suoi dati")
 	end,
 
 	["l'arco SOLO fa partire una corsa, e chi resta in lobby non ne riceve nulla"] = function()

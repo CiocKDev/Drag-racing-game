@@ -113,8 +113,8 @@ local RaceConfig = {
 	-- Multiplayer: quanti servono per partire e quanti al massimo, uno per corsia.
 	MULTIPLAYER_MIN_RACERS = 3, -- provvisorio
 	MULTIPLAYER_MAX_RACERS = 5,
-	-- Raggiunto il minimo, quanto si aspetta che arrivi qualcun altro.
-	MULTIPLAYER_COUNTDOWN_SECONDS = 10, -- provvisorio
+	-- Raggiunto il minimo, contando anche le ombre, quanto si aspettano altri giocatori veri.
+	MULTIPLAYER_COUNTDOWN_SECONDS = 5, -- provvisorio
 
 	-- Quanto può metterci un click ad arrivare al server: oltre, non vale.
 	MAX_CLICK_DELAY_SECONDS = 1, -- provvisorio

@@ -9,6 +9,30 @@ local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
 local NO_COINS = { distanceCoins = 0, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 
 return {
+	["la serie conta vittorie o sconfitte di fila, e la bravura segue le corse senza eventi rari"] = function()
+		local data = PlayerData.new()
+		local car = PlayerData.getSelectedCar(data)
+		local function race(distance, isGoodResult, eventId)
+			local luckResult =
+				{ eventId = eventId or "NoEvent", rarity = 2, distance = distance * car.potential }
+			PlayerData.addForm(data, car, luckResult, isGoodResult)
+		end
+		race(0.4, nil)
+		assert(data.rankedRaces == 0 and data.rankedStreak == 0)
+		assert(math.abs(data.averageShare - 0.4) < 1e-9)
+		race(0.4, true)
+		race(0.4, true)
+		assert(data.rankedStreak == 2)
+		race(0.4, false)
+		assert(data.rankedStreak == -1, "Una sconfitta deve far ripartire la serie")
+		race(0.4, nil)
+		assert(data.rankedStreak == -1 and data.rankedRaces == 3)
+		race(20, true, "WorldEnd")
+		assert(math.abs(data.averageShare - 0.4) < 1e-9, "La fortuna non è bravura")
+		race(1, true)
+		assert(data.averageShare > 0.4 and data.averageShare < 1)
+	end,
+
 	["al primo ingresso non c'è un record"] = function()
 		local data = PlayerData.new()
 		assert(data.bestDistance == 0 and data.bestLuckyDistance == 0)
