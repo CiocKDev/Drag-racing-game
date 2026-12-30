@@ -64,14 +64,19 @@ return {
 	-- Quanto si legge il numero dopo che si è fermato.
 	NUMBER_SECONDS = 1.6, -- provvisorio
 
-	-- La raffica del Vento a Favore: nastri d'aria che si avvitano attorno all'auto, da dietro in avanti.
-	GUST_COUNT = 14, -- provvisorio
-	GUST_LAP_SECONDS = 0.65, -- provvisorio
-	GUST_START_Z = 32, -- provvisorio
-	GUST_TRAVEL_STUDS = 100, -- provvisorio
-	-- Restano nella corsia dell'auto e non le passano attraverso.
-	GUST_MIN_RADIUS = 5, -- provvisorio
-	GUST_MAX_RADIUS = 7.5, -- provvisorio
+	-- La raffica del Vento a Favore: un vortice di nastri d'aria che si avvita attorno all'auto e corre in
+	-- avanti. Dritti, i nastri si confonderebbero con le linee della strada.
+	GUST_ARM_COUNT = 3, -- provvisorio
+	GUST_ARM_PIECES = 12, -- provvisorio
+	-- Giri di ogni nastro da un capo all'altro.
+	GUST_ARM_TURNS = 1.5, -- provvisorio
+	GUST_LAP_SECONDS = 0.8, -- provvisorio
+	GUST_START_Z = 14, -- provvisorio
+	GUST_TRAVEL_STUDS = 56, -- provvisorio
+	-- Attorno all'auto, dentro la sua corsia.
+	GUST_RADIUS = 5.6, -- provvisorio
+	GUST_CENTER_HEIGHT = 4, -- provvisorio
+	GUST_FADE_SECONDS = 0.2, -- provvisorio
 
 	-- Le bombole del Mega Nitro.
 	BOTTLE_POP_SECONDS = 0.45, -- provvisorio

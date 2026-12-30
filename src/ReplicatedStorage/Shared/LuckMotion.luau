@@ -159,29 +159,49 @@ function LuckMotion.getSpinPose(digitCount: number): (number, number)
 		LuckSceneConfig.SHAKE_DEGREES_PER_DIGIT * shakingDigits
 end
 
--- Dove sta un nastro della raffica rispetto all'asfalto sotto l'auto, e la sua opacità; nil se non si
--- vede. seconds parte dall'inizio della scena.
+-- Un pezzo di un nastro della raffica: dove sta rispetto all'asfalto sotto l'auto, di quanti radianti è
+-- girato attorno a lei e la sua opacità; nil se non si vede. seconds parte dall'inizio della scena.
 function LuckMotion.getGust(
 	index: number,
 	seconds: number,
 	sceneSeconds: number
-): (number?, number, number, number)
-	local lapSeconds = LuckSceneConfig.GUST_LAP_SECONDS
-	local age = seconds - (index * 0.618 % 1) * lapSeconds
-	local lap = math.floor(age / lapSeconds)
-	-- Nessun nastro parte se non fa in tempo a passare.
-	if age < 0 or seconds - age + (lap + 1) * lapSeconds > sceneSeconds + 0.001 then
-		return nil, 0, 0, 0
+): (number?, number, number, number, number)
+	if seconds < 0 or seconds > sceneSeconds then
+		return nil, 0, 0, 0, 0
 	end
-	local progress = age / lapSeconds - lap
-	local seed = index + lap * 5
-	local minRadius = LuckSceneConfig.GUST_MIN_RADIUS
-	local radius = minRadius + (LuckSceneConfig.GUST_MAX_RADIUS - minRadius) * (seed * 0.7549 % 1)
-	local angle = math.pi * (1.5 * (seed * 0.5698 % 1) - 0.25 + 0.6 * progress)
+	local arm = index % LuckSceneConfig.GUST_ARM_COUNT
+	local piece = math.floor(index / LuckSceneConfig.GUST_ARM_COUNT)
+	local progress = (
+		piece / LuckSceneConfig.GUST_ARM_PIECES + seconds / LuckSceneConfig.GUST_LAP_SECONDS
+	) % 1
+	local turns = arm / LuckSceneConfig.GUST_ARM_COUNT + LuckSceneConfig.GUST_ARM_TURNS * progress
+	local angle = turns * 2 * math.pi
+	local radius = LuckSceneConfig.GUST_RADIUS
+	local height = LuckSceneConfig.GUST_CENTER_HEIGHT + math.sin(angle) * radius
+	-- Sotto l'asfalto non c'è niente.
+	if height < 0.3 then
+		return nil, 0, 0, 0, 0
+	end
+	local fade = math.min(seconds, sceneSeconds - seconds) / LuckSceneConfig.GUST_FADE_SECONDS
 	return math.cos(angle) * radius,
-		math.max(2.5 + math.sin(angle) * radius, 0.6),
+		height,
 		LuckSceneConfig.GUST_START_Z - LuckSceneConfig.GUST_TRAVEL_STUDS * progress,
-		math.sin(math.pi * progress)
+		angle,
+		-- Nasce e sparisce sfumando ai due capi.
+		math.min(fade, 1) * math.sin(math.pi * progress) ^ 0.5
+end
+
+-- Quanto è lungo un pezzo di nastro e di quanti radianti sale mentre va avanti: così ognuno finisce dove
+-- comincia il successivo.
+function LuckMotion.getGustPiece(): (number, number)
+	local pieces = LuckSceneConfig.GUST_ARM_PIECES
+	local forward = LuckSceneConfig.GUST_TRAVEL_STUDS / pieces
+	local around = LuckSceneConfig.GUST_ARM_TURNS
+		* 2
+		* math.pi
+		* LuckSceneConfig.GUST_RADIUS
+		/ pieces
+	return math.sqrt(forward ^ 2 + around ^ 2), math.atan2(around, forward)
 end
 
 -- Una bombola che salta fuori dal cofano: grandezza, dove 0 è nascosta, e gradi di cui si inclina

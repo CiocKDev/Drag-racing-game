@@ -144,22 +144,25 @@ return {
 		end
 	end,
 
-	["la raffica resta attorno all'auto e finisce con la scena"] = function()
+	["la raffica gira attorno all'auto, nella sua corsia, e finisce con la scena"] = function()
 		local sceneSeconds = LuckConfig.getEvent("Tailwind").sceneSeconds
-		local shown = 0
-		for index = 1, LuckSceneConfig.GUST_COUNT do
-			for step = 0, 200 do
-				local seconds = sceneSeconds * step / 200
-				local x, y, _, opacity = LuckMotion.getGust(index, seconds, sceneSeconds)
+		local count = LuckSceneConfig.GUST_ARM_COUNT * LuckSceneConfig.GUST_ARM_PIECES
+		for step = 1, 99 do
+			local left, right, above = 0, 0, 0
+			for index = 1, count do
+				local x, y, _, _, opacity =
+					LuckMotion.getGust(index, sceneSeconds * step / 100, sceneSeconds)
 				if x then
-					shown += 1
-					assert(math.abs(x) < RaceConfig.LANE_WIDTH_STUDS and y > 0)
+					assert(math.abs(x) < RaceConfig.LANE_WIDTH_STUDS / 2 and y > 0)
 					assert(opacity >= 0 and opacity <= 1)
+					left += if x < -3 then 1 else 0
+					right += if x > 3 then 1 else 0
+					above += if y > 7 then 1 else 0
 				end
 			end
-			assert(LuckMotion.getGust(index, sceneSeconds + 0.01, sceneSeconds) == nil)
+			assert(left > 2 and right > 2 and above > 2, "il vortice ha dei buchi")
 		end
-		assert(shown > 200)
+		assert(LuckMotion.getGust(1, sceneSeconds + 0.01, sceneSeconds) == nil)
 	end,
 
 	["le bombole escono e rientrano senza sparire di colpo"] = function()

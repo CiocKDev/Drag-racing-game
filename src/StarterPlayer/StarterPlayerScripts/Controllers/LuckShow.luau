@@ -22,8 +22,10 @@ local HEIGHT_SHARE = 0.3
 local NUMBER_HEIGHT = 6.2 -- provvisorio
 
 local GUST_COLOR = Color3.fromRGB(205, 245, 255)
-local GUST_SIZE = Vector3.new(0.35, 0.35, 16) -- provvisorio
-local GUST_TRANSPARENCY = 0.3 -- provvisorio
+local GUST_WIDTH = 0.8 -- provvisorio
+local GUST_THICKNESS = 0.12
+local GUST_LENGTH, GUST_SLOPE = LuckMotion.getGustPiece()
+local GUST_TRANSPARENCY = 0.1 -- provvisorio
 
 -- L'asfalto che si illumina nel Mega Nitro.
 local GLOW_COLOR = Color3.fromRGB(40, 130, 255)
@@ -142,8 +144,9 @@ function LuckShow.create(car: Model, carData: Types.CarData, isOwn: boolean): Sh
 	nameLabel.RichText = true
 
 	local gusts: { Part } = {}
-	for index = 1, LuckSceneConfig.GUST_COUNT do
-		gusts[index] = createPart("Gust", GUST_SIZE, GUST_COLOR)
+	for index = 1, LuckSceneConfig.GUST_ARM_COUNT * LuckSceneConfig.GUST_ARM_PIECES do
+		local size = Vector3.new(GUST_THICKNESS, GUST_WIDTH, GUST_LENGTH)
+		gusts[index] = createPart("Gust", size, GUST_COLOR)
 	end
 	local rootOffset = car:GetPivot():ToObjectSpace(root.CFrame)
 	return {
@@ -246,13 +249,16 @@ end
 
 local function updateGusts(show: Show, road: CFrame, seconds: number, sceneSeconds: number)
 	for index, gust in show.gusts do
-		local x, y, z, opacity = nil, 0, 0, 0
+		local x, y, z, angle, opacity = nil, 0, 0, 0, 0
 		if show.look == "Gust" then
-			x, y, z, opacity = LuckMotion.getGust(index, seconds, sceneSeconds)
+			x, y, z, angle, opacity = LuckMotion.getGust(index, seconds, sceneSeconds)
 		end
 		setShown(show, gust, x ~= nil)
 		if x then
-			gust.CFrame = road * CFrame.new(x, y, z)
+			gust.CFrame = road
+				* CFrame.new(x, y, z)
+				* CFrame.Angles(0, 0, angle)
+				* CFrame.Angles(GUST_SLOPE, 0, 0)
 			gust.Transparency = 1 - (1 - GUST_TRANSPARENCY) * opacity
 		end
 	end

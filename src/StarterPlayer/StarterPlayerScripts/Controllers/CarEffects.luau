@@ -25,7 +25,7 @@ local PERFECT_LAUNCH_FLAME_SCALE = 1.6 -- provvisorio
 
 -- Le fiamme continue delle scene fortunate, dagli scarichi.
 local LUCK_FLAME_STUDS = 5.5 -- provvisorio
-local LUCK_LIGHT_BRIGHTNESS = 7 -- provvisorio
+local LUCK_LIGHT_BRIGHTNESS = 1.6 -- provvisorio
 local FIRE_LIGHT_COLOR = Color3.fromRGB(255, 140, 40)
 local NITRO_LIGHT_COLOR = Color3.fromRGB(70, 150, 255)
 
