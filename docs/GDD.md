@@ -299,13 +299,13 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 ### 8.2 Il modo di fermarsi
 
-**[R]** A fine corsa ogni auto si ferma con un oggetto suo, come il paracadute di Rusty ma pensato per quell'auto. Il modello lo costruisce Vector. Se ne prepara uno insieme a ogni nuova zona.
+**[R]** A fine corsa ogni auto si ferma con un oggetto suo, come il paracadute di Rusty ma pensato per quell'auto. Il modello lo costruisce Vector insieme a quello dell'auto.
 
-**[P]** Abbinamenti e idee (elenco aperto):
+**[R]** Abbinamenti:
 
-| Si prepara con | Auto | Come si ferma |
+| Zona a tema | Auto | Come si ferma |
 |---|---|---|
-| Fatto (4.3) | Rusty | Paracadute a spicchi |
+| Città al Neon | Rusty (già fatto, 4.3) | Paracadute a spicchi |
 | Spiaggia Tropicale | Bubble | Salvagente gigante che si gonfia dietro |
 | Canyon del Deserto | Zigzag | Aquilone a forma di fulmine, teso dal vento |
 | Zona del Ghiaccio | Frostbite | Ancora di ghiaccio che gratta l'asfalto |
@@ -315,8 +315,8 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 | Abisso Sottomarino | Deep Drift | Medusa che si apre come un ombrello |
 | Cyber Città | Glitch | Rete di pixel che si ricompone dietro l'auto |
 | Spazio | Nova Prime | Vela solare dorata |
-| Punto dell'auto (5.10) | Bassline | Cassa gigante che frena con un'onda di bassi |
-| Punto dell'auto (5.11) | Neon Kitsune | Code di luce che si aprono a ventaglio |
+| Nessuna | Bassline | Cassa gigante che frena con un'onda di bassi |
+| Nessuna | Neon Kitsune | Code di luce che si aprono a ventaglio |
 
 - Finché un'auto non ha il suo, usa il paracadute.
 - È solo scenico: tutti si fermano negli stessi tempi e i metri validi non cambiano (sezione 2, regola 3).

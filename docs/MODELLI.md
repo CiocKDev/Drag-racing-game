@@ -16,7 +16,7 @@ Provato su Rusty (2.9) e sulla Città al Neon (2.8): se per altri modelli qualco
 
 **[R] Eccezione per le zone:** palazzi e oggetti di sfondo o secondari li costruisce Claude, con blocchi di Roblox o con Blender (`scripts/costruisci-citta.luau` è l'esempio). A Vector vanno solo i modelli grandi, in primo piano o più importanti.
 
-**[R] Modo di fermarsi:** ogni nuova zona porta anche l'oggetto con cui si ferma l'auto abbinata (GDD 8.2). Lo costruisce Vector, mai Claude; la richiesta va nello stesso messaggio degli altri modelli della zona. File: `blender/<Id auto>Brake.blend`.
+**[R] Modo di fermarsi:** ogni nuova auto porta anche l'oggetto con cui si ferma a fine corsa (GDD 8.2). Lo costruisce Vector, mai Claude; la richiesta va nello stesso messaggio di quella dell'auto. File: `blender/<Id auto>Brake.blend`.
 
 Claude Code e Vector non modificano mai la scena nello stesso momento: prima di toccarla, Claude chiede all'autore se Vector ha finito. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
