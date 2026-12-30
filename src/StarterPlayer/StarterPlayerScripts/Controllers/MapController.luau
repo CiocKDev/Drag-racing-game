@@ -14,15 +14,10 @@ local UIController = require(script.Parent.UIController)
 local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
-local PANEL_COLOR = Color3.fromRGB(27, 26, 51)
-local CLOSE_COLOR = Color3.fromRGB(225, 60, 70)
-local HIDDEN_COLOR = Color3.fromRGB(45, 44, 70)
-local HIDDEN_TEXT_COLOR = Color3.fromRGB(120, 120, 145)
-local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
-local REWARD_COLOR = Color3.fromRGB(255, 210, 60)
+local COLORS = UIElements.COLORS
 -- Quanto si scurisce una zona vista ma non ancora conquistata.
 local SEEN_DARKNESS = 0.55
-local COLUMN_COUNT = 4
+local COLUMN_COUNT = 3
 local GRID_TOP = 0.16
 local GRID_HEIGHT = 0.81
 
@@ -36,7 +31,6 @@ type Tile = {
 
 local panel: Frame
 local titleLabel: TextLabel
-local closeButton: TextButton
 local tiles: { Tile } = {}
 
 local MapController = {}
@@ -56,13 +50,13 @@ local function showTile(index: number, state: Types.ZoneState)
 	if state == "Discovered" then
 		tile.frame.BackgroundColor3 = color
 		tile.stateLabel.Text = Texts.ZONE_DISCOVERED
-		tile.stateLabel.TextColor3 = TEXT_COLOR
+		tile.stateLabel.TextColor3 = COLORS.Text
 	else
 		tile.frame.BackgroundColor3 = if isHidden
-			then HIDDEN_COLOR
-			else color:Lerp(PANEL_COLOR, SEEN_DARKNESS)
+			then COLORS.Row
+			else color:Lerp(COLORS.Base, SEEN_DARKNESS)
 		tile.stateLabel.Text = Texts.formatZoneReward(RewardConfig.getZoneCoins(zoneStart))
-		tile.stateLabel.TextColor3 = REWARD_COLOR
+		tile.stateLabel.TextColor3 = COLORS.Coins
 	end
 end
 
@@ -79,21 +73,14 @@ local function refresh(data: Types.PlayerData)
 end
 
 local function close()
-	if panel.Visible then
-		panel.Visible = false
-		GuiService.SelectedObject = nil
-	end
+	panel.Visible = false
 end
 
 local function toggle()
-	if panel.Visible then
-		close()
-		return
-	end
-	panel.Visible = true
+	panel.Visible = not panel.Visible
 	-- Con il controller un pulsante si preme solo se è selezionato.
-	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
-		GuiService.SelectedObject = closeButton
+	if panel.Visible and UserInputService:GetLastInputType().Name:match("^Gamepad") then
+		GuiService.SelectedObject = panel:FindFirstChildWhichIsA("TextButton")
 	end
 end
 
@@ -105,9 +92,11 @@ local function createTile(index: number, rowCount: number): Tile
 	frame.AnchorPoint = Vector2.new(0.5, 0)
 	frame.Position =
 		UDim2.fromScale((column + 0.5) / COLUMN_COUNT, GRID_TOP + row * GRID_HEIGHT / rowCount)
-	frame.Size = UDim2.fromScale(0.92 / COLUMN_COUNT, 0.9 * GRID_HEIGHT / rowCount)
+	frame.Size = UDim2.fromScale(0.9 / COLUMN_COUNT, 0.86 * GRID_HEIGHT / rowCount)
 	frame.Parent = panel
-	UIElements.addCorner(frame, 0.12)
+	frame.BorderSizePixel = 0
+	UIElements.addRoundCorner(frame)
+	UIElements.addBorder(frame, COLORS.Line)
 
 	local hiddenLabel = UIElements.createLabel(
 		frame,
@@ -116,61 +105,36 @@ local function createTile(index: number, rowCount: number): Tile
 		UDim2.fromScale(0.9, 0.7)
 	)
 	hiddenLabel.Text = Texts.ZONE_HIDDEN
-	hiddenLabel.TextColor3 = HIDDEN_TEXT_COLOR
+	hiddenLabel.TextColor3 = COLORS.Disabled
 	return {
 		frame = frame,
 		nameLabel = UIElements.createLabel(
 			frame,
 			"ZoneName",
 			UDim2.fromScale(0.5, 0.08),
-			UDim2.fromScale(0.9, 0.42)
+			UDim2.fromScale(0.92, 0.44),
+			"Body"
 		),
 		startLabel = UIElements.createLabel(
 			frame,
 			"Start",
-			UDim2.fromScale(0.5, 0.52),
-			UDim2.fromScale(0.9, 0.18)
+			UDim2.fromScale(0.5, 0.51),
+			UDim2.fromScale(0.92, 0.21),
+			"Note"
 		),
 		stateLabel = UIElements.createLabel(
 			frame,
 			"State",
 			UDim2.fromScale(0.5, 0.73),
-			UDim2.fromScale(0.9, 0.2)
+			UDim2.fromScale(0.92, 0.21),
+			"Note"
 		),
 		hiddenLabel = hiddenLabel,
 	}
 end
 
 local function createPanel(parent: Frame)
-	panel = Instance.new("Frame")
-	panel.Name = "MapPanel"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.55, 0.53)
-	panel.Size = UDim2.fromScale(0.72, 0.8)
-	panel.BackgroundColor3 = PANEL_COLOR
-	panel.BackgroundTransparency = 0.05
-	-- Toccando il pannello non si deve cliccare ciò che c'è dietro.
-	panel.Active = true
-	panel.Visible = false
-	panel.Parent = parent
-	UIElements.addCorner(panel, 0.05)
-
-	titleLabel = UIElements.createLabel(
-		panel,
-		"Title",
-		UDim2.fromScale(0.5, 0.025),
-		UDim2.fromScale(0.7, 0.1)
-	)
-	closeButton = UIElements.createButton(
-		panel,
-		"Close",
-		UDim2.fromScale(0.94, 0.02),
-		UDim2.fromScale(0.07, 0.1),
-		CLOSE_COLOR,
-		"X"
-	)
-	closeButton.Activated:Connect(close)
-
+	panel, titleLabel = UIElements.createSidePanel(parent, "MapPanel", 0.52, COLORS.Map)
 	local rowCount = math.ceil(#ZoneConfig.ZONES / COLUMN_COUNT)
 	for index in ZoneConfig.ZONES do
 		tiles[index] = createTile(index, rowCount)
@@ -180,12 +144,12 @@ end
 function MapController.start()
 	local lobbyView = UIController.getLobbyView()
 	createPanel(lobbyView)
-	UIController.addExclusivePanel(panel)
+	UIController.addExclusivePanel(panel, "Map")
 	lobbyView:GetPropertyChangedSignal("Visible"):Connect(close)
 	-- Finché non arrivano i dati si vede la mappa di chi non ha ancora corso.
 	refresh(PlayerData.new())
 	UIController.addDataHandler(refresh)
-	UIController.setMapHandler(toggle)
+	UIController.setMenuHandler("Map", toggle)
 end
 
 return MapController

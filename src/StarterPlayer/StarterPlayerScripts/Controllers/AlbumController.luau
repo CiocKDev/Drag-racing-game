@@ -15,11 +15,7 @@ local UIController = require(script.Parent.UIController)
 local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
-local PANEL_COLOR = Color3.fromRGB(27, 26, 51)
-local CLOSE_COLOR = Color3.fromRGB(225, 60, 70)
-local PAGE_BUTTON_COLOR = Color3.fromRGB(70, 110, 230)
-local MISSING_TEXT_COLOR = Color3.fromRGB(165, 165, 180)
-local FOUND_TEXT_COLOR = Color3.fromRGB(255, 255, 255)
+local COLORS = UIElements.COLORS
 
 type Slot = {
 	tile: SouvenirTile.Tile,
@@ -47,7 +43,7 @@ local function showSlot(slot: Slot, souvenir: Types.SouvenirData)
 	slot.nameLabel.Text = if bestVersion
 		then Texts.SOUVENIR_NAMES[souvenir.id]
 		else Texts.SOUVENIR_MISSING
-	slot.nameLabel.TextColor3 = if bestVersion then FOUND_TEXT_COLOR else MISSING_TEXT_COLOR
+	slot.nameLabel.TextColor3 = if bestVersion then COLORS.Text else COLORS.Muted
 	slot.versionsLabel.Text = Texts.formatSouvenirVersions(versions)
 end
 
@@ -91,10 +87,7 @@ local function turnPage(step: number)
 end
 
 local function close()
-	if panel.Visible then
-		panel.Visible = false
-		GuiService.SelectedObject = nil
-	end
+	panel.Visible = false
 end
 
 local function toggle()
@@ -123,19 +116,21 @@ local function createSlots()
 				panel,
 				`Souvenir{index}`,
 				UDim2.fromScale(centerX, 0.4),
-				UDim2.fromScale(width, 0.34)
+				UDim2.fromScale(width, 0.32)
 			),
 			nameLabel = UIElements.createLabel(
 				panel,
 				`Name{index}`,
-				UDim2.fromScale(centerX, 0.77),
-				UDim2.fromScale(width, 0.09)
+				UDim2.fromScale(centerX, 0.73),
+				UDim2.fromScale(width, 0.13),
+				"Note"
 			),
 			versionsLabel = UIElements.createLabel(
 				panel,
 				`Versions{index}`,
 				UDim2.fromScale(centerX, 0.87),
-				UDim2.fromScale(width, 0.06)
+				UDim2.fromScale(width, 0.09),
+				"Note"
 			),
 		}
 	end
@@ -152,7 +147,7 @@ local function createPageButton(
 		name,
 		UDim2.fromScale(centerX, 0.15),
 		UDim2.fromScale(0.1, 0.12),
-		PAGE_BUTTON_COLOR,
+		COLORS.Album,
 		text
 	)
 	button.Activated:Connect(function()
@@ -162,34 +157,7 @@ local function createPageButton(
 end
 
 local function createPanel(parent: Frame)
-	panel = Instance.new("Frame")
-	panel.Name = "AlbumPanel"
-	panel.AnchorPoint = Vector2.new(0.5, 0.5)
-	panel.Position = UDim2.fromScale(0.55, 0.53)
-	panel.Size = UDim2.fromScale(0.72, 0.8)
-	panel.BackgroundColor3 = PANEL_COLOR
-	panel.BackgroundTransparency = 0.05
-	-- Toccando il pannello non si deve cliccare ciò che c'è dietro.
-	panel.Active = true
-	panel.Visible = false
-	panel.Parent = parent
-	UIElements.addCorner(panel, 0.05)
-
-	totalLabel = UIElements.createLabel(
-		panel,
-		"Total",
-		UDim2.fromScale(0.5, 0.025),
-		UDim2.fromScale(0.7, 0.1)
-	)
-	local closeButton = UIElements.createButton(
-		panel,
-		"Close",
-		UDim2.fromScale(0.94, 0.02),
-		UDim2.fromScale(0.07, 0.1),
-		CLOSE_COLOR,
-		"X"
-	)
-	closeButton.Activated:Connect(close)
+	panel, totalLabel = UIElements.createSidePanel(parent, "AlbumPanel", 0.52, COLORS.Album)
 
 	zoneHeader = Instance.new("Frame")
 	zoneHeader.Name = "ZoneHeader"
@@ -197,18 +165,21 @@ local function createPanel(parent: Frame)
 	zoneHeader.Position = UDim2.fromScale(0.5, 0.15)
 	zoneHeader.Size = UDim2.fromScale(0.7, 0.12)
 	zoneHeader.Parent = panel
-	UIElements.addCorner(zoneHeader, 0.25)
+	UIElements.addRoundCorner(zoneHeader)
+	UIElements.addBorder(zoneHeader, COLORS.Line)
 	zoneLabel = UIElements.createLabel(
 		zoneHeader,
 		"Zone",
 		UDim2.fromScale(0.5, 0.1),
-		UDim2.fromScale(0.94, 0.8)
+		UDim2.fromScale(0.94, 0.8),
+		"Title"
 	)
 	zoneCountLabel = UIElements.createLabel(
 		panel,
 		"ZoneCount",
 		UDim2.fromScale(0.5, 0.29),
-		UDim2.fromScale(0.9, 0.07)
+		UDim2.fromScale(0.94, 0.08),
+		"Note"
 	)
 	createPageButton("Previous", "<", 0.08, -1)
 	nextButton = createPageButton("Next", ">", 0.92, 1)
@@ -218,13 +189,13 @@ end
 function AlbumController.start()
 	local lobbyView = UIController.getLobbyView()
 	createPanel(lobbyView)
-	UIController.addExclusivePanel(panel)
+	UIController.addExclusivePanel(panel, "Album")
 	lobbyView:GetPropertyChangedSignal("Visible"):Connect(close)
 	UIController.addDataHandler(function(data: Types.PlayerData)
 		playerData = data
 		refresh()
 	end)
-	UIController.setAlbumHandler(toggle)
+	UIController.setMenuHandler("Album", toggle)
 end
 
 return AlbumController

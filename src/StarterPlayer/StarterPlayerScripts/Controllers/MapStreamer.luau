@@ -13,6 +13,7 @@ local RoadLandmarks = require(script.Parent.RoadLandmarks)
 local SpectacleMotion = require(ReplicatedStorage.Shared.SpectacleMotion)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local UIElements = require(script.Parent.UIElements)
 local ZoneAtmosphere = require(script.Parent.ZoneAtmosphere)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 local ZoneScenery = require(script.Parent.ZoneScenery)
@@ -32,9 +33,9 @@ local POSTS_PER_MODULE = 2
 
 local ROAD_COLOR = Color3.fromRGB(80, 80, 85)
 local LIGHT_COLOR = Color3.fromRGB(235, 235, 235)
-local SIGN_COLOR = Color3.fromRGB(35, 35, 40)
+local SIGN_COLOR = UIElements.COLORS.Base
 
-local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
+local RECORD_COLOR = UIElements.COLORS.Coins
 -- Appena sopra la telecamera, che ci passa sotto: più in alto lo coprirebbe il nome della zona.
 local RECORD_BOARD_BOTTOM = 14
 local RECORD_BOARD_HEIGHT = 12
