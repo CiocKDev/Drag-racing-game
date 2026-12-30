@@ -42,7 +42,10 @@ local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
 -- Altezza di una riga della classifica, in parti del suo riquadro.
 local STANDING_HEIGHT = 0.18
--- Bordi degli avversari sulla mappa, uno a testa.
+-- Dove stanno i visi degli avversari, in larghezze della barra della mappa: ai lati, perché chi è
+-- vicino in classifica finirebbe sotto il segno del giocatore.
+local OPPONENT_OFFSETS = { -0.6, 1.6, -1.65, 2.65 }
+-- I loro bordi, uno a testa.
 local OPPONENT_COLORS = {
 	Color3.fromRGB(255, 75, 70),
 	Color3.fromRGB(70, 160, 255),
@@ -423,7 +426,7 @@ end
 local function createResultView(parent: Instance)
 	resultView = createView(parent, "ResultView")
 	resultTitleLabel =
-		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.8, 0.09))
+		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.56, 0.09))
 	resultDistanceLabel =
 		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.8, 0.2))
 	resultRarityLabel =
@@ -628,8 +631,11 @@ function UIController.setOpponents(userIds: { number })
 		marker.Name = "Opponent"
 		marker.ZIndex = 3
 		marker.AnchorPoint = Vector2.new(0.5, 0.5)
-		marker.Position = getMapBarPosition(0)
-		marker.Size = UDim2.fromScale(1.3, 1.3)
+		marker.Position = UDim2.fromScale(
+			OPPONENT_OFFSETS[(index - 1) % #OPPONENT_OFFSETS + 1],
+			getMapBarPosition(0).Y.Scale
+		)
+		marker.Size = UDim2.fromScale(1, 1)
 		marker.SizeConstraint = Enum.SizeConstraint.RelativeXX
 		marker.BackgroundColor3 = color
 		marker.Image = `rbxthumb://type=AvatarHeadShot&id={userId}&w=48&h=48`
@@ -646,7 +652,8 @@ end
 function UIController.setOpponentDistance(userId: number, distance: number)
 	local marker = opponentMarkers[userId]
 	if marker then
-		marker.Position = getMapBarPosition(distance)
+		marker.Position =
+			UDim2.fromScale(marker.Position.X.Scale, getMapBarPosition(distance).Y.Scale)
 	end
 end
 

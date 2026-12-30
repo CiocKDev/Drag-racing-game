@@ -24,6 +24,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **Pilota automatico per provare molte corse in Studio.** In una copia temporanea del progetto, fuori dalla repo: una funzione in `InputController` che chiama `pressHandler` e un Controller in più che parte, clicca al momento giusto, preme RIGIOCA e scrive l'esito con `print`. Si preme Play una volta e si legge tutto nei log; circa 25 secondi a corsa. Anche la lobby si prova così: `Humanoid:MoveTo` verso gli archi. Play non si può premere in secondo piano: serve lo schermo intero solo per quel click.
 - (2026-12-28) **Schermate da vedere senza giocare.** In una copia temporanea del progetto (con `rokit.toml`, altrimenti `rojo` non parte) si cambiano i valori iniziali in `PlayerData.new` e si aggiunge un Controller che dopo qualche secondo apre il pannello o chiama `UIController.showResult` con un risultato finto.
 - (2026-12-29) **Provare una gara tra due giocatori da soli:** in Studio, menu Test in alto a sinistra → Server & Clients, 2 giocatori, Play. Con il pilota automatico qui sopra in una copia temporanea, ogni finestra scrive il suo file di log: si confrontano posizioni e classifica. Dal terminale (`-task StartServer`) non parte.
+- (2026-12-30) **Se in lobby lo schermo è tutto giallo, rosso o blu non è un difetto della luce:** il personaggio è fermo appena oltre un arco e la telecamera guarda attraverso il suo velo colorato. File: src/Workspace/Lobby/Plaza.model.json
 
 ## Luau e API di Roblox
 
