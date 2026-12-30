@@ -8,10 +8,11 @@ local LIGHTS_SECONDS = -RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVA
 
 return {
 	["la presentazione finisce alla prima luce e il semaforo si vede dal basso"] = function()
-		local startSeconds = LIGHTS_SECONDS - RaceConfig.READY_SECONDS
-		assert(CameraMotion.getFlightShare(-math.huge) == 0)
-		assert(CameraMotion.getFlightShare(startSeconds) == 0)
-		assert(CameraMotion.getFlightShare(LIGHTS_SECONDS) == nil)
+		-- Finché il server non dice quando è il verde il giro aspetta fermo, già vicino alle auto.
+		local first = CameraMotion.getOrbitShot(-math.huge)
+		local start = CameraMotion.getOrbitShot(LIGHTS_SECONDS - RaceConfig.READY_SECONDS)
+		assert(math.abs(first.x - start.x) < 0.01 and math.abs(first.z - start.z) < 0.01)
+		assert(math.abs(first.x) <= CameraConfig.ORBIT_RADIUS and first.y < 15)
 		assert(CameraMotion.getLowShare(LIGHTS_SECONDS) == 0)
 		local readyAt = LIGHTS_SECONDS + CameraConfig.LOW_BLEND_SECONDS
 		assert(CameraMotion.getLowShare(readyAt) == 1)

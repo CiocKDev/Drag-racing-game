@@ -122,7 +122,6 @@ local function createRace(
 			roadPosition = roadPosition,
 			speed = speed,
 			carPositions = carPositions,
-			recordDistance = bestDistance,
 		}
 	end
 
@@ -710,7 +709,6 @@ local function createRace(
 			leaveConnection:Disconnect()
 			SoundController.stopEngine()
 			VFXController.reset()
-			CameraController.reset()
 			CarRenderer.destroy(car)
 			for _, opponent in opponents do
 				OpponentCar.destroy(opponent)

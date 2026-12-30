@@ -33,32 +33,9 @@ function CameraMotion.mix(
 	}
 end
 
--- Da 0 a 1 quanto è avanti il volo sulla mappa; nil quando è finito.
-function CameraMotion.getFlightShare(elapsedSeconds: number): number?
-	local seconds = elapsedSeconds - LIGHTS_SECONDS + RaceConfig.READY_SECONDS
-	if seconds >= CameraConfig.FLIGHT_SECONDS then
-		return nil
-	end
-	return smooth(seconds / CameraConfig.FLIGHT_SECONDS)
-end
-
--- Il volo, rispetto all'inizio della mappa.
-function CameraMotion.getFlightShot(share: number, mapStuds: number): Types.CameraShot
-	local z = 40 - mapStuds * share
-	return {
-		x = 0,
-		y = CameraConfig.FLIGHT_HEIGHT,
-		z = z,
-		lookX = 0,
-		lookY = 0,
-		lookZ = z - 90,
-	}
-end
-
 -- Il giro, rispetto al centro delle auto. Dopo la prima luce resta fermo dov'è arrivato.
 function CameraMotion.getOrbitShot(elapsedSeconds: number): Types.CameraShot
-	local orbitSeconds = RaceConfig.READY_SECONDS - CameraConfig.FLIGHT_SECONDS
-	local share = smooth(1 + (elapsedSeconds - LIGHTS_SECONDS) / orbitSeconds)
+	local share = smooth(1 + (elapsedSeconds - LIGHTS_SECONDS) / RaceConfig.READY_SECONDS)
 	local startDegrees = CameraConfig.ORBIT_START_DEGREES
 	local angle = math.rad(startDegrees + (CameraConfig.ORBIT_END_DEGREES - startDegrees) * share)
 	return {

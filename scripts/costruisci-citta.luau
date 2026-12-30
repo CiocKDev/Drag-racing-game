@@ -648,9 +648,8 @@ end
 
 -- La zona intera, semplificata, per le viste dall'alto: una striscia colorata, pochi palazzi enormi e la
 -- gru ingrandita. Parte dall'origine e si estende verso -Z come i moduli.
--- Uguale per tutte le zone: è MAP_MODEL_STUDS in CameraConfig.
-local ZONE_LENGTH = 1000
-local ROWS = 3
+local ZONE_LENGTH = LENGTH * 15
+local STRIP_COUNT = 3
 seed = 4242
 local strip = Instance.new("Model")
 strip.Name = "NeonCity"
@@ -658,12 +657,16 @@ strip:SetAttribute("LengthStuds", ZONE_LENGTH)
 local stripRoot = addPart(strip, "Root", Vector3.new(1, 1, 1), CFrame.new(), DARK)
 stripRoot.Transparency = 1
 strip.PrimaryPart = stripRoot
-local middle = -ZONE_LENGTH / 2
-addPart(strip, "Ground", Vector3.new(1000, 1, ZONE_LENGTH), CFrame.new(0, -1, middle), "#2C1A66")
-addPart(strip, "Road", Vector3.new(120, 1, ZONE_LENGTH), CFrame.new(0, 0, middle), VIOLET, true)
+for index = 1, STRIP_COUNT do
+	-- Un blocco solo sarebbe più lungo di quanto permette Roblox (2048 studs).
+	local length = ZONE_LENGTH / STRIP_COUNT
+	local z = -(index - 0.5) * length
+	addPart(strip, "Ground", Vector3.new(1000, 1, length), CFrame.new(0, -1, z), "#2C1A66")
+	addPart(strip, "Road", Vector3.new(120, 1, length), CFrame.new(0, 0, z), VIOLET, true)
+end
 for _, side in { -1, 1 } do
-	for index = 1, ROWS do
-		local z = -(index - 0.5) * ZONE_LENGTH / ROWS
+	for index = 1, 10 do
+		local z = -(index - 0.5) * ZONE_LENGTH / 10
 		local height = random(160, 420)
 		local frame = CFrame.new(side * random(220, 380), 0, z)
 			* CFrame.Angles(0, 0, math.rad(random(-5, 5)))
@@ -691,7 +694,7 @@ for _, instance in landmark:GetDescendants() do
 		local rotation = instance.CFrame - instance.CFrame.Position
 		instance.Size *= LANDMARK_SCALE
 		instance.CFrame = CFrame.new(
-			instance.CFrame.Position * LANDMARK_SCALE - Vector3.new(0, 0, ZONE_LENGTH / 2)
+			instance.CFrame.Position * LANDMARK_SCALE - Vector3.new(0, 0, 5.5 * LENGTH)
 		) * rotation
 	end
 end

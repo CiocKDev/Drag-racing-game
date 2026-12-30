@@ -400,11 +400,11 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). 
 ## 11. Telecamera, animazioni e suono
 
 ### 11.1 Telecamera
-**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Durante la corsa niente zoom out sulla strada o sulla mappa: provati al punto 4.4 e tolti dall'autore. Restano il volo iniziale e i giri attorno all'auto.
+**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Niente zoom out in corsa e niente volo iniziale sulla mappa: provati al punto 4.4 e tolti dall'autore. La telecamera resta sempre vicino all'auto.
 
 | Momento | Inquadratura |
 |---|---|
-| Presentazione | Volo rapido lungo la mappa, poi giro attorno alle auto |
+| Presentazione | Giro attorno alle auto |
 | Semaforo | Bassa, vicino alla ruota posteriore, leggero tremolio |
 | Partenza | L'auto scatta avanti e la telecamera la rincorre |
 | Corsa | Terza persona; il campo visivo si allarga con la velocità |
@@ -484,7 +484,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - La strada è molto lunga: centrarla sull'origine del mondo per limitare gli errori di precisione. La lunghezza massima va scelta con una prova tecnica.
 - Moduli di strada in `ReplicatedStorage`, montati **dal client** con un insieme di modelli riutilizzati, davanti e poco dietro l'auto. Non affidarsi allo streaming automatico, troppo lento per queste velocità.
 - Precaricare la zona successiva prima del portale.
-- Per il volo iniziale e gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
+- Per gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
 - Obiettivo: 60 FPS su PC e almeno 30 su telefoni di fascia media. Prevedere una qualità "Bassa" con meno particelle e sfondi.
 
 ### 13.3 Struttura del progetto
@@ -563,7 +563,6 @@ StarterPlayer/StarterPlayerScripts
     ├── RoadLandmarks     (portali tra le zone e archi nei punti importanti)
     ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)
     ├── CameraController
-    ├── MapOverview       (la mappa intera in miniatura, da Assets/MapLOD)
     ├── VFXController
     ├── SoundController
     ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-9 forzano un evento)

@@ -8,7 +8,6 @@ local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
 local CameraMotion = require(ReplicatedStorage.Shared.CameraMotion)
 local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
-local MapOverview = require(script.Parent.MapOverview)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -23,7 +22,6 @@ export type RaceView = {
 	speed: number,
 	-- I punti dell'asfalto sotto tutte le auto, compresa quella che si segue.
 	carPositions: { Vector3 },
-	recordDistance: number,
 }
 
 local CameraController = {}
@@ -59,22 +57,13 @@ function CameraController.follow(roadPosition: Vector3)
 	show(CameraConfig.CHASE, roadPosition, FeedbackConfig.FIELD_OF_VIEW_DEGREES)
 end
 
--- Prima del verde: il volo sulla mappa, poi il giro attorno alle auto. Restituisce false quando tocca
+-- Prima del verde: il giro attorno alle auto. Restituisce false quando tocca
 -- all'inquadratura del semaforo.
 local function showPresentation(view: RaceView, elapsedSeconds: number): boolean
 	local lowShare = CameraMotion.getLowShare(elapsedSeconds)
 	if lowShare >= 1 then
 		return false
 	end
-	local fieldOfView = FeedbackConfig.FIELD_OF_VIEW_DEGREES
-	local flightShare = CameraMotion.getFlightShare(elapsedSeconds)
-	if flightShare then
-		MapOverview.showRecord(view.recordDistance)
-		local shot = CameraMotion.getFlightShot(flightShare, MapOverview.LENGTH_STUDS)
-		show(shot, MapOverview.ORIGIN, fieldOfView)
-		return true
-	end
-	MapOverview.showRecord(0)
 	local center = Vector3.zero
 	for _, position in view.carPositions do
 		center += position / #view.carPositions
@@ -84,7 +73,7 @@ local function showPresentation(view: RaceView, elapsedSeconds: number): boolean
 		toWorld(CameraConfig.LOW, view.roadPosition),
 		lowShare
 	)
-	show(shot, Vector3.zero, fieldOfView)
+	show(shot, Vector3.zero, FeedbackConfig.FIELD_OF_VIEW_DEGREES)
 	return true
 end
 
@@ -117,11 +106,6 @@ function CameraController.updateRace(view: RaceView)
 		FeedbackConfig.FIELD_OF_VIEW_DEGREES
 			+ FeedbackMath.getRush(view.speed) * CameraConfig.RUSH_FIELD_OF_VIEW_DEGREES
 	)
-end
-
--- Toglie ciò che resta di una presentazione interrotta.
-function CameraController.reset()
-	MapOverview.showRecord(0)
 end
 
 -- Ridà la telecamera al personaggio, che cammina in lobby.

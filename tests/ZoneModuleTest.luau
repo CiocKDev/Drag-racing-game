@@ -4,7 +4,6 @@
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
-local CameraConfig = require("../src/ReplicatedStorage/Shared/CameraConfig")
 local SceneryMotion = require("../src/ReplicatedStorage/Shared/SceneryMotion")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
 local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
@@ -51,10 +50,8 @@ return {
 				assert(fs.isFile(path), `manca {path}`)
 				local strip = roblox.deserializeModel(fs.readFile(path))[1]
 				assert(strip.Name == zone.id and strip.PrimaryPart, zone.id)
-				assert(
-					strip:GetAttribute("LengthStuds") == CameraConfig.MAP_MODEL_STUDS,
-					`{zone.id}: lunghezza`
-				)
+				local length = zone.length / ZoneConfig.MODULE_LENGTH * MODULE_STUDS
+				assert(strip:GetAttribute("LengthStuds") == length, `{zone.id}: lunghezza`)
 			end
 		end
 	end,

@@ -14,9 +14,7 @@ return {
 	CHASE = CHASE,
 	STOP = STOP,
 
-	-- Presentazione: prima il volo sulla mappa, poi il giro attorno alle auto, fino alla prima luce.
-	FLIGHT_SECONDS = 1.5, -- provvisorio
-	FLIGHT_HEIGHT = 48, -- provvisorio
+	-- Presentazione: il giro attorno alle auto, fino alla prima luce.
 	ORBIT_RADIUS = 27, -- provvisorio
 	ORBIT_HEIGHT = 10, -- provvisorio
 	-- Gradi attorno alle auto: 0 è dietro, 180 davanti.
@@ -41,9 +39,4 @@ return {
 	-- Fin qui, lungo la strada, l'auto accanto copre del tutto; oltre il secondo valore non dà fastidio.
 	STOP_BLOCKED_STUDS = 12, -- provvisorio
 	STOP_CLEAR_STUDS = 30, -- provvisorio
-
-	-- Lunghezza di ogni zona sulla mappa in miniatura.
-	MAP_ZONE_STUDS = 50, -- provvisorio
-	-- Lunghezza delle strisce di Assets/MapLOD, uguale per tutte le zone.
-	MAP_MODEL_STUDS = 1000,
 }

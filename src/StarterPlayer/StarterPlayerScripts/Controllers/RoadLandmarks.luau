@@ -167,21 +167,6 @@ function RoadLandmarks.update(distance: number, firstMeter: number, lastMeter: n
 	end
 end
 
--- Una copia del portale di una zona, con il pivot sull'asfalto al centro della strada. nil se non ce l'ha.
-function RoadLandmarks.createPortalModel(zoneIndex: number): Model?
-	local zone = ZoneConfig.ZONES[zoneIndex]
-	if not zone.portal then
-		return nil
-	end
-	local meter = ZoneConfig.getZoneStart(zoneIndex)
-	local landmark = createPortal(zone, zone.portal, meter)
-	landmark.model.WorldPivot = CFrame.new(0, 0, RaceMath.getRoadZ(meter))
-	if landmark.veil then
-		landmark.veil.Transparency = VEIL_NEAR_TRANSPARENCY
-	end
-	return landmark.model
-end
-
 function RoadLandmarks.init()
 	folder = Instance.new("Folder")
 	folder.Name = "Landmarks"

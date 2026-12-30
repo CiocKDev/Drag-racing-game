@@ -16,8 +16,8 @@ local RaceConfig = {
 	-- Durata della corsa dal verde, uguale per tutti: è l'unico punto in cui è scritta. Solo la scena di
 	-- un evento raro può finire più tardi.
 	DURATION_SECONDS = 15, -- provvisorio
-	-- Attesa prima della prima luce, in cui i click non contano: è la presentazione di mappa e auto.
-	READY_SECONDS = 3, -- provvisorio
+	-- Attesa prima della prima luce, in cui i click non contano.
+	READY_SECONDS = 2, -- provvisorio
 	YELLOW_LIGHT_COUNT = 3, -- provvisorio
 	-- Tempo tra una luce e la successiva, verde compreso.
 	LIGHT_INTERVAL_SECONDS = 0.8, -- provvisorio
