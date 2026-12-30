@@ -61,7 +61,10 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 ### PvP e Multiplayer [P]
 - Ci si mette in coda da un pannello o da una pedana della lobby. Gli avversari sono nello stesso server.
 - **Abbinamento:** si cercano prima avversari con auto simili, poi la ricerca si allarga con l'attesa.
-- **Multiplayer:** **[R]** al massimo 5 giocatori, uno per corsia. Raggiunto un minimo di giocatori (per ora 3) parte un breve conto alla rovescia (per ora 10 secondi); a gruppo pieno si parte subito. Se si scende sotto il minimo il conto si ferma.
+- **Multiplayer:** **[R]** al massimo 5 giocatori, uno per corsia. Raggiunto un minimo di giocatori (per ora 3) parte un breve conto alla rovescia (per ora 5 secondi); a gruppo pieno si parte subito. Se si scende sotto il minimo il conto si ferma. Le ombre contano per il minimo.
+- **[R] Ombre:** se dopo circa 5 secondi mancano giocatori veri, i posti vuoti li prendono le **ombre**, cioè corse già fatte da altri giocatori, anche in Solo. In gara, sulla mappa e in classifica sono uguali ai giocatori veri e una vittoria paga lo stesso. Mai la corsa di chi è nello stesso server, mai corse con un evento raro.
+- **[R] Forza delle ombre:** dipende dalla serie. Chi perde di fila trova auto e corse peggiori, chi vince di fila migliori; le prime gare di un nuovo giocatore sono facili. Nel Multiplayer "vincere" qui vuol dire arrivare a un posto che paga. **[P]** I metri cercati vanno dal 50% (3 sconfitte) al 140% (3 vittorie) di quelli che il giocatore fa di solito: numeri in `GhostConfig`.
+- Se non c'è un'ombra adatta si aspetta un giocatore vero, come prima.
 - Se l'attesa si allunga compare "Gioca in Solo intanto?". La coda resta attiva e la gara trovata parte alla fine della corsa Solo.
 - Chi si disconnette è ultimo e non riceve monete. Se resta un solo giocatore, finisce la corsa e vince.
 - A pari metri (arrotondati all'intero) è pareggio.
@@ -470,6 +473,8 @@ ReplicatedStorage
 │   ├── RaceMath          (formule, sezione 5.1)
 │   ├── RaceRules         (controllo di partenza e click, sezione 13.6)
 │   ├── RacePrediction    (la propria corsa sul client in attesa del server)
+│   ├── GhostRun          (ombre: controllo, forza e scelta, sezione 3)
+│   ├── GhostConfig       (numeri delle ombre)
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
@@ -501,6 +506,7 @@ ServerScriptService
 └── Services
     ├── DataService       (salvataggi)
     ├── QueueService      (code e abbinamenti)
+    ├── GhostService      (registra le corse e le dà come ombre)
     ├── RaceService       (stato gara, validazione, risultato)
     ├── ShopService       (acquisti e selezione auto)
     ├── LeaderboardService
@@ -592,6 +598,9 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 	worldEndCount = 0,       -- volte in cui è uscito FINE DEL MONDO
 	wins = 0,
 	races = 0,
+	rankedRaces = 0,         -- gare contro altri
+	rankedStreak = 0,        -- di fila: positivo se vinte, negativo se perse
+	averageShare = 0,        -- quanto va lontano di solito, in potenziali dell'auto
 	zonesDiscovered = { 1 },
 	tutorialDone = false,
 	souvenirs = {},          -- [N] id souvenir -> versioni trovate (Normal, Gold, Rainbow)
@@ -605,6 +614,8 @@ Gli istanti usano `workspace:GetServerTimeNow()`. `RaceStart` va inviato con ant
 ```
 
 Salvare all'uscita, periodicamente e alla chiusura del server, con protezione dalle sessioni doppie (per esempio con ProfileStore).
+
+Le ombre stanno in un DataStore a parte (`GhostRuns1`): fino a 40 corse per auto in ognuno dei 5 gruppi, una per giocatore, con id, nome, auto e click. Oltre 30 giorni non si usano più. In Studio non si leggono né si scrivono: ci sono ombre inventate, con nome "Prova".
 
 ### 13.8 Statistiche da misurare [N]
 

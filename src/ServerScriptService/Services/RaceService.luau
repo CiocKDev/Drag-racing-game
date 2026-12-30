@@ -422,6 +422,11 @@ function RaceService.startRace(
 )
 	local ghostRuns = ghosts or {}
 	local racerCount = #players + #ghostRuns
+	-- Altrimenti chi corre contro le ombre sarebbe sempre nella prima corsia.
+	local laneShift = random:NextInteger(0, racerCount - 1)
+	local function getLane(index: number): number
+		return RaceMath.getRacerLane((index - 1 + laneShift) % racerCount + 1, racerCount)
+	end
 	local entries: { Entry } = {}
 	local setups: { Types.RacerSetup } = {}
 	for index, player in players do
@@ -438,7 +443,7 @@ function RaceService.startRace(
 			carId = car.id,
 			upgrades = upgrades,
 			paintId = PlayerData.getSelectedPaint(data),
-			lane = RaceMath.getRacerLane(index, racerCount),
+			lane = getLane(index),
 			bestDistance = data.bestDistance,
 		}
 		setups[index] = setup
@@ -463,7 +468,7 @@ function RaceService.startRace(
 			carId = ghost.carId,
 			upgrades = ghost.upgrades,
 			paintId = ghost.paintId,
-			lane = RaceMath.getRacerLane(#players + index, racerCount),
+			lane = getLane(#players + index),
 			bestDistance = 0,
 		})
 	end
