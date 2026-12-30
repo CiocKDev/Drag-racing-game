@@ -178,7 +178,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 6.1, 11.2 (cambio zona), 13.2 · **File:** `ZoneConfig`, `MapStreamer`, `VFXController`, `UIController`
 - **Dopo:** 3.4
 
-### [ ] 4.2 Partenza e cambi spettacolari
+### [x] 4.2 Partenza e cambi spettacolari
 - **Vedrai:** l'auto vibra e sbuffa in attesa, impenna con fiammate alla partenza precisa, tossisce fumo nero se bruciata. Ogni cambio ha la sua fiammata, quelli sbagliati fanno volare ingranaggi.
 - **Da fare:** le righe della tabella 11.2 da "Attesa" a "Rarità che sale".
 - **Finito quando:** ogni riga ha la sua animazione, visibile anche sulle auto avversarie; il contagiri resta sempre leggibile; gli effetti sono riutilizzati, non creati a ogni click.

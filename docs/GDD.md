@@ -528,6 +528,7 @@ StarterPlayer/StarterPlayerScripts
     ├── MapController     (la mappa delle zone)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
+    ├── CarEffects        (fiamme, fumo, scintille, ingranaggi e scie di ogni auto)
     ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer

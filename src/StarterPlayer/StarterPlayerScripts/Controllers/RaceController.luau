@@ -106,6 +106,8 @@ local function createRace(
 	local prediction: Types.Prediction? = nil
 	local isStartDisplayed = true
 	local shownGear = 0
+	-- Marcia inserita con un click, di cui si sono già visti gli effetti.
+	local clickedGear = 0
 	-- Inizio della zona verde sullo schermo; nil se non si cambia più.
 	local shownZoneStart: number? = nil
 	-- Marcia a cui si riferisce la rarità sullo schermo; 0 se non è ancora comparsa.
@@ -137,7 +139,8 @@ local function createRace(
 				local quality = prediction.run.lastShiftQuality
 				SoundController.playShift(quality, prediction.run.rarity)
 				VFXController.playShift(quality)
-				CarRenderer.playShift(car, quality)
+				CarRenderer.playShift(car, quality, prediction.run.lastShiftCloseness)
+				clickedGear = prediction.run.gear
 				UIController.playShift()
 				Remotes.Click:FireServer(raceId, clickNumber, inputAt)
 			end
@@ -149,12 +152,13 @@ local function createRace(
 		UIController.showStartResult(startResult)
 		if startResult.hasStarted then
 			SoundController.playLaunch(startQuality)
-			CarRenderer.playLaunch(car)
+			CarRenderer.playLaunch(car, startQuality)
 			VFXController.playShift(startQuality)
 		elseif startResult.isBurned then
 			SoundController.playBurned()
 		else
 			SoundController.stopEngine()
+			CarRenderer.stopEngine(car)
 		end
 		if startResult.isBurned then
 			CarRenderer.playBurnedStart(car)
@@ -205,6 +209,7 @@ local function createRace(
 			local holdSeconds = math.min(now, startGreenAt) - chargeStartAt
 			UIController.setCharge(holdSeconds)
 			SoundController.setCharge(holdSeconds / RaceConfig.BURN_HOLD_SECONDS)
+			CarRenderer.setEngineLoad(car, holdSeconds / RaceConfig.BURN_HOLD_SECONDS)
 			if now >= startGreenAt or RaceMath.isEngineBurned(holdSeconds) then
 				submitStart(startGreenAt, chargeStartAt, nil)
 			end
@@ -224,6 +229,7 @@ local function createRace(
 			if not isLuckShown then
 				isLuckShown = true
 				UIController.showLuck(luckResult)
+				CarRenderer.setRarity(car, luckResult.rarity)
 				if LuckConfig.isRareEvent(luckResult.eventId) then
 					-- Da qui la corsa conta solo per il record fortunato.
 					UIController.setRecordMessageVisible(false)
@@ -260,6 +266,12 @@ local function createRace(
 		-- Se il server rifiuta un click la zona verde può cambiare anche nella stessa marcia.
 		local zoneStart, zoneEnd = RaceMath.getGreenZone(run)
 		if run.gear ~= shownGear then
+			if shownGear > 0 and run.gear > shownGear and run.gear ~= clickedGear then
+				-- Cambio automatico: nessuno ha cliccato, ma è comunque sbagliato.
+				VFXController.playShift(run.lastShiftQuality)
+				CarRenderer.playShift(car, run.lastShiftQuality, run.lastShiftCloseness)
+			end
+			clickedGear = 0
 			if RaceMath.canShift(run) then
 				SoundController.enterGear()
 			else
@@ -288,6 +300,7 @@ local function createRace(
 		if run.gear ~= shownRarityGear and RacePrediction.isConfirmed(currentPrediction) then
 			shownRarityGear = run.gear
 			UIController.showRarity(run.rarity)
+			CarRenderer.setRarity(car, run.rarity)
 			hideRarityAt = now + RARITY_DISPLAY_SECONDS
 		elseif hideRarityAt and now >= hideRarityAt then
 			hideRarityAt = nil

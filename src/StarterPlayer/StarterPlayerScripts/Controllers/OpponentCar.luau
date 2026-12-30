@@ -28,6 +28,8 @@ export type Opponent = {
 	-- Metri a cui l'auto è disegnata, e quanti di questi vanno ancora recuperati.
 	visualDistance: number,
 	correction: number,
+	-- Marcia di cui si sono già visti gli effetti: se avanza da sola il cambio è automatico.
+	shownGear: number,
 }
 
 local OpponentCar = {}
@@ -51,6 +53,7 @@ function OpponentCar.create(setup: Types.RacerSetup): Opponent
 		prediction = nil,
 		visualDistance = 0,
 		correction = 0,
+		shownGear = 1,
 	}
 end
 
@@ -86,9 +89,12 @@ function OpponentCar.onClickResult(
 	if clickNumber == 0 then
 		opponent.prediction = RacePrediction.newOpponent(opponent.carData, rarity, isBurned)
 		if rarity then
-			CarRenderer.playLaunch(opponent.car)
+			-- Della partenza arriva l'istante in cui ha iniziato a tenere premuto.
+			CarRenderer.playLaunch(opponent.car, RaceMath.getStartQuality(-clickSeconds))
 		elseif isBurned then
 			CarRenderer.playBurnedStart(opponent.car)
+		else
+			CarRenderer.stopEngine(opponent.car)
 		end
 	elseif prediction and rarity then
 		RacePrediction.addOpponentClick(
@@ -98,7 +104,9 @@ function OpponentCar.onClickResult(
 			rarity,
 			elapsedSeconds
 		)
-		CarRenderer.playShift(opponent.car, prediction.run.lastShiftQuality)
+		local run = prediction.run
+		opponent.shownGear = run.gear
+		CarRenderer.playShift(opponent.car, run.lastShiftQuality, run.lastShiftCloseness)
 	end
 	opponent.correction += shownDistance - getDistance(opponent, elapsedSeconds)
 end
@@ -117,11 +125,36 @@ function OpponentCar.onLuckReveal(
 	opponent.correction += shownDistance - getDistance(opponent, elapsedSeconds)
 end
 
+-- Motore che sale di giri con il semaforo, cambi automatici e scia.
+local function updateLook(opponent: Opponent, elapsedSeconds: number)
+	local prediction = opponent.prediction
+	if not prediction then
+		-- Quanto stia caricando davvero non si sa: lo dice solo la sua partenza.
+		CarRenderer.setEngineLoad(opponent.car, 1 - elapsedSeconds / RaceMath.getLightsAt(0))
+		return
+	end
+	local run = prediction.run
+	if not run.hasStarted then
+		return
+	end
+	if run.gear > opponent.shownGear then
+		opponent.shownGear = run.gear
+		CarRenderer.playShift(opponent.car, run.lastShiftQuality, run.lastShiftCloseness)
+	end
+	local boost, luckResult = run.luckBoost, prediction.luckResult
+	local isLuckShown = boost ~= nil and elapsedSeconds >= boost.startSeconds
+	CarRenderer.setRarity(
+		opponent.car,
+		if isLuckShown and luckResult then luckResult.rarity else run.rarity
+	)
+end
+
 -- Va chiamata a ogni fotogramma. elapsedSeconds è nil finché non si sa l'istante del verde.
 function OpponentCar.update(opponent: Opponent, elapsedSeconds: number?, frameSeconds: number)
 	if elapsedSeconds then
 		opponent.correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
 		opponent.visualDistance = getDistance(opponent, elapsedSeconds) + opponent.correction
+		updateLook(opponent, elapsedSeconds)
 	end
 	CarRenderer.update(opponent.car, opponent.visualDistance, frameSeconds)
 end

@@ -1,6 +1,6 @@
 --!strict
--- Come si muove un'auto mentre va dritta: ruote che girano, saltelli, dondolio e impennata. Modulo puro;
--- è solo aspetto, non cambia la distanza.
+-- Come si muove un'auto mentre va dritta: ruote che girano, saltelli, dondolio e impennata, più le
+-- reazioni a partenza e cambi. Modulo puro; è solo aspetto, non cambia la distanza.
 
 local Types = require("./Types")
 
@@ -10,6 +10,45 @@ local FULL_MOTION_SPEED = 40 -- provvisorio
 local MAX_WHEEL_STEP = math.rad(50) -- provvisorio
 -- Dondolio e saltello hanno ritmi diversi: insieme non si ripetono mai uguali.
 local SWAY_RHYTHM = 0.62
+
+-- In attesa del verde ogni auto trema: poco al minimo, molto a motore carico.
+local IDLE_SHARE = 0.3 -- provvisorio
+local IDLE_STUDS = 0.16 -- provvisorio
+local IDLE_DEGREES = 0.7 -- provvisorio
+local IDLE_SHAKES_PER_SECOND = 11 -- provvisorio
+
+-- Impennata della partenza: di quanti gradi si alza il muso.
+local WHEELIE_DEGREES: { [Types.ClickQuality]: number } = {
+	Miss = 0,
+	Good = 7, -- provvisorio
+	Perfect = 19, -- provvisorio
+}
+local WHEELIE_SECONDS = 1.2 -- provvisorio
+
+-- Cambio esatto: l'auto si allunga di questa parte e torna com'era.
+local STRETCH_SHARE = 0.24 -- provvisorio
+local STRETCH_SECONDS = 0.4 -- provvisorio
+
+-- Cambio sbagliato: la carrozzeria sobbalza e il muso affonda.
+local JOLT_STUDS = 0.9 -- provvisorio
+local JOLT_DEGREES = 4 -- provvisorio
+local JOLT_SECONDS = 0.45 -- provvisorio
+
+-- Motore bruciato: colpi di tosse sempre più deboli.
+local COUGH_STUDS = 0.7 -- provvisorio
+local COUGH_DEGREES = 3 -- provvisorio
+local COUGH_COUNT = 4 -- provvisorio
+local COUGH_SECONDS = 1.6 -- provvisorio
+
+-- Ingranaggi che volano via dal cofano, in studs e secondi. Restano accanto all'auto.
+local GEAR_COUNT = 3 -- provvisorio
+local GEAR_SECONDS = 0.95 -- provvisorio
+local GEAR_START_HEIGHT = 2.5 -- provvisorio
+local GEAR_RISE_SPEED = 15 -- provvisorio
+local GEAR_FALL = 38 -- provvisorio
+local GEAR_SIDE_SPEED = 8 -- provvisorio
+local GEAR_BACK_SPEED = 7 -- provvisorio
+local GEAR_TURNS_PER_SECOND = 2.5 -- provvisorio
 
 -- Per le auto che non ne hanno ancora uno loro.
 local STILL: Types.CarMotionStyle = {
@@ -25,6 +64,12 @@ local STILL: Types.CarMotionStyle = {
 local CarMotion = {
 	STILL = STILL,
 	MAX_WHEEL_STEP = MAX_WHEEL_STEP,
+	WHEELIE_SECONDS = WHEELIE_SECONDS,
+	STRETCH_SECONDS = STRETCH_SECONDS,
+	JOLT_SECONDS = JOLT_SECONDS,
+	COUGH_SECONDS = COUGH_SECONDS,
+	GEAR_COUNT = GEAR_COUNT,
+	GEAR_SECONDS = GEAR_SECONDS,
 }
 
 -- Di quanti radianti gira una ruota mentre l'auto avanza di travelStuds.
@@ -57,6 +102,65 @@ function CarMotion.getLaunchDegrees(style: Types.CarMotionStyle, launchSeconds: 
 	return style.launchDegrees
 		* (1 - progress)
 		* math.abs(math.sin(progress * style.launchHops * math.pi))
+end
+
+-- Da 0 a 1 mentre passano i secondi di un movimento; nil se non è in corso.
+local function getProgress(seconds: number, duration: number): number?
+	return if seconds >= 0 and seconds < duration then seconds / duration else nil
+end
+
+-- Altezza in studs e gradi del muso di un'auto accesa che aspetta il verde. load va da 0 a 1.
+function CarMotion.getIdlePose(seconds: number, load: number): (number, number)
+	local strength = IDLE_SHARE + (1 - IDLE_SHARE) * math.clamp(load, 0, 1)
+	local phase = seconds * IDLE_SHAKES_PER_SECOND * math.pi
+	return IDLE_STUDS * strength * math.abs(math.sin(phase)),
+		IDLE_DEGREES * strength * math.sin(phase * SWAY_RHYTHM)
+end
+
+-- Gradi dell'impennata: il muso sale di scatto e scende piano.
+function CarMotion.getWheelieDegrees(quality: Types.ClickQuality, launchSeconds: number): number
+	local progress = getProgress(launchSeconds, WHEELIE_SECONDS)
+	return if progress then WHEELIE_DEGREES[quality] * math.sin(progress ^ 0.55 * math.pi) else 0
+end
+
+-- Quante volte la sua lunghezza normale è lunga l'auto dopo un cambio esatto.
+function CarMotion.getStretch(shiftSeconds: number): number
+	local progress = getProgress(shiftSeconds, STRETCH_SECONDS)
+	return if progress then 1 + STRETCH_SHARE * math.sin(progress ^ 0.5 * math.pi) else 1
+end
+
+-- Altezza in studs e gradi del muso dopo un cambio sbagliato.
+function CarMotion.getJoltPose(shiftSeconds: number): (number, number)
+	local progress = getProgress(shiftSeconds, JOLT_SECONDS)
+	if not progress then
+		return 0, 0
+	end
+	local strength = 1 - progress
+	return JOLT_STUDS * strength * math.abs(math.sin(progress * 2 * math.pi)),
+		-JOLT_DEGREES * strength * math.sin(progress * 3 * math.pi)
+end
+
+-- Altezza in studs e gradi di lato mentre il motore bruciato tossisce.
+function CarMotion.getCoughPose(burnedSeconds: number): (number, number)
+	local progress = getProgress(burnedSeconds, COUGH_SECONDS)
+	if not progress then
+		return 0, 0
+	end
+	local cough = (1 - progress) * math.sin(progress * COUGH_COUNT * math.pi)
+	return COUGH_STUDS * math.abs(cough), COUGH_DEGREES * cough
+end
+
+-- Dove si trova un ingranaggio, in studs dal centro dell'auto a terra, e di quanti radianti è girato.
+-- index va da 1 a GEAR_COUNT.
+function CarMotion.getGearPose(index: number, seconds: number): (number, number, number, number)
+	-- Uno a sinistra, uno in mezzo, uno a destra; quello in mezzo sale di più.
+	local side = (index - (GEAR_COUNT + 1) / 2) / math.max((GEAR_COUNT - 1) / 2, 1)
+	local riseSpeed = GEAR_RISE_SPEED * (1.2 - 0.3 * math.abs(side))
+	local height = GEAR_START_HEIGHT + riseSpeed * seconds - GEAR_FALL * seconds ^ 2 / 2
+	return side * GEAR_SIDE_SPEED * seconds,
+		math.max(height, 0),
+		GEAR_BACK_SPEED * seconds,
+		seconds * GEAR_TURNS_PER_SECOND * 2 * math.pi
 end
 
 return CarMotion
