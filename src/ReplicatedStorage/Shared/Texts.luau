@@ -373,13 +373,13 @@ end
 function Texts.formatRewardDetail(reward: Types.RaceReward): string
 	local detail = `Distanza +{formatInteger(reward.distanceCoins)}`
 	if reward.eventCoins > 0 then
-		detail ..= `   Evento raro +{formatInteger(reward.eventCoins)}`
+		detail ..= `\nEvento raro +{formatInteger(reward.eventCoins)}`
 	end
 	if reward.recordCoins > 0 then
-		detail ..= `   Nuovo record +{formatInteger(reward.recordCoins)}`
+		detail ..= `\nNuovo record +{formatInteger(reward.recordCoins)}`
 	end
 	if reward.zoneCoins > 0 then
-		detail ..= `   Nuova zona +{formatInteger(reward.zoneCoins)}`
+		detail ..= `\nNuova zona +{formatInteger(reward.zoneCoins)}`
 	end
 	return detail
 end

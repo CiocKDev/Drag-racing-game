@@ -69,7 +69,7 @@ local resultView: Frame
 local resultTitleLabel: TextLabel
 local resultDistanceLabel: TextLabel
 local resultRarityLabel: TextLabel
-local resultEventLabel: TextLabel
+local resultCoinsFrame: Frame
 local resultCoinsLabel: TextLabel
 local resultDetailLabel: TextLabel
 local resultSouvenirFrame: Frame
@@ -275,13 +275,13 @@ local function createWatchChoice(parent: Instance)
 end
 
 local function createStandings(parent: Instance)
-	-- A sinistra, di fronte al souvenir.
+	-- A sinistra, sotto le monete guadagnate.
 	standingsFrame = UIElements.createPanel(
 		parent,
 		"Standings",
 		Vector2.zero,
-		UDim2.fromScale(0.015, 0.13),
-		UDim2.fromScale(0.25, 0.42),
+		UDim2.fromScale(0.015, 0.37),
+		UDim2.fromScale(0.2, 0.32),
 		COLORS.Queue
 	)
 	standingsFrame.Visible = false
@@ -298,69 +298,64 @@ end
 
 local function createResultView(parent: Instance)
 	resultView = createView(parent, "ResultView")
+	-- Tutto sta lungo i bordi: al centro si deve vedere l'auto.
 	local summary = UIElements.createPanel(
 		resultView,
 		"Summary",
 		Vector2.new(0.5, 0),
-		UDim2.fromScale(0.5, 0.025),
-		UDim2.fromScale(0.44, 0.65),
+		UDim2.fromScale(0.5, 0.02),
+		UDim2.fromScale(0.4, 0.21),
 		COLORS.Coins
 	)
 	resultTitleLabel = createLabel(
 		summary,
 		"Title",
-		UDim2.fromScale(0.5, 0.03),
-		UDim2.fromScale(0.94, 0.14),
-		"Title"
+		UDim2.fromScale(0.5, 0.05),
+		UDim2.fromScale(0.94, 0.26),
+		"Body"
 	)
 	resultDistanceLabel =
-		createLabel(summary, "Distance", UDim2.fromScale(0.5, 0.17), UDim2.fromScale(0.94, 0.29))
+		createLabel(summary, "Distance", UDim2.fromScale(0.5, 0.29), UDim2.fromScale(0.94, 0.42))
 	resultRarityLabel = createLabel(
 		summary,
 		"Rarity",
-		UDim2.fromScale(0.5, 0.46),
-		UDim2.fromScale(0.94, 0.12),
-		"Title"
+		UDim2.fromScale(0.5, 0.7),
+		UDim2.fromScale(0.94, 0.25),
+		"Body"
 	)
-	resultEventLabel = createLabel(
-		summary,
-		"Event",
-		UDim2.fromScale(0.5, 0.58),
-		UDim2.fromScale(0.94, 0.12),
-		"Title"
+
+	-- A sinistra, sotto le monete del giocatore.
+	resultCoinsFrame = UIElements.createPanel(
+		resultView,
+		"CoinsPanel",
+		Vector2.zero,
+		UDim2.fromScale(0.015, 0.13),
+		UDim2.fromScale(0.2, 0.22),
+		COLORS.Coins
 	)
-	local coinsRow = Instance.new("Frame")
-	coinsRow.Name = "CoinsRow"
-	coinsRow.AnchorPoint = Vector2.new(0.5, 1)
-	coinsRow.Position = UDim2.fromScale(0.5, 0.97)
-	coinsRow.Size = UDim2.fromScale(0.94, 0.265)
-	coinsRow.BackgroundColor3 = COLORS.Row
-	coinsRow.BorderSizePixel = 0
-	coinsRow.Parent = summary
-	UIElements.addRoundCorner(coinsRow)
 	resultCoinsLabel = createLabel(
-		coinsRow,
+		resultCoinsFrame,
 		"Coins",
-		UDim2.fromScale(0.5, 0.04),
-		UDim2.fromScale(0.94, 0.42),
-		"Title"
+		UDim2.fromScale(0.5, 0.05),
+		UDim2.fromScale(0.92, 0.28),
+		"Body"
 	)
 	resultCoinsLabel.TextColor3 = COINS_COLOR
 	resultDetailLabel = createLabel(
-		coinsRow,
+		resultCoinsFrame,
 		"Detail",
-		UDim2.fromScale(0.5, 0.46),
-		UDim2.fromScale(0.96, 0.5),
+		UDim2.fromScale(0.5, 0.33),
+		UDim2.fromScale(0.92, 0.62),
 		"Note"
 	)
 
-	-- A destra, accanto alla distanza.
+	-- A destra.
 	resultSouvenirFrame = UIElements.createPanel(
 		resultView,
 		"SouvenirPanel",
 		Vector2.new(1, 0),
-		UDim2.fromScale(0.985, 0.025),
-		UDim2.fromScale(0.25, 0.44),
+		UDim2.fromScale(0.985, 0.02),
+		UDim2.fromScale(0.18, 0.34),
 		COLORS.Album
 	)
 	resultSouvenirTile = SouvenirTile.create(
@@ -389,8 +384,8 @@ local function createResultView(parent: Instance)
 		resultView,
 		"Paint",
 		Vector2.new(1, 0),
-		UDim2.fromScale(0.985, 0.5),
-		UDim2.fromScale(0.25, 0.175),
+		UDim2.fromScale(0.985, 0.38),
+		UDim2.fromScale(0.18, 0.13),
 		RECORD_COLOR
 	)
 	local paintTitleLabel = createLabel(
@@ -413,8 +408,8 @@ local function createResultView(parent: Instance)
 	replayButton = UIElements.createButton(
 		resultView,
 		"Replay",
-		UDim2.fromScale(0.5, 0.71),
-		UDim2.fromScale(0.38, 0.18),
+		UDim2.fromScale(0.5, 0.79),
+		UDim2.fromScale(0.28, 0.13),
 		COLORS.Go,
 		Texts.REPLAY
 	)
@@ -422,8 +417,8 @@ local function createResultView(parent: Instance)
 	local lobbyButton = UIElements.createButton(
 		resultView,
 		"Lobby",
-		UDim2.fromScale(0.14, 0.75),
-		UDim2.fromScale(0.25, 0.12),
+		UDim2.fromScale(0.115, 0.83),
+		UDim2.fromScale(0.2, 0.09),
 		COLORS.Queue,
 		Texts.TO_LOBBY,
 		"Outline",
@@ -437,8 +432,8 @@ local function createResultView(parent: Instance)
 	resultGoalLabel = createLabel(
 		resultView,
 		"NextGoal",
-		UDim2.fromScale(0.5, 0.92),
-		UDim2.fromScale(0.9, 0.06),
+		UDim2.fromScale(0.5, 0.935),
+		UDim2.fromScale(0.9, 0.05),
 		"Body"
 	)
 end
@@ -893,16 +888,17 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 		resultTitleLabel.TextColor3 = TEXT_COLOR
 	end
 	resultDistanceLabel.Text = Texts.formatDistance(result.distance)
-	resultRarityLabel.Text = if rarity then Texts.formatRarity(rarity) else ""
+	local eventName = if eventId then Texts.EVENT_NAMES[eventId] else nil
+	local rarityText = if rarity then Texts.formatRarity(rarity) else ""
+	resultRarityLabel.Text = if eventName then `{rarityText}  {eventName}` else rarityText
 	resultRarityLabel.TextColor3 = if rarity
 		then UIController.getRarityColor(rarity)
 		else TEXT_COLOR
-	resultEventLabel.Text = if eventId then Texts.EVENT_NAMES[eventId] or "" else ""
-	resultEventLabel.TextColor3 = resultRarityLabel.TextColor3
 	resultCoinsLabel.Text = if reward
 		then `+{Texts.formatCoins(RewardConfig.getTotalCoins(reward))}`
 		else ""
 	resultDetailLabel.Text = if reward then Texts.formatRewardDetail(reward) else ""
+	resultCoinsFrame.Visible = reward ~= nil
 	showSouvenir(result.souvenir)
 	showUnlockedPaint(if result.souvenir then result.souvenir.unlockedPaintId else nil)
 	resultGoalLabel.Text = if result.nextGoal then Texts.formatGoal(result.nextGoal) else ""
@@ -966,6 +962,7 @@ function UIController.showRankedResult(
 	local paidPlaces = if mode == "Multiplayer" then RewardConfig.getPaidPlaces(#results) else 1
 	if ownResult.place > paidPlaces and (not reward or RewardConfig.getTotalCoins(reward) == 0) then
 		resultCoinsLabel.Text = ""
+		resultCoinsFrame.Visible = true
 		resultDetailLabel.Text = if mode == "Multiplayer"
 			then Texts.formatPaidPlaces(paidPlaces)
 			else Texts.LOSS_NO_COINS

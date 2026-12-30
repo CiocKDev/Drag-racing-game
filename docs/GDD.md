@@ -466,7 +466,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - **[R]** il nome della zona compare solo per un momento, al portale;
 - al centro: la nuova rarità dopo ogni click, per un istante; poi resta in alto a destra, sotto il tempo.
 
-**Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **VAI ALLA LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
+**Fine corsa:** **[R]** riquadri piccoli lungo i bordi, così al centro si vede l'auto. Ci sono distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **VAI ALLA LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
 
 **Mobile:** niente pulsanti piccoli in gara; elementi dentro l'area sicura dello schermo.
 
