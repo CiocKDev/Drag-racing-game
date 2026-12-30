@@ -199,11 +199,11 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 11.1 · **File:** `CameraController`, `CameraMotion`, `CameraConfig`, `UIController`
 - **Dopo:** 4.3
 
-### [ ] 4.5 Suoni e musica
+### [x] 4.5 Suoni e musica
 - **Vedrai:** (e sentirai) un motore diverso per auto, stacco netto ai cambi, musica in lobby e in ogni zona che sfuma ai portali.
 - **Da fare:** motore legato al contagiri; suoni definitivi dei click con nota legata alla rarità; un suono per ogni livello di fortuna; musica per lobby e zone; volumi musica ed effetti separati; tutti gli id audio nella configurazione.
 - **Finito quando:** nessun suono si accumula dopo molte corse; ogni audio ha la licenza annotata; se un audio non si carica il gioco continua.
-- **GDD:** 11.3 · **File:** `SoundController`, `ZoneConfig`, `CarConfig`, `LuckConfig`
+- **GDD:** 11.3 · **File:** `SoundController`, `SoundConfig`, `MusicFade`, `ZoneConfig`, `CarConfig`, `LuckConfig`
 - **Dopo:** 4.4
 - **Serve l'autore:** scegliere o caricare gli audio che l'AI non può ottenere.
 

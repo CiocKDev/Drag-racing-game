@@ -58,6 +58,8 @@ export type CarSpec = {
 	motion: CarMotionStyle,
 	-- Tono del motore rispetto a quello normale, che vale 1, e quanto tossisce: 0 per niente.
 	enginePitch: number,
+	-- Il suo motore: una chiave di SoundConfig.ENGINES.
+	engineSound: string,
 	engineSputter: number,
 	blocks: CarBlocks,
 }
@@ -69,6 +71,32 @@ export type CarData = CarSpec & {
 
 -- Livelli comprati di un'auto: id in UpgradeConfig.STAT_IDS -> livello. Se manca vale 0.
 export type CarUpgrades = { [string]: number }
+
+-- Un audio di SoundConfig.
+export type SoundAsset = {
+	id: number,
+	-- Il titolo con cui si trova nel Creator Store.
+	title: string,
+	-- Chi lo concede e a quali condizioni: è spiegato in SoundConfig.
+	license: string,
+	volume: number,
+	-- Tono; 1 se manca.
+	pitch: number?,
+	-- Secondi da saltare all'inizio e alla fine quando si ripete; se manca si ripete per intero.
+	loopMargin: number?,
+}
+
+-- Una delle due musiche che si danno il cambio; volume va da 0 a 1.
+export type MusicDeck = { name: string?, volume: number }
+
+export type MusicFade = {
+	decks: { MusicDeck },
+	-- Quale dei due piatti deve sentirsi.
+	active: number,
+	-- La musica richiesta e da quanto tempo lo è.
+	wanted: string?,
+	wantedSeconds: number,
+}
 
 -- Cielo, luce, particelle, musica e colori della strada di una zona. Colori in esadecimale.
 export type ZoneLook = {
@@ -91,8 +119,8 @@ export type ZoneLook = {
 	moteHexes: { string },
 	moteSizeStuds: number,
 	moteFall: number,
-	-- nil finché la zona non ha una sua musica.
-	musicId: string?,
+	-- Una chiave di SoundConfig.MUSIC.
+	music: string,
 	roadHex: string,
 	groundHex: string,
 	-- Spartitraffico e paletti, luminosi.
@@ -190,6 +218,8 @@ export type LuckEvent = {
 	suspenseSeconds: number,
 	-- Durata minima dell'accelerazione: se non ci sta, la corsa finisce un po' più tardi.
 	sceneSeconds: number,
+	-- Il suono dell'evento, una chiave di SoundConfig.EVENTS; nil se non ne ha.
+	sound: string?,
 }
 
 -- Esito del momento fortuna deciso dal server, contenuto del remote LuckReveal.

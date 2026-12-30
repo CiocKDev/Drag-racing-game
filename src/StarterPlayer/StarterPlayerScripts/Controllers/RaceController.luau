@@ -264,6 +264,7 @@ local function createRace(
 			if not isLuckShown then
 				isLuckShown = true
 				UIController.showLuck(luckResult)
+				SoundController.playEvent(luckResult.eventId)
 				CarRenderer.setRarity(car, luckResult.rarity)
 				if LuckConfig.isRareEvent(luckResult.eventId) then
 					-- Da qui la corsa conta solo per il record fortunato.

@@ -4,6 +4,7 @@
 local FeedbackConfig = require("./FeedbackConfig")
 local LuckConfig = require("./LuckConfig")
 local RaceConfig = require("./RaceConfig")
+local SoundConfig = require("./SoundConfig")
 local Types = require("./Types")
 
 local FeedbackMath = {}
@@ -163,7 +164,7 @@ end
 
 -- Volume dell'accelerazione quando mancano secondsLeft secondi alla fine dell'audio.
 function FeedbackMath.getGearVolume(secondsLeft: number): number
-	return FeedbackConfig.GEAR_VOLUME
+	return SoundConfig.EFFECTS.Gear.volume
 		* math.clamp(secondsLeft / FeedbackConfig.GEAR_FADE_SECONDS, 0, 1)
 end
 

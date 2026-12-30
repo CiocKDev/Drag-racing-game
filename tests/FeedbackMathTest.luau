@@ -4,6 +4,7 @@ local FeedbackConfig = require("../src/ReplicatedStorage/Shared/FeedbackConfig")
 local FeedbackMath = require("../src/ReplicatedStorage/Shared/FeedbackMath")
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
+local SoundConfig = require("../src/ReplicatedStorage/Shared/SoundConfig")
 
 local HIGHEST_RARITY = LuckConfig.WORLD_END.minRarity
 
@@ -104,8 +105,8 @@ return {
 	end,
 
 	["l'accelerazione sfuma prima che l'audio finisca"] = function()
-		assert(FeedbackMath.getGearVolume(2) == FeedbackConfig.GEAR_VOLUME)
-		assert(FeedbackMath.getGearVolume(0.1) < FeedbackConfig.GEAR_VOLUME)
+		assert(FeedbackMath.getGearVolume(2) == SoundConfig.EFFECTS.Gear.volume)
+		assert(FeedbackMath.getGearVolume(0.1) < SoundConfig.EFFECTS.Gear.volume)
 		assert(FeedbackMath.getGearVolume(0) == 0)
 	end,
 

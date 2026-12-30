@@ -450,7 +450,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - Un suono riconoscibile per ogni livello di fortuna; per FINE DEL MONDO, silenzio e poi musica esclusiva.
 - **[P]** Il suono del click sale appena di tono con la rarità.
 - Musica per lobby e per ogni zona, con dissolvenza sui portali.
-- Usare solo audio originale o con licenza valida su Roblox.
+- Usare solo audio originale o con licenza valida su Roblox. Stanno tutti in `SoundConfig`, con titolo e licenza.
 
 ## 12. Interfaccia
 
@@ -509,7 +509,9 @@ ReplicatedStorage
 │   ├── CameraConfig      (numeri delle inquadrature, sezione 11.1)
 │   ├── CameraMotion      (dove sta la telecamera in ogni momento della corsa)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
-│   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
+│   ├── FeedbackConfig    (rimbalzi, scossoni, volume e tono del motore)
+│   ├── SoundConfig       (tutti gli audio con licenza e volume, sezione 11.3)
+│   ├── MusicFade         (passaggio da una musica all'altra)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
 │   ├── RewardConfig      (monete, sezione 9)
 │   ├── PlayerData        (forma e valori iniziali dei dati salvati, sezione 13.7)

@@ -25,6 +25,7 @@ local EVENTS: { Types.LuckEvent } = {
 		distanceFactor = 1.1, -- provvisorio
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 1.5, -- provvisorio
+		sound = "Wind",
 	},
 	{
 		id = "SuperTurbo",
@@ -34,6 +35,7 @@ local EVENTS: { Types.LuckEvent } = {
 		distanceFactor = 1.3, -- provvisorio
 		suspenseSeconds = 1.5, -- provvisorio
 		sceneSeconds = 1.5, -- provvisorio
+		sound = "Turbo",
 	},
 	{
 		id = "MegaNitro",
@@ -43,6 +45,7 @@ local EVENTS: { Types.LuckEvent } = {
 		distanceFactor = 2, -- provvisorio
 		suspenseSeconds = 2, -- provvisorio
 		sceneSeconds = 4, -- provvisorio
+		sound = "Nitro",
 	},
 	{
 		id = "CrazyRocket",
@@ -52,6 +55,7 @@ local EVENTS: { Types.LuckEvent } = {
 		distanceFactor = 3.5, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
 		sceneSeconds = 5, -- provvisorio
+		sound = "Launch",
 	},
 	{
 		id = "CosmicPortal",
@@ -61,6 +65,7 @@ local EVENTS: { Types.LuckEvent } = {
 		distanceFactor = 6, -- provvisorio
 		suspenseSeconds = 3, -- provvisorio
 		sceneSeconds = 6, -- provvisorio
+		sound = "Warp",
 	},
 }
 
@@ -76,6 +81,7 @@ local OWN_EVENTS: { [string]: Types.LuckEvent } = {
 		distanceFactor = 2.7, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
 		sceneSeconds = 5, -- provvisorio
+		sound = "Wave",
 	},
 	-- L'auto si scompone in pixel e si ricompone più avanti.
 	Glitch = {
@@ -86,6 +92,7 @@ local OWN_EVENTS: { [string]: Types.LuckEvent } = {
 		distanceFactor = 2.7, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
 		sceneSeconds = 5, -- provvisorio
+		sound = "Zaps",
 	},
 	-- Il motore a stella esplode e spara l'auto in avanti.
 	NovaPrime = {
@@ -96,6 +103,7 @@ local OWN_EVENTS: { [string]: Types.LuckEvent } = {
 		distanceFactor = 2.7, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
 		sceneSeconds = 5, -- provvisorio
+		sound = "Star",
 	},
 }
 
@@ -121,6 +129,7 @@ local WORLD_END: Types.LuckEvent = {
 	distanceFactor = 1,
 	suspenseSeconds = 3.5, -- provvisorio
 	sceneSeconds = 8, -- provvisorio
+	-- Nessun suono: silenzio e poi la sua musica (SoundConfig.MUSIC.WorldEnd).
 }
 
 -- Da qui in su gli eventi sono rari: record a parte e premio che non dipende dai metri.
