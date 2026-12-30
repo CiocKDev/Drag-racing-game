@@ -23,6 +23,12 @@ local FLAME_COUNT = 14 -- provvisorio
 local GOOD_LAUNCH_FLAME_SCALE = 0.8 -- provvisorio
 local PERFECT_LAUNCH_FLAME_SCALE = 1.6 -- provvisorio
 
+-- Le fiamme continue delle scene fortunate, dagli scarichi.
+local LUCK_FLAME_STUDS = 5.5 -- provvisorio
+local LUCK_LIGHT_BRIGHTNESS = 7 -- provvisorio
+local FIRE_LIGHT_COLOR = Color3.fromRGB(255, 140, 40)
+local NITRO_LIGHT_COLOR = Color3.fromRGB(70, 150, 255)
+
 local LAUNCH_SMOKE_COUNTS: { [Types.ClickQuality]: number } = {
 	Miss = 3, -- provvisorio
 	Good = 9, -- provvisorio
@@ -92,6 +98,9 @@ export type Effects = {
 	flames: { ParticleEmitter },
 	launchSmokes: { ParticleEmitter },
 	fires: { ParticleEmitter },
+	luckFlames: { ParticleEmitter },
+	-- La luce fissa di una scena fortunata; nil se non c'è.
+	luckLight: Color3?,
 	shockWave: ParticleEmitter,
 	sparks: ParticleEmitter,
 	hoodSmoke: ParticleEmitter,
@@ -325,6 +334,8 @@ function CarEffects.create(car: Model, carData: Types.CarData): Effects
 		flames = {},
 		launchSmokes = {},
 		fires = {},
+		luckFlames = {},
+		luckLight = nil,
 		shockWave = shockWave,
 		sparks = sparks,
 		hoodSmoke = hoodSmoke,
@@ -383,6 +394,12 @@ function CarEffects.create(car: Model, carData: Types.CarData): Effects
 		fire.Speed = NumberRange.new(12, 24)
 		fire.Rate = 32
 		table.insert(effects.fires, fire)
+		local luckFlame = createFire(exhaust, "LuckFlame")
+		luckFlame.Size = getFlameSize(LUCK_FLAME_STUDS)
+		luckFlame.Lifetime = NumberRange.new(0.2, 0.5)
+		luckFlame.Speed = NumberRange.new(20, 38)
+		luckFlame.Rate = 60
+		table.insert(effects.luckFlames, luckFlame)
 
 		table.insert(effects.trails, createTrail(root, trailPosition, false))
 		table.insert(effects.trails, createTrail(root, exhaustPosition, true))
@@ -457,6 +474,21 @@ function CarEffects.playShift(effects: Effects, quality: Types.ClickQuality, clo
 	end
 end
 
+-- Accende o spegne le fiamme di una scena fortunata. La raffica di vento non ne ha.
+function CarEffects.setLuckLook(effects: Effects, look: Types.LuckLook?)
+	local isNitro = look == "Nitro"
+	local isBurning = isNitro or look == "Fire"
+	for _, flame in effects.luckFlames do
+		flame.Color = if isNitro then BLUE_FLAME else ORANGE_FLAME
+		flame.Enabled = isBurning
+	end
+	effects.luckLight = nil
+	if isBurning then
+		effects.luckLight = if isNitro then NITRO_LIGHT_COLOR else FIRE_LIGHT_COLOR
+		effects.shockWave:Emit(2)
+	end
+end
+
 function CarEffects.playBurned(effects: Effects)
 	effects.hoodSmoke.Enabled = true
 	-- La corsa può finire prima del fumo: non si può contare sul prossimo fotogramma.
@@ -494,8 +526,15 @@ function CarEffects.update(
 	end
 	effects.flashSeconds += frameSeconds
 	local flashStrength = 1 - math.min(effects.flashSeconds / FLASH_SECONDS, 1)
-	effects.flash.Enabled = flashStrength > 0
-	effects.flash.Brightness = FLASH_BRIGHTNESS * flashStrength
+	local luckLight = effects.luckLight
+	if luckLight then
+		effects.flash.Enabled = true
+		effects.flash.Color = luckLight
+		effects.flash.Brightness = LUCK_LIGHT_BRIGHTNESS
+	else
+		effects.flash.Enabled = flashStrength > 0
+		effects.flash.Brightness = FLASH_BRIGHTNESS * flashStrength
+	end
 
 	local look = FeedbackConfig.TRAIL_STAGES[effects.trailStage].look
 	if look == "Rainbow" then

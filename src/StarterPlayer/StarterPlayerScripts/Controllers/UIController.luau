@@ -83,7 +83,6 @@ local zoneLabel: TextLabel
 local timeLabel: TextLabel
 local rarityLabel: TextLabel
 local messageLabel: TextLabel
-local eventLabel: TextLabel
 local recordLabel: TextLabel
 -- Attraversando un portale: nome della zona e lampo su tutto lo schermo.
 local zoneNameLabel: TextLabel
@@ -187,7 +186,7 @@ local isRarityCentered = false
 
 local UIController = {}
 
-local function getRarityColor(rarity: number): Color3
+function UIController.getRarityColor(rarity: number): Color3
 	local color = TEXT_COLOR
 	for _, tier in RaceConfig.RARITY_TIERS do
 		if rarity >= tier.minRarity then
@@ -1013,7 +1012,7 @@ local function drawRarity(fromRarity: number)
 	local rarity = FeedbackMath.getCountedRarity(fromRarity, countTo, raritySeconds)
 	local scale = FeedbackMath.getBounceScale(raritySeconds, countTo < fromRarity)
 	local text = Texts.formatRarity(rarity)
-	local color = getRarityColor(rarity)
+	local color = UIController.getRarityColor(rarity)
 	if countTo < fromRarity then
 		-- Mentre scende è rossa, poi prende il suo colore.
 		local progress = math.clamp(raritySeconds / FeedbackConfig.BOUNCE_SECONDS, 0, 1)
@@ -1080,21 +1079,10 @@ function UIController.updateBounces(frameSeconds: number)
 	end
 end
 
--- Il numero che gira al momento fortuna: solo al centro, perché non è ancora quello vero.
-function UIController.showSpinningRarity(rarity: number)
-	isRarityCentered = false
-	messageScale.Scale = 1
-	setMessageLift(0)
-	messageLabel.Text = Texts.formatRarity(rarity)
-	messageLabel.TextColor3 = getRarityColor(rarity)
-end
-
--- Rarità definitiva e nome dell'evento, se c'è.
-function UIController.showLuck(luckResult: Types.LuckResult)
-	-- Il numero che girava è già arrivato qui: rimbalza senza ricontare.
-	startCount(luckResult.rarity, luckResult.rarity)
-	eventLabel.Text = Texts.EVENT_NAMES[luckResult.eventId] or ""
-	eventLabel.TextColor3 = getRarityColor(luckResult.rarity)
+-- La rarità definitiva, solo in alto a destra: quella grande sta sopra l'auto (LuckShow).
+function UIController.showLuck(rarity: number)
+	startCount(rarity, rarity)
+	UIController.showMessage("")
 end
 
 -- Numero della marcia e sua zona verde, da 0 a 1 del contagiri; nil se non si cambia più.
@@ -1145,7 +1133,6 @@ function UIController.showRace()
 	end
 	drawOvertakes()
 	rarityLabel.Text = ""
-	eventLabel.Text = ""
 	recordLabel.Visible = false
 	watchChoiceFrame.Visible = false
 	UIController.setStartVisible(true)
@@ -1229,7 +1216,9 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 	end
 	resultDistanceLabel.Text = Texts.formatDistance(result.distance)
 	resultRarityLabel.Text = if rarity then Texts.formatRarity(rarity) else ""
-	resultRarityLabel.TextColor3 = if rarity then getRarityColor(rarity) else TEXT_COLOR
+	resultRarityLabel.TextColor3 = if rarity
+		then UIController.getRarityColor(rarity)
+		else TEXT_COLOR
 	resultEventLabel.Text = if eventId then Texts.EVENT_NAMES[eventId] or "" else ""
 	resultEventLabel.TextColor3 = resultRarityLabel.TextColor3
 	resultCoinsLabel.Text = if reward
@@ -1437,8 +1426,6 @@ function UIController.init()
 		UDim2.fromScale(0.5, MESSAGE_TOP),
 		UDim2.fromScale(0.8, 0.12)
 	)
-	eventLabel =
-		createLabel(raceView, "Event", UDim2.fromScale(0.5, 0.485), UDim2.fromScale(0.8, 0.1))
 	recordLabel =
 		createLabel(raceView, "Record", UDim2.fromScale(0.5, 0.59), UDim2.fromScale(0.7, 0.1))
 	recordLabel.Text = Texts.NEW_RECORD

@@ -8,8 +8,13 @@ local LOW: Types.CameraShot = { x = 5.2, y = 2.4, z = 10, lookX = -2, lookY = 4,
 local CHASE: Types.CameraShot = { x = 0, y = 11, z = 24, lookX = 0, lookY = 2, lookZ = -20 }
 -- Di lato; il segno di X dipende dalla corsia, così la telecamera resta sopra la strada.
 local STOP: Types.CameraShot = { x = 26, y = 7, z = 6, lookX = 0, lookY = 3, lookZ = 3 } -- provvisorio
+-- Momento fortuna: di lato, vicino; poi, per il Mega Nitro, davanti al cofano. X come in STOP.
+local CLOSE: Types.CameraShot = { x = 13, y = 5, z = 7, lookX = 0, lookY = 5, lookZ = -1 } -- provvisorio
+local HOOD: Types.CameraShot = { x = 9, y = 7.5, z = -13, lookX = 0, lookY = 4.5, lookZ = -2 } -- provvisorio
 
 return {
+	CLOSE = CLOSE,
+	HOOD = HOOD,
 	LOW = LOW,
 	CHASE = CHASE,
 	STOP = STOP,
