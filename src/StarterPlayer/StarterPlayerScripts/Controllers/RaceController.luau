@@ -104,6 +104,41 @@ local function createRace(
 	-- L'avversario di cui è scritto il nome: se esce si passa a un altro.
 	local shownWatchedId: number? = nil
 	local bestDistance = setup.bestDistance
+
+	-- Che cosa serve alla telecamera. Il primo è chi guarda.
+	local function getCameraView(
+		elapsedSeconds: number?,
+		roadPosition: Vector3,
+		speed: number,
+		run: Types.Run?,
+		ownDistance: number
+	): CameraController.RaceView
+		local racers: { CameraController.RacerView } = {
+			{
+				name = setup.name,
+				color = UIController.getRacerColor(setup.userId),
+				roadPosition = CarRenderer.getRoadPosition(car),
+				distance = ownDistance,
+			},
+		}
+		for _, opponent in opponents do
+			table.insert(racers, {
+				name = opponent.name,
+				color = UIController.getRacerColor(opponent.userId),
+				roadPosition = CarRenderer.getRoadPosition(opponent.car),
+				distance = opponent.visualDistance,
+			})
+		end
+		return {
+			elapsedSeconds = elapsedSeconds,
+			run = run,
+			roadPosition = roadPosition,
+			speed = speed,
+			racers = racers,
+			recordDistance = bestDistance,
+		}
+	end
+
 	MapStreamer.update(0)
 	MapStreamer.setRecord(bestDistance)
 	-- nil finché il server non comunica l'istante del verde.
@@ -423,7 +458,11 @@ local function createRace(
 			UIController.showZoneName(enteredZone)
 			VFXController.playPortal()
 		end
-		CameraController.follow(viewPosition)
+		local run = if prediction then prediction.run else nil
+		CameraController.updateRace(
+			getCameraView(elapsedSeconds, viewPosition, viewSpeed, run, visualDistance),
+			frameSeconds
+		)
 	end
 
 	local function updateOpponents(elapsedSeconds: number?, frameSeconds: number)
@@ -473,7 +512,11 @@ local function createRace(
 		if not greenAt then
 			CarRenderer.update(car, visualDistance, frameSeconds)
 			updateOpponents(nil, frameSeconds)
-			CameraController.follow(CarRenderer.getRoadPosition(car))
+			local roadPosition = CarRenderer.getRoadPosition(car)
+			CameraController.updateRace(
+				getCameraView(nil, roadPosition, 0, nil, visualDistance),
+				frameSeconds
+			)
 			return
 		end
 		local now = workspace:GetServerTimeNow()
@@ -686,6 +729,7 @@ local function createRace(
 			leaveConnection:Disconnect()
 			SoundController.stopEngine()
 			VFXController.reset()
+			CameraController.reset()
 			CarRenderer.destroy(car)
 			for _, opponent in opponents do
 				OpponentCar.destroy(opponent)

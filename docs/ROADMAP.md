@@ -192,9 +192,9 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 11.2, 2 (regola 3), 12 · **File:** `VFXController`, `Assets/VFX`, `CarRenderer`, `UIController`
 - **Dopo:** 4.2
 
-### [ ] 4.4 Telecamera da film
+### [x] 4.4 Telecamera da film
 - **Vedrai:** volo sulla mappa all'inizio, inquadratura bassa al semaforo, zoom out a metà corsa, e alla fine la strada intera con tutti i giocatori e il record.
-- **Da fare:** tutte le righe della tabella 11.1 tranne "Momento fortuna" ed "Evento molto raro"; `MapLOD` con una striscia colorata per zona e il suo elemento gigante.
+- **Da fare:** tutte le righe della tabella 11.1 tranne "Momento fortuna" ed "Evento molto raro"; `MapLOD` con una striscia colorata per zona e il suo elemento gigante. Fatto con quello della Città al Neon; gli altri arrivano con la loro zona (fase 5), fino ad allora c'è la striscia colorata con il portale.
 - **Finito quando:** nei test nessuno zoom si sovrappone a una zona verde, con qualsiasi auto; il contagiri resta fisso; in PvP si vedono tutte le auto nello zoom.
 - **GDD:** 11.1, 13.2 · **File:** `CameraController`, `Assets/MapLOD`, `MapStreamer`, `UIController`
 - **Dopo:** 4.3

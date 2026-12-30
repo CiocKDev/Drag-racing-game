@@ -408,10 +408,10 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). 
 | Semaforo | Bassa, vicino alla ruota posteriore, leggero tremolio |
 | Partenza | L'auto scatta avanti e la telecamera la rincorre |
 | Corsa | Terza persona; il campo visivo si allarga con la velocità |
-| A metà corsa, subito dopo un cambio | **Zoom out breve**: si vedono tutte le auto e la zona |
+| A metà corsa, subito dopo un cambio | **Zoom out breve**: si vedono tutte le auto e la zona. **[P]** Se sono a più di 300 m tra loro si passa dalla mappa |
 | Momento fortuna | Primo piano sull'auto e rallentatore solo visivo |
 | Evento molto raro | **Zoom out enorme**: si vede la mappa intera e l'auto che la attraversa |
-| Ultimi secondi | **Zoom out grande**: strada a zone, segnalini dei giocatori, record |
+| Ultimi secondi | **Zoom out grande**: strada a zone, segnalini dei giocatori, record. **[P]** È una mappa in miniatura con zone lunghe uguali: in scala vera le prime sarebbero invisibili |
 | Stop | Inquadratura laterale con la distanza gigante |
 
 **Regola:** lo zoom out non deve mai disturbare un click. Quello breve parte subito dopo un cambio e finisce ben prima della zona verde successiva; quelli grandi solo quando non ci sono più click da fare. Il contagiri resta fisso sullo schermo.
@@ -508,6 +508,8 @@ ReplicatedStorage
 │   ├── PortalShape       (i pezzi dei portali, da ZoneConfig)
 │   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
 │   ├── SpectacleMotion   (linee di velocità, cartello in pezzi, monete e vento sui pali)
+│   ├── CameraConfig      (numeri delle inquadrature, sezione 11.1)
+│   ├── CameraMotion      (dove sta la telecamera in ogni momento della corsa)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
@@ -563,6 +565,8 @@ StarterPlayer/StarterPlayerScripts
     ├── RoadLandmarks     (portali tra le zone e archi nei punti importanti)
     ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)
     ├── CameraController
+    ├── MapOverview       (la mappa intera in miniatura, da Assets/MapLOD)
+    ├── RacerTags         (i segnalini sopra le auto negli zoom)
     ├── VFXController
     ├── SoundController
     ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-9 forzano un evento)

@@ -51,6 +51,10 @@ local STANDING_HEIGHT = 0.18
 -- vicino in classifica finirebbe sotto il segno del giocatore.
 local OPPONENT_OFFSETS = { -0.6, 1.6, -1.65, 2.65 }
 -- I loro bordi, uno a testa.
+-- Quanto si ingrandiscono i metri allo scadere, e in quanto tempo.
+local FINISH_DISTANCE_SCALE = 1.7 -- provvisorio
+local FINISH_GROW_SECONDS = 0.35 -- provvisorio
+
 local OPPONENT_COLORS = {
 	Color3.fromRGB(255, 75, 70),
 	Color3.fromRGB(70, 160, 255),
@@ -936,6 +940,12 @@ function UIController.setOpponents(userIds: { number })
 	end
 end
 
+-- Il colore di un giocatore sulla mappa: bianco per chi guarda.
+function UIController.getRacerColor(userId: number): Color3
+	local marker = opponentMarkers[userId]
+	return if marker then marker.BackgroundColor3 else TEXT_COLOR
+end
+
 function UIController.setOpponentDistance(userId: number, distance: number)
 	local marker = opponentMarkers[userId]
 	if marker then
@@ -1059,7 +1069,12 @@ function UIController.updateBounces(frameSeconds: number)
 		overtake.seconds += frameSeconds
 	end
 	drawOvertakes()
+	-- Al traguardo i metri diventano giganti e restano così. A corsa in corso finishSeconds è infinito.
+	local growth = if finishSeconds == math.huge
+		then 0
+		else math.min(finishSeconds / FINISH_GROW_SECONDS, 1)
 	distanceScale.Scale = FeedbackMath.getBounceScale(finishSeconds, false)
+		* (1 + (FINISH_DISTANCE_SCALE - 1) * growth)
 	for index, scale in lightScales do
 		lightSeconds[index] += frameSeconds
 		scale.Scale = FeedbackMath.getBounceScale(lightSeconds[index], false)

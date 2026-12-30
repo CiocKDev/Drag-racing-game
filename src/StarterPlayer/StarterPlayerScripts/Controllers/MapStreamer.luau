@@ -41,6 +41,12 @@ local RECORD_BOARD_HEIGHT = 12
 -- Oltre i moduli visibili: il cartello si deve leggere appena compare.
 local RECORD_VISIBLE_STUDS = 5000
 
+-- La strada semplice per gli zoom: copre anche le auto oltre i moduli. Sta appena sotto, così dove ci sono
+-- i moduli non si vede.
+local FAR_SEGMENT_STUDS = 2000
+local FAR_SEGMENTS_EACH_WAY = 5
+local FAR_ROAD_DEPTH = 0.55
+
 -- Un pezzo a bordo strada che il vento dell'auto piega attorno alla sua base.
 type WindPart = {
 	part: Part,
@@ -51,6 +57,8 @@ type WindPart = {
 	meter: number,
 	degrees: number,
 }
+
+type FarSegment = { road: Part, ground: Part }
 
 type RoadModule = {
 	-- Posto sulla strada: il modulo 0 inizia al via. nil finché non è stato posato.
@@ -71,6 +79,8 @@ local roadModules: { RoadModule } = {}
 local transition: ZoneTransition.State? = nil
 
 local road: Model
+local farRoad: Model
+local farSegments: { FarSegment } = {}
 local recordSign: Model
 local recordLabel: TextLabel
 
@@ -342,7 +352,40 @@ function MapStreamer.setRecord(distance: number)
 	recordLabel.Text = Texts.formatRecord(distance)
 end
 
+-- Mostra la strada semplice attorno a distance metri; nil la toglie.
+function MapStreamer.setFarRoad(distance: number?)
+	if not distance then
+		farRoad.Parent = nil
+		return
+	end
+	local segmentMeters = FAR_SEGMENT_STUDS / RaceMath.STUDS_PER_METER
+	for index, segment in farSegments do
+		local meter = distance + (index - FAR_SEGMENTS_EACH_WAY - 0.5) * segmentMeters
+		local look = ZoneConfig.getZoneAt(meter).look
+		local z = RaceMath.getRoadZ(meter)
+		segment.road.Position = Vector3.new(0, -FAR_ROAD_DEPTH, z)
+		segment.road.Color = Color3.fromHex(look.roadHex)
+		segment.ground.Position = Vector3.new(0, -FAR_ROAD_DEPTH - 0.6, z)
+		segment.ground.Color = Color3.fromHex(look.groundHex)
+	end
+	farRoad.Parent = workspace
+end
+
+local function createFarRoad()
+	farRoad = Instance.new("Model")
+	farRoad.Name = "FarRoad"
+	for _ = 1, 2 * FAR_SEGMENTS_EACH_WAY do
+		local roadSize = Vector3.new(ROAD_WIDTH_STUDS, 1, FAR_SEGMENT_STUDS)
+		local groundSize = Vector3.new(GROUND_WIDTH_STUDS, 1, FAR_SEGMENT_STUDS)
+		table.insert(farSegments, {
+			road = createPart(farRoad, roadSize, Vector3.zero, ROAD_COLOR),
+			ground = createPart(farRoad, groundSize, Vector3.zero, LIGHT_COLOR),
+		})
+	end
+end
+
 function MapStreamer.init()
+	createFarRoad()
 	createRecordSign()
 	road = Instance.new("Model")
 	road.Name = "Road"
