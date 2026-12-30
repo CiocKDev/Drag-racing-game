@@ -176,7 +176,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **Da fare:** portale personalizzabile da `ZoneConfig`; passaggio rapido di cielo, illuminazione e particelle; precaricamento della zona successiva; archi nei punti importanti. Le zone ancora grigie ricevono almeno cielo e colori propri.
 - **Finito quando:** nessuno scatto visibile al passaggio, anche a velocità da evento raro; il nome non copre contagiri e rarità; tornando in lobby l'atmosfera si ripristina.
 - **GDD:** 6.1, 11.2 (cambio zona), 13.2 · **File:** `ZoneConfig`, `MapStreamer`, `VFXController`, `UIController`
-- **Dopo:** 3.5
+- **Dopo:** 3.4
 
 ### [ ] 4.2 Partenza e cambi spettacolari
 - **Vedrai:** l'auto vibra e sbuffa in attesa, impenna con fiammate alla partenza precisa, tossisce fumo nero se bruciata. Ogni cambio ha la sua fiammata, quelli sbagliati fanno volare ingranaggi.
