@@ -110,13 +110,15 @@ local function getShiftError(run: Types.Run, elapsedSeconds: number): number
 	return math.abs(elapsedSeconds - run.gearStartSeconds - idealSeconds)
 end
 
-local function getShiftQuality(run: Types.Run, errorSeconds: number): Types.ClickQuality
+-- Com'è riuscito un cambio, e quanto era vicino al momento esatto: da 0 a 1.
+local function getShiftQuality(run: Types.Run, errorSeconds: number): (Types.ClickQuality, number)
 	local greenHalfSeconds = getGreenHalfSeconds(run)
 	if errorSeconds > greenHalfSeconds then
-		return "Miss"
+		return "Miss", 0
 	end
 	local perfectSeconds = greenHalfSeconds * RaceConfig.PERFECT_ZONE_SHARE
-	return if errorSeconds <= perfectSeconds then "Perfect" else "Good"
+	return if errorSeconds <= perfectSeconds then "Perfect" else "Good",
+		1 - errorSeconds / greenHalfSeconds
 end
 
 -- Quanto dura la marcia attuale, fino al limitatore. Solo finché si può cambiare.
@@ -133,12 +135,14 @@ function RaceMath.getBestHitShare(run: Types.Run): number
 	return (run.hitCount + shiftCount + 1 - run.gear) / shiftCount
 end
 
+-- errorSeconds è la distanza dal momento esatto; infinita se il cambio è automatico.
 local function enterNextGear(
 	run: Types.Run,
 	shiftSeconds: number,
 	rarity: number,
-	quality: Types.ClickQuality
+	errorSeconds: number
 )
+	local quality, closeness = getShiftQuality(run, errorSeconds)
 	local isHit = quality ~= "Miss"
 	if run.gear == #run.car.gearSeconds then
 		run.finalStartRevs =
@@ -147,6 +151,7 @@ local function enterNextGear(
 	run.gear += 1
 	run.hitCount += if isHit then 1 else 0
 	run.lastShiftQuality = quality
+	run.lastShiftCloseness = closeness
 	local hitEase = RaceConfig.LAST_SHIFT_EASE ^ (1 / math.max(#run.car.gearSeconds - 1, 1))
 	local recovery = if run.hitCount == 0
 		then RaceConfig.ALL_MISSED_EASE_RECOVERY
@@ -235,6 +240,7 @@ function RaceMath.newRun(car: Types.CarData, startResult: Types.StartResult): Ty
 		gear = 1,
 		hitCount = 0,
 		lastShiftQuality = "Miss",
+		lastShiftCloseness = 0,
 		shiftEase = 1,
 		gearStartSeconds = 0,
 		targetSpeed = 0,
@@ -271,7 +277,7 @@ function RaceMath.advance(run: Types.Run, elapsedSeconds: number)
 			run,
 			autoShiftSeconds,
 			getShiftedRarity(run, 1 / RaceConfig.SHIFTS_MAX_LOSS, 1),
-			"Miss"
+			math.huge
 		)
 	end
 	if elapsedSeconds >= RaceConfig.DURATION_SECONDS then
@@ -307,7 +313,7 @@ function RaceMath.shift(run: Types.Run, elapsedSeconds: number, randomValue: num
 		run,
 		elapsedSeconds,
 		getShiftedRarity(run, score, luck ^ RaceConfig.RARITY_GROWTH),
-		getShiftQuality(run, errorSeconds)
+		errorSeconds
 	)
 	return true
 end
@@ -318,8 +324,7 @@ function RaceMath.replayShift(run: Types.Run, elapsedSeconds: number, rarity: nu
 	if not reachClick(run, elapsedSeconds) then
 		return false
 	end
-	local quality = getShiftQuality(run, getShiftError(run, elapsedSeconds))
-	enterNextGear(run, elapsedSeconds, rarity or run.rarity, quality)
+	enterNextGear(run, elapsedSeconds, rarity or run.rarity, getShiftError(run, elapsedSeconds))
 	return true
 end
 

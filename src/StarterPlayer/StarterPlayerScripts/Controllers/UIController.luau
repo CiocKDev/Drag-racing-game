@@ -40,6 +40,9 @@ local CHARGE_FAR_COLOR = Color3.fromRGB(60, 70, 110)
 local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
 local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
+-- Dove sta la scritta al centro, in parti di schermo dall'alto.
+local MESSAGE_TOP = 0.365
+
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
 -- Altezza di una riga della classifica, in parti del suo riquadro.
@@ -156,6 +159,10 @@ local rarityScale: UIScale
 local gearScale: UIScale
 local recordScale: UIScale
 local zoneNameScale: UIScale
+-- Le luci del semaforo si gonfiano quando si accendono: secondi da allora, nell'ordine delle luci.
+local lightScales: { UIScale } = {}
+local lightSeconds: { number } = {}
+local shownLightCount = 0
 -- La rarità sta contando da countFrom a countTo; nil finché non ce n'è una.
 local countFrom: number? = nil
 local countTo = 0
@@ -180,20 +187,31 @@ local function getRarityColor(rarity: number): Color3
 	return color
 end
 
-local function createScale(label: TextLabel): UIScale
+local function createScale(label: GuiObject): UIScale
 	local scale = Instance.new("UIScale")
 	scale.Parent = label
 	return scale
 end
 
 local function createLight(parent: Instance, order: number): Frame
+	-- Il posto resta fermo: se si gonfiasse lui, sposterebbe le altre luci.
+	local slot = Instance.new("Frame")
+	slot.Name = `Light{order}`
+	slot.LayoutOrder = order
+	slot.Size = UDim2.fromScale(0.8, 0.8)
+	slot.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	slot.BackgroundTransparency = 1
+	slot.Parent = parent
+
 	local light = Instance.new("Frame")
-	light.Name = `Light{order}`
-	light.LayoutOrder = order
-	light.Size = UDim2.fromScale(0.8, 0.8)
-	light.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	light.Name = "Bulb"
+	light.AnchorPoint = Vector2.new(0.5, 0.5)
+	light.Position = UDim2.fromScale(0.5, 0.5)
+	light.Size = UDim2.fromScale(1, 1)
 	light.BackgroundColor3 = LIGHT_OFF_COLOR
-	light.Parent = parent
+	light.Parent = slot
+	lightScales[order] = createScale(light)
+	lightSeconds[order] = math.huge
 
 	local corner = Instance.new("UICorner")
 	corner.CornerRadius = UDim.new(0.5, 0)
@@ -822,6 +840,17 @@ function UIController.setTrafficLight(litYellowCount: number, isGreen: boolean)
 		light.BackgroundColor3 = if index <= litYellowCount then YELLOW_COLOR else LIGHT_OFF_COLOR
 	end
 	greenLight.BackgroundColor3 = if isGreen then GREEN_COLOR else LIGHT_OFF_COLOR
+	local lightCount = if isGreen then #lightSeconds else litYellowCount
+	for index = shownLightCount + 1, lightCount do
+		lightSeconds[index] = 0
+	end
+	if isGreen and shownLightCount < lightCount then
+		-- Al verde si gonfiano tutte insieme.
+		for index in lightSeconds do
+			lightSeconds[index] = 0
+		end
+	end
+	shownLightCount = lightCount
 end
 
 -- Metri percorsi e nome della zona in cui ci si trova.
@@ -925,9 +954,14 @@ function UIController.setTimeLeft(secondsLeft: number)
 	timeLabel.Text = Texts.formatTimeLeft(secondsLeft)
 end
 
+local function setMessageLift(lift: number)
+	messageLabel.Position = UDim2.fromScale(0.5, MESSAGE_TOP + lift)
+end
+
 function UIController.showMessage(text: string)
 	isRarityCentered = false
 	messageScale.Scale = 1
+	setMessageLift(0)
 	messageLabel.Text = text
 	messageLabel.TextColor3 = TEXT_COLOR
 end
@@ -938,6 +972,11 @@ local function drawRarity(fromRarity: number)
 	local scale = FeedbackMath.getBounceScale(raritySeconds, countTo < fromRarity)
 	local text = Texts.formatRarity(rarity)
 	local color = getRarityColor(rarity)
+	if countTo < fromRarity then
+		-- Mentre scende è rossa, poi prende il suo colore.
+		local progress = math.clamp(raritySeconds / FeedbackConfig.BOUNCE_SECONDS, 0, 1)
+		color = FAILED_COLOR:Lerp(color, progress ^ 2)
+	end
 	rarityLabel.Text = text
 	rarityLabel.TextColor3 = color
 	-- In alto a destra rimbalza la metà: sui numeri lunghi uscirebbe dallo schermo.
@@ -946,6 +985,7 @@ local function drawRarity(fromRarity: number)
 		messageLabel.Text = text
 		messageLabel.TextColor3 = color
 		messageScale.Scale = scale
+		setMessageLift(FeedbackMath.getRarityLift(fromRarity, countTo, raritySeconds))
 	end
 end
 
@@ -976,6 +1016,10 @@ function UIController.updateBounces(frameSeconds: number)
 	zoneNameSeconds += frameSeconds
 	zoneFlashSeconds += frameSeconds
 	drawZoneName()
+	for index, scale in lightScales do
+		lightSeconds[index] += frameSeconds
+		scale.Scale = FeedbackMath.getBounceScale(lightSeconds[index], false)
+	end
 	recordScale.Scale = FeedbackMath.getBounceScale(recordSeconds, false)
 	gearScale.Scale = FeedbackMath.getBounceScale(gearSeconds, false)
 	if countFrom then
@@ -987,6 +1031,7 @@ end
 function UIController.showSpinningRarity(rarity: number)
 	isRarityCentered = false
 	messageScale.Scale = 1
+	setMessageLift(0)
 	messageLabel.Text = Texts.formatRarity(rarity)
 	messageLabel.TextColor3 = getRarityColor(rarity)
 end
@@ -1314,8 +1359,12 @@ function UIController.init()
 		createLabel(raceView, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
 	rarityLabel =
 		createLabel(raceView, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
-	messageLabel =
-		createLabel(raceView, "Message", UDim2.fromScale(0.5, 0.365), UDim2.fromScale(0.8, 0.12))
+	messageLabel = createLabel(
+		raceView,
+		"Message",
+		UDim2.fromScale(0.5, MESSAGE_TOP),
+		UDim2.fromScale(0.8, 0.12)
+	)
 	eventLabel =
 		createLabel(raceView, "Event", UDim2.fromScale(0.5, 0.485), UDim2.fromScale(0.8, 0.1))
 	recordLabel =

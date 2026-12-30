@@ -214,6 +214,14 @@ export type LuckBoost = {
 -- Com'è riuscito un click. Cambia solo suono ed effetti: per la rarità conta la precisione esatta.
 export type ClickQuality = "Miss" | "Good" | "Perfect"
 
+-- Un gradino della scia: vale l'ultimo con minRarity raggiunta.
+export type TrailStage = {
+	minRarity: number,
+	look: "Line" | "Double" | "Flame" | "Rainbow",
+	widthStuds: number,
+	maxStuds: number,
+}
+
 export type ShiftKick = {
 	shakeDegrees: number,
 	zoomDegrees: number,
@@ -239,6 +247,8 @@ export type Run = {
 	hitCount: number,
 	-- Com'è riuscito l'ultimo cambio.
 	lastShiftQuality: ClickQuality,
+	-- Quanto era vicino al momento esatto: da 0, al bordo della zona verde o fuori, a 1.
+	lastShiftCloseness: number,
 	-- Quanto è largo il margine del prossimo cambio rispetto al primo, che vale 1.
 	shiftEase: number,
 	-- Secondi dal verde a cui è entrata la marcia.

@@ -73,6 +73,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **Nei ScreenGui creati da codice lo `ZIndex` è globale.** Un pannello con `ZIndex` 2 copre i suoi stessi figli: lasciarlo a 1. Per confrontare varianti grafiche senza premere Play basta un place con la ScreenGui in `StarterGui`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/AlbumController.luau
 
 - (2026-12-30) **Le scritte con `TextScaled` si fermano a 100 punti.** Nella ScreenGui si supera il limite con `RichText = true`; nei cartelli conviene abbassare `PixelsPerStud`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RoadLandmarks.luau
+- (2026-12-30) **I colori lungo una `Trail` non si vedono:** dietro l'auto entra nello schermo solo l'inizio della scia. Un arcobaleno si fa con più linee di colore diverso che cambia nel tempo. File: src/StarterPlayer/StarterPlayerScripts/Controllers/CarEffects.luau
+- (2026-12-30) **Provare gli effetti senza giocare:** in una copia temporanea, un Controller crea cinque auto con `CarRenderer.create` e ripete un effetto diverso su ognuna: una schermata li mostra tutti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/CarRenderer.luau
 
 ## Salvataggi
 

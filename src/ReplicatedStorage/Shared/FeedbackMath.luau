@@ -4,6 +4,7 @@
 local FeedbackConfig = require("./FeedbackConfig")
 local LuckConfig = require("./LuckConfig")
 local RaceConfig = require("./RaceConfig")
+local Types = require("./Types")
 
 local FeedbackMath = {}
 
@@ -37,6 +38,39 @@ function FeedbackMath.getBounceScale(bounceSeconds: number, isDrop: boolean): nu
 	local size = if isDrop then FeedbackConfig.DROP_SCALE else FeedbackConfig.BOUNCE_SCALE
 	local swing = math.cos(progress * FeedbackConfig.BOUNCE_SWINGS * 2 * math.pi)
 	return 1 + size * (1 - progress) ^ 3 * swing
+end
+
+-- Quanto la rarità è ancora lontana dal suo posto, in parti di schermo: sotto se sale, sopra se scende.
+function FeedbackMath.getRarityLift(
+	fromRarity: number,
+	toRarity: number,
+	countSeconds: number
+): number
+	local progress = math.clamp(countSeconds / FeedbackConfig.COUNT_SECONDS, 0, 1)
+	return math.sign(toRarity - fromRarity) * FeedbackConfig.RARITY_LIFT * (1 - progress) ^ 2
+end
+
+-- Grandezza della fiammata di un cambio; 0 se non c'è. closeness va da 0 a 1, il momento esatto.
+function FeedbackMath.getFlameScale(quality: Types.ClickQuality, closeness: number): number
+	if quality == "Miss" then
+		return 0
+	elseif quality == "Perfect" then
+		return FeedbackConfig.PERFECT_FLAME_SCALE
+	end
+	local smallest = FeedbackConfig.SMALL_FLAME_SCALE
+	local share = math.clamp(closeness / (1 - RaceConfig.PERFECT_ZONE_SHARE), 0, 1)
+	return smallest + (FeedbackConfig.MEDIUM_FLAME_SCALE - smallest) * share
+end
+
+-- Il gradino della scia per questa rarità, da 1.
+function FeedbackMath.getTrailStage(rarity: number): number
+	local stageIndex = 1
+	for index, stage in FeedbackConfig.TRAIL_STAGES do
+		if rarity >= stage.minRarity then
+			stageIndex = index
+		end
+	end
+	return stageIndex
 end
 
 -- Forza che resta di un colpo, da 1 a 0.

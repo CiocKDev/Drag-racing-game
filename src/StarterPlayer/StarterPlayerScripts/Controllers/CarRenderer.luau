@@ -5,6 +5,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local CarEffects = require(script.Parent.CarEffects)
 local CarMotion = require(ReplicatedStorage.Shared.CarMotion)
 local DriverModel = require(script.Parent.DriverModel)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
@@ -16,7 +17,6 @@ local GLASS_COLOR = Color3.fromRGB(190, 215, 225)
 local WHEEL_COLOR = Color3.fromRGB(35, 35, 35)
 -- Quanto la carrozzeria a blocchi scende sotto il centro delle ruote.
 local WHEEL_ARCH_HEIGHT = 0.2
-local BURNED_SMOKE_SECONDS = 2
 -- Attributo delle parti che si verniciano: dice quale dei due colori della vernice prendono.
 local PAINT_ATTRIBUTE = "PaintSlot"
 local BODY_SLOT = "Body"
@@ -30,11 +30,6 @@ local SHIFT_GLOW_DETAIL = "ShiftSpeed4"
 local SHIFT_GLOW_SECONDS = 0.6 -- provvisorio
 local SHIFT_GLOW_COLOR = Color3.fromRGB(120, 230, 255) -- provvisorio
 
--- La durata è fissa: più l'auto è veloce, più la scia è lunga.
-local TRAIL_SECONDS = 0.6 -- provvisorio
-local TRAIL_MAX_STUDS = 160 -- provvisorio
-local TRAIL_WIDTH = 0.9 -- provvisorio
-
 local CHARACTER_WAIT_SECONDS = 10
 
 local SPARKLE_COUNT = 24 -- provvisorio
@@ -43,6 +38,9 @@ local SPARKLE_SECONDS = 0.9 -- provvisorio
 -- Un pezzo che gira: offset è la sua posizione rispetto al centro della ruota, center quella della
 -- ruota rispetto all'auto.
 type SpinningPart = { part: BasePart, wheelIndex: number, center: Vector3, offset: CFrame }
+
+-- Un pezzo della carrozzeria, che un cambio esatto allunga: offset è il suo posto rispetto all'auto.
+type StretchPart = { part: BasePart, size: Vector3, offset: CFrame }
 
 type GlowPart = { part: BasePart, color: Color3, material: Enum.Material }
 
@@ -55,7 +53,16 @@ type RaceCar = {
 	seconds: number,
 	-- Secondi dalla partenza; infinito se non è ancora partita.
 	launchSeconds: number,
+	launchQuality: Types.ClickQuality,
 	isEngineOn: boolean,
+	-- Quanto è su di giri prima della partenza, da 0 a 1.
+	engineLoad: number,
+	-- Secondi dall'ultimo cambio esatto, dall'ultimo sbagliato e da quando si è bruciato il motore.
+	stretchSeconds: number,
+	joltSeconds: number,
+	burnedSeconds: number,
+	stretchParts: { StretchPart },
+	effects: CarEffects.Effects,
 	wheelRadii: { number },
 	wheelAngles: { number },
 	spinningParts: { SpinningPart },
@@ -165,8 +172,11 @@ local function buildBlocks(carData: Types.CarData): Model
 		point.WorldPosition = position
 	end
 	local tailZ = blocks.length / 2
-	createPoint("TrailLeft", Vector3.new(-blocks.width * 0.4, rootHeight, tailZ))
-	createPoint("TrailRight", Vector3.new(blocks.width * 0.4, rootHeight, tailZ))
+	local exhaustX = blocks.width * 0.2
+	createPoint("ExhaustLeft", Vector3.new(-exhaustX, wheelRadius, tailZ))
+	createPoint("ExhaustRight", Vector3.new(exhaustX, wheelRadius, tailZ))
+	createPoint("TrailLeft", Vector3.new(-blocks.width * 0.42, rootHeight, tailZ))
+	createPoint("TrailRight", Vector3.new(blocks.width * 0.42, rootHeight, tailZ))
 	-- Sul tetto: i blocchi sono pieni e dentro non si vedrebbe nessuno.
 	createPoint("DriverSeat", Vector3.new(0, roofHeight + blocks.cabinHeight, blocks.cabinOffset))
 	return car
@@ -221,25 +231,6 @@ function CarRenderer.build(
 	return car
 end
 
-local function createTrail(point: Attachment, colorHex: string)
-	local bottom = Instance.new("Attachment")
-	bottom.Name = point.Name .. "End"
-	bottom.CFrame = point.CFrame * CFrame.new(0, -TRAIL_WIDTH, 0)
-	bottom.Parent = point.Parent
-	local trail = Instance.new("Trail")
-	trail.Attachment0 = point
-	trail.Attachment1 = bottom
-	trail.Color = ColorSequence.new(Color3.fromHex(colorHex))
-	trail.Transparency = NumberSequence.new(0.15, 1)
-	trail.WidthScale = NumberSequence.new(1, 0)
-	trail.Lifetime = TRAIL_SECONDS
-	trail.MaxLength = TRAIL_MAX_STUDS
-	trail.FaceCamera = true
-	trail.LightEmission = 0.6
-	trail.LightInfluence = 0
-	trail.Parent = point.Parent
-end
-
 -- L'auto è ancora con il pivot all'origine: le posizioni nel mondo sono quelle rispetto all'auto.
 local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: Vector3): RaceCar
 	local raceCar: RaceCar = {
@@ -248,7 +239,14 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 		distance = 0,
 		seconds = 0,
 		launchSeconds = math.huge,
+		launchQuality = "Miss",
 		isEngineOn = true,
+		engineLoad = 0,
+		stretchSeconds = math.huge,
+		joltSeconds = math.huge,
+		burnedSeconds = math.huge,
+		stretchParts = {},
+		effects = CarEffects.create(car, carData),
 		wheelRadii = {},
 		wheelAngles = {},
 		spinningParts = {},
@@ -256,6 +254,7 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 		glowParts = {},
 		glowSeconds = math.huge,
 	}
+	local isSpinning: { [BasePart]: boolean } = {}
 	for index, wheelName in WHEEL_NAMES do
 		local wheel = car:FindFirstChild(wheelName) :: BasePart
 		local center = wheel.Position
@@ -267,6 +266,7 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 				descendant:IsA("BasePart")
 				and (descendant == wheel or descendant:GetAttribute(WHEEL_ATTRIBUTE) == wheelName)
 			then
+				isSpinning[descendant] = true
 				table.insert(raceCar.spinningParts, {
 					part = descendant,
 					wheelIndex = index,
@@ -274,6 +274,15 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 					offset = descendant.CFrame - center,
 				})
 			end
+		end
+	end
+	for _, descendant in car:GetDescendants() do
+		if descendant:IsA("BasePart") and not isSpinning[descendant] then
+			table.insert(raceCar.stretchParts, {
+				part = descendant,
+				size = descendant.Size,
+				offset = descendant.CFrame,
+			})
 		end
 	end
 	local folder = car:FindFirstChild("Upgrades")
@@ -302,17 +311,15 @@ function CarRenderer.create(
 	local roadPosition = Vector3.new(RaceMath.getLaneX(lane), 0, RaceMath.getRoadZ(0))
 	raceCars[car] = createRaceCar(car, carData, roadPosition)
 	car:PivotTo(CFrame.new(roadPosition))
-	for _, name in { "TrailLeft", "TrailRight" } do
-		local point = car:FindFirstChild(name, true)
-		if point and point:IsA("Attachment") then
-			createTrail(point, carData.trailHex)
-		end
-	end
 	car.Parent = workspace
 	return car
 end
 
 function CarRenderer.destroy(car: Model)
+	local raceCar = raceCars[car]
+	if raceCar then
+		CarEffects.destroy(raceCar.effects)
+	end
 	raceCars[car] = nil
 	car:Destroy()
 end
@@ -376,6 +383,28 @@ local function updateGlow(raceCar: RaceCar, frameSeconds: number)
 	end
 end
 
+-- Allunga la carrozzeria nel verso della strada; stretch 1 la rimette com'era.
+local function applyStretch(car: Model, raceCar: RaceCar, body: CFrame, stretch: number)
+	local function getScale(axis: Vector3): number
+		return Vector3.new(axis.X, axis.Y, axis.Z * stretch).Magnitude
+	end
+	for _, stretched in raceCar.stretchParts do
+		local size, offset = stretched.size, stretched.offset
+		stretched.part.Size = Vector3.new(
+			size.X * getScale(offset.XVector),
+			size.Y * getScale(offset.YVector),
+			size.Z * getScale(offset.ZVector)
+		)
+		-- Root non si sposta: porta con sé il pivot dell'auto.
+		if stretched.part ~= car.PrimaryPart then
+			local position = offset.Position
+			stretched.part.CFrame = body
+				* CFrame.new(position.X, position.Y, position.Z * stretch)
+				* offset.Rotation
+		end
+	end
+end
+
 -- Sposta l'auto lungo la sua corsia e la anima. Va chiamata a ogni fotogramma, anche da ferma.
 function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	local raceCar = raceCars[car]
@@ -383,23 +412,49 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	raceCar.distance = distance
 	raceCar.seconds += frameSeconds
 	raceCar.launchSeconds += frameSeconds
+	local wasStretched = raceCar.stretchSeconds < CarMotion.STRETCH_SECONDS
+	raceCar.stretchSeconds += frameSeconds
+	raceCar.joltSeconds += frameSeconds
+	raceCar.burnedSeconds += frameSeconds
 	raceCar.roadPosition = Vector3.new(raceCar.roadPosition.X, 0, RaceMath.getRoadZ(distance))
 	updateGlow(raceCar, frameSeconds)
 
-	local height, swayDegrees, launchDegrees = 0, 0, 0
+	local speed = if frameSeconds > 0 then math.abs(travelMeters) / frameSeconds else 0
+	local isWaiting = raceCar.isEngineOn and raceCar.launchSeconds == math.huge
+	local height, swayDegrees, noseDegrees, launchDegrees, stretch = 0, 0, 0, 0, 1
 	-- Chi ha chiesto a Roblox meno movimento vede l'auto scorrere e basta.
-	if raceCar.isEngineOn and not GuiService.ReducedMotionEnabled then
+	if GuiService.ReducedMotionEnabled then
+		stretch = 1
+	elseif raceCar.isEngineOn then
 		local style = raceCar.carData.motion
-		local speed = if frameSeconds > 0 then math.abs(travelMeters) / frameSeconds else 0
 		height, swayDegrees = CarMotion.getBodyPose(style, raceCar.seconds, speed)
-		launchDegrees = CarMotion.getLaunchDegrees(style, raceCar.launchSeconds)
+		launchDegrees = math.max(
+			CarMotion.getLaunchDegrees(style, raceCar.launchSeconds),
+			CarMotion.getWheelieDegrees(raceCar.launchQuality, raceCar.launchSeconds)
+		)
+		local shakeHeight, shakeDegrees = CarMotion.getJoltPose(raceCar.joltSeconds)
+		if isWaiting then
+			shakeHeight, shakeDegrees = CarMotion.getIdlePose(raceCar.seconds, raceCar.engineLoad)
+		end
+		height += shakeHeight
+		noseDegrees = shakeDegrees
+		stretch = CarMotion.getStretch(raceCar.stretchSeconds)
+	else
+		height, swayDegrees = CarMotion.getCoughPose(raceCar.burnedSeconds)
 	end
 	-- L'impennata alza anche le ruote davanti; saltelli e dondolio solo la carrozzeria.
 	local chassis = CFrame.new(raceCar.roadPosition)
 		* CFrame.new(0, 0, raceCar.rearAxleZ)
 		* CFrame.Angles(math.rad(launchDegrees), 0, 0)
 		* CFrame.new(0, 0, -raceCar.rearAxleZ)
-	car:PivotTo(chassis * CFrame.new(0, height, 0) * CFrame.Angles(0, 0, math.rad(swayDegrees)))
+	local body = chassis
+		* CFrame.new(0, height, 0)
+		* CFrame.Angles(math.rad(noseDegrees), 0, math.rad(swayDegrees))
+	car:PivotTo(body)
+	-- Anche nel primo fotogramma dopo la fine, per rimettere le misure esatte.
+	if wasStretched then
+		applyStretch(car, raceCar, body, stretch)
+	end
 
 	local travelStuds = travelMeters * RaceMath.STUDS_PER_METER
 	for index, radius in raceCar.wheelRadii do
@@ -408,22 +463,51 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	end
 	for _, spinning in raceCar.spinningParts do
 		spinning.part.CFrame = chassis
-			* CFrame.new(spinning.center)
+			* CFrame.new(spinning.center * Vector3.new(1, 1, stretch))
 			* CFrame.Angles(raceCar.wheelAngles[spinning.wheelIndex], 0, 0)
 			* spinning.offset
 	end
+	CarEffects.setIdle(raceCar.effects, isWaiting, raceCar.engineLoad)
+	CarEffects.update(raceCar.effects, CFrame.new(raceCar.roadPosition), speed, frameSeconds)
 end
 
--- L'auto scatta: il muso si alza.
-function CarRenderer.playLaunch(car: Model)
-	raceCars[car].launchSeconds = 0
+-- Quanto è su di giri il motore prima della partenza, da 0 a 1.
+function CarRenderer.setEngineLoad(car: Model, load: number)
+	raceCars[car].engineLoad = math.clamp(load, 0, 1)
 end
 
--- Con l'ultimo potenziamento del cambio il motore si illumina a ogni cambio azzeccato.
-function CarRenderer.playShift(car: Model, quality: Types.ClickQuality)
-	if quality ~= "Miss" then
-		raceCars[car].glowSeconds = 0
+-- La scia cresce con la rarità.
+function CarRenderer.setRarity(car: Model, rarity: number)
+	CarEffects.setRarity(raceCars[car].effects, rarity)
+end
+
+-- L'auto scatta: più la partenza è precisa, più il muso si alza.
+function CarRenderer.playLaunch(car: Model, quality: Types.ClickQuality)
+	local raceCar = raceCars[car]
+	raceCar.isEngineOn = true
+	raceCar.launchSeconds = 0
+	raceCar.launchQuality = quality
+	CarEffects.playLaunch(raceCar.effects, quality)
+end
+
+-- Il motore si spegne: l'auto non è partita.
+function CarRenderer.stopEngine(car: Model)
+	raceCars[car].isEngineOn = false
+end
+
+-- Con l'ultimo potenziamento del cambio il motore si illumina a ogni cambio azzeccato. closeness va da
+-- 0 a 1, il momento esatto.
+function CarRenderer.playShift(car: Model, quality: Types.ClickQuality, closeness: number)
+	local raceCar = raceCars[car]
+	if quality == "Miss" then
+		raceCar.joltSeconds = 0
+	else
+		raceCar.glowSeconds = 0
 	end
+	if quality == "Perfect" then
+		raceCar.stretchSeconds = 0
+	end
+	CarEffects.playShift(raceCar.effects, quality, closeness)
 end
 
 -- Scintille attorno a un dettaglio appena comprato. Se l'auto è ancora a blocchi non c'è niente da
@@ -452,32 +536,12 @@ function CarRenderer.playUpgrade(car: Model, detailName: string)
 	end
 end
 
--- Fumo dal cofano per la partenza bruciata.
+-- Partenza bruciata: il motore tossisce fumo nero e l'auto resta ferma.
 function CarRenderer.playBurnedStart(car: Model)
-	raceCars[car].isEngineOn = false
-	local root = car.PrimaryPart
-	if not root then
-		return
-	end
-	local hood = Instance.new("Attachment")
-	hood.Name = "HoodSmoke"
-	hood.Position = Vector3.new(0, root.Size.Y / 2, -root.Size.Z / 2 + 1.5)
-	hood.Parent = root
-
-	local smoke = Instance.new("ParticleEmitter")
-	smoke.Texture = "rbxasset://textures/particles/smoke_main.dds"
-	smoke.Color = ColorSequence.new(Color3.fromRGB(45, 45, 45))
-	smoke.Transparency = NumberSequence.new(0.2, 1)
-	smoke.Size = NumberSequence.new(3, 10)
-	smoke.Lifetime = NumberRange.new(0.6, 1.1)
-	smoke.Speed = NumberRange.new(10, 14)
-	smoke.SpreadAngle = Vector2.new(20, 20)
-	smoke.Rate = 40
-	smoke.Parent = hood
-
-	task.delay(BURNED_SMOKE_SECONDS, function()
-		hood:Destroy()
-	end)
+	local raceCar = raceCars[car]
+	raceCar.isEngineOn = false
+	raceCar.burnedSeconds = 0
+	CarEffects.playBurned(raceCar.effects)
 end
 
 return CarRenderer

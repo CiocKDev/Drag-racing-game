@@ -11,7 +11,23 @@ local SHIFT_KICKS: { [Types.ClickQuality]: Types.ShiftKick } = {
 	Perfect = { shakeDegrees = 1.1, zoomDegrees = 9 }, -- provvisorio
 }
 
+-- La scia cresce con la rarità.
+local TRAIL_STAGES: { Types.TrailStage } = {
+	{ minRarity = 2, look = "Line", widthStuds = 0.5, maxStuds = 110 }, -- provvisorio
+	{ minRarity = 100, look = "Double", widthStuds = 0.65, maxStuds = 150 }, -- provvisorio
+	{ minRarity = 10000, look = "Flame", widthStuds = 0.9, maxStuds = 190 }, -- provvisorio
+	{ minRarity = 1000000, look = "Rainbow", widthStuds = 1.2, maxStuds = 240 }, -- provvisorio
+}
+
 local FeedbackConfig = {
+	TRAIL_STAGES = TRAIL_STAGES,
+	-- Grandezza della fiammata agli scarichi: un cambio buono va dalla più piccola alla media, secondo
+	-- quanto è vicino al centro della zona verde.
+	SMALL_FLAME_SCALE = 0.5, -- provvisorio
+	MEDIUM_FLAME_SCALE = 1, -- provvisorio
+	PERFECT_FLAME_SCALE = 1.6, -- provvisorio
+	-- La nuova rarità arriva da sotto se sale e da sopra se scende, da questa parte di schermo.
+	RARITY_LIFT = 0.045, -- provvisorio
 	SHIFT_KICKS = SHIFT_KICKS,
 	-- In quanto tempo il numero conta dalla vecchia alla nuova rarità.
 	COUNT_SECONDS = 0.35, -- provvisorio

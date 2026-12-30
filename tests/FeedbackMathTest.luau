@@ -109,6 +109,37 @@ return {
 		assert(FeedbackMath.getGearVolume(0) == 0)
 	end,
 
+	["la fiammata cresce con la precisione e un cambio sbagliato non ce l'ha"] = function()
+		assert(FeedbackMath.getFlameScale("Miss", 0) == 0)
+		local edge = FeedbackMath.getFlameScale("Good", 0)
+		local near = FeedbackMath.getFlameScale("Good", 1 - RaceConfig.PERFECT_ZONE_SHARE)
+		assert(edge > 0 and near > edge)
+		assert(FeedbackMath.getFlameScale("Perfect", 1) > near)
+	end,
+
+	["la scia ha un gradino per ogni soglia e cresce sempre"] = function()
+		local stages = FeedbackConfig.TRAIL_STAGES
+		assert(stages[1].minRarity == RaceConfig.MIN_RARITY)
+		for index, stage in stages do
+			assert(FeedbackMath.getTrailStage(stage.minRarity) == index)
+			local previous = stages[index - 1]
+			if previous then
+				assert(FeedbackMath.getTrailStage(stage.minRarity - 1) == index - 1)
+				assert(
+					stage.widthStuds > previous.widthStuds and stage.maxStuds > previous.maxStuds
+				)
+			end
+		end
+		assert(FeedbackMath.getTrailStage(HIGHEST_RARITY) == #stages)
+	end,
+
+	["la rarità arriva da sotto se sale, da sopra se scende, e si ferma al suo posto"] = function()
+		assert(FeedbackMath.getRarityLift(200, 5000, 0) > 0)
+		assert(FeedbackMath.getRarityLift(5000, 200, 0) < 0)
+		assert(FeedbackMath.getRarityLift(500, 500, 0) == 0)
+		assert(FeedbackMath.getRarityLift(200, 5000, FeedbackConfig.COUNT_SECONDS) == 0)
+	end,
+
 	["lo scossone si spegne"] = function()
 		assert(FeedbackMath.getShakeStrength(0) == 1)
 		assert(FeedbackMath.getShakeStrength(FeedbackConfig.SHAKE_SECONDS) == 0)

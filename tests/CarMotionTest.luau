@@ -49,4 +49,68 @@ return {
 		end
 		assert(highest > RUSTY.launchDegrees / 2)
 	end,
+
+	["in attesa ogni auto trema, di più a motore carico, senza affondare"] = function()
+		local calmest, wildest = 0, 0
+		for step = 0, 200 do
+			local calm = CarMotion.getIdlePose(step / 60, 0)
+			local wild = CarMotion.getIdlePose(step / 60, 1)
+			assert(calm >= 0 and wild >= calm)
+			calmest, wildest = math.max(calmest, calm), math.max(wildest, wild)
+		end
+		assert(calmest > 0 and wildest > calmest)
+	end,
+
+	["solo una partenza precisa impenna, e il muso torna sempre giù"] = function()
+		local half = CarMotion.WHEELIE_SECONDS / 3
+		assert(CarMotion.getWheelieDegrees("Miss", half) == 0)
+		local good = CarMotion.getWheelieDegrees("Good", half)
+		assert(good > 0 and CarMotion.getWheelieDegrees("Perfect", half) > good)
+		for step = 0, 50 do
+			local seconds = CarMotion.WHEELIE_SECONDS * step / 50
+			assert(CarMotion.getWheelieDegrees("Perfect", seconds) >= 0)
+		end
+		assert(CarMotion.getWheelieDegrees("Perfect", CarMotion.WHEELIE_SECONDS) == 0)
+		assert(CarMotion.getWheelieDegrees("Perfect", math.huge) == 0)
+	end,
+
+	["allungo, sobbalzo e tosse partono e finiscono con l'auto normale"] = function()
+		assert(CarMotion.getStretch(CarMotion.STRETCH_SECONDS / 4) > 1.1)
+		assert(CarMotion.getStretch(0) == 1)
+		assert(CarMotion.getStretch(CarMotion.STRETCH_SECONDS) == 1)
+		assert(CarMotion.getStretch(math.huge) == 1)
+		for getPose, duration in
+			{
+				[CarMotion.getJoltPose] = CarMotion.JOLT_SECONDS,
+				[CarMotion.getCoughPose] = CarMotion.COUGH_SECONDS,
+			}
+		do
+			local highest = 0
+			for step = 0, 50 do
+				local height = getPose(duration * step / 50)
+				assert(height >= 0, "la carrozzeria affonda")
+				highest = math.max(highest, height)
+			end
+			assert(highest > 0.3)
+			for _, seconds in { 0, duration, math.huge } do
+				local height, degrees = getPose(seconds)
+				assert(height == 0 and degrees == 0)
+			end
+		end
+	end,
+
+	["gli ingranaggi volano separati, non finiscono sottoterra e restano vicini all'auto"] = function()
+		for index = 1, CarMotion.GEAR_COUNT do
+			local highest = 0
+			for step = 0, 50 do
+				local x, y, z = CarMotion.getGearPose(index, CarMotion.GEAR_SECONDS * step / 50)
+				assert(y >= 0 and math.abs(x) < 12 and z >= 0 and z < 12)
+				highest = math.max(highest, y)
+			end
+			assert(highest > 4)
+		end
+		local left = CarMotion.getGearPose(1, 0.5)
+		local right = CarMotion.getGearPose(CarMotion.GEAR_COUNT, 0.5)
+		assert(left < 0 and right > 0)
+	end,
 }
