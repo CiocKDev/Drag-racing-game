@@ -135,4 +135,27 @@ return {
 			end
 		end
 	end,
+	["in una gara tra amici il premio cala a ogni vittoria contro la stessa compagnia"] = function()
+		local previous = RewardConfig.getFriendWinFactor(0)
+		assert(previous < RewardConfig.DUEL_WIN_FACTOR, "meno di una vittoria in coda")
+		assert(previous > RewardConfig.SOLO_FACTOR, "più del Solo")
+		for wins = 1, 9 do
+			local factor = RewardConfig.getFriendWinFactor(wins)
+			assert(factor < previous, `vittoria {wins + 1} deve rendere meno della {wins}`)
+			assert(
+				factor > RewardConfig.SOLO_FACTOR,
+				`vittoria {wins + 1} deve restare sopra il Solo`
+			)
+			previous = factor
+		end
+	end,
+
+	["in una gara tra amici paga solo chi vince, una volta sola"] = function()
+		assert(
+			RewardConfig.getPrivateResultFactor(1, false, 0) == RewardConfig.getFriendWinFactor(0),
+			"vittoria"
+		)
+		assert(RewardConfig.getPrivateResultFactor(2, false, 0) == 0, "secondo posto niente")
+		assert(RewardConfig.getPrivateResultFactor(1, true, 0) == 0, "pareggio niente")
+	end,
 }

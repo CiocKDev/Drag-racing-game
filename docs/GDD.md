@@ -563,7 +563,10 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `BuyUpgrade` | Client → Server (RemoteFunction) | id auto, id statistica → esito |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice, vuoto per il colore originale → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
-| `CreatePrivateRace` / `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | eventuale id gara → esito |
+| `CreatePrivateRace` **[N]** | Client → Server (RemoteFunction) | id di chi invitare → id della gara, oppure nil |
+| `JoinPrivateRace` **[N]** | Client → Server (RemoteFunction) | id della gara (0: qualunque invito ricevuto) → esito |
+| `StartPrivateRace` **[N]** | Client → Server (RemoteFunction) | id della gara → esito; solo chi l'ha creata, con almeno due giocatori |
+| `PrivateRaceUpdate` **[N]** | Server → Client | id della gara (nil se chiusa), nomi dei partecipanti, se si è dentro, se si è chi l'ha creata |
 | `Rematch` **[N]** | Client → Server | id gara |
 | `ServerEvent` **[N]** | Server → Client | evento, inizio, fine |
 | `ForceEvent` | Client → Server | id evento da forzare; ascoltato solo in Studio, per le prove |

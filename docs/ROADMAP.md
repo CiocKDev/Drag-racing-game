@@ -155,7 +155,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituiscono le ombre del 3.2. I numeri degli altri punti non cambiano.
 
-### [ ] 3.4 Gare tra amici
+### [x] 3.4 Gare tra amici
 - **Vedrai:** crei una gara privata, inviti chi vuoi e parti senza coda. C'è INVITA AMICI in lobby e a fine corsa.
 - **Da fare:** `CreatePrivateRace` e `JoinPrivateRace`; elenco dei partecipanti e avvio; invito di Roblox; premio tra Solo e vittoria in coda, che cala contro la stessa persona.
 - **Finito quando:** solo gli invitati entrano; se chi ha creato la gara esce, gli altri non restano bloccati; battere dieci volte la stessa persona rende sempre meno.

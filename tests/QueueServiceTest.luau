@@ -4,6 +4,7 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
+local FriendRaceRules = require("../src/ReplicatedStorage/Shared/FriendRaceRules")
 local GhostConfig = require("../src/ReplicatedStorage/Shared/GhostConfig")
 local GhostRun = require("../src/ReplicatedStorage/Shared/GhostRun")
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
@@ -52,8 +53,19 @@ local function newServer()
 	for _, name in { "JoinQueue", "LeaveQueue", "RaceReady", "Click", "ForceEvent" } do
 		remotes[name] = { OnServerEvent = newSignal() }
 	end
+	for _, name in { "CreatePrivateRace", "JoinPrivateRace", "StartPrivateRace" } do
+		remotes[name] = {}
+	end
 	for _, name in
-		{ "QueueUpdate", "RaceSetup", "RaceStart", "ClickResult", "LuckReveal", "RaceResult" }
+		{
+			"QueueUpdate",
+			"RaceSetup",
+			"RaceStart",
+			"ClickResult",
+			"LuckReveal",
+			"RaceResult",
+			"PrivateRaceUpdate",
+		}
 	do
 		remotes[name] = {
 			FireClient = function(_, player, ...)
@@ -81,6 +93,7 @@ local function newServer()
 			Remotes = remotes,
 			Shared = {
 				CarConfig = CarConfig,
+				FriendRaceRules = FriendRaceRules,
 				GhostConfig = GhostConfig,
 				GhostRun = GhostRun,
 				LuckConfig = LuckConfig,
@@ -342,6 +355,21 @@ local function replayDistance(server, viewer, ownerId: number): number
 	local run = assert(prediction, "Partenza mai comunicata").run
 	RaceMath.advance(run, RaceConfig.DURATION_SECONDS)
 	return RaceMath.getVisualDistance(run, RaceMath.getFinishSeconds(run))
+end
+
+-- Gara tra amici tra due giocatori: il padrone la crea, l'invitato entra, il padrone la fa partire.
+-- Porta la gara fino al verde. Restituisce id della gara e istante del verde.
+local function startFriendDuel(server, host, guest): (number, number)
+	local privateRaceId = server.invoke("CreatePrivateRace", host, { guest.UserId })
+	assert(privateRaceId ~= nil, "la gara tra amici non si è creata")
+	assert(server.invoke("JoinPrivateRace", guest, privateRaceId), "l'invitato non è entrato")
+	assert(server.invoke("StartPrivateRace", host, privateRaceId), "la gara non è partita")
+	local raceId = server.getLast(host, "RaceSetup")[1]
+	server.send("RaceReady", host, raceId)
+	server.send("RaceReady", guest, raceId)
+	local greenAt = server.getLast(host, "RaceStart")[2]
+	server.advance(greenAt - server.now)
+	return raceId, greenAt
 end
 
 return {
@@ -1034,5 +1062,80 @@ return {
 		server.send("JoinQueue", racer, "Multiplayer")
 		server.advance(60)
 		assert(#server.messages[racer] == 0, "È partita una corsa")
+	end,
+	["gara tra amici: entrano solo gli invitati, e chi non è invitato non vede nulla"] = function()
+		local server = newServer()
+		local host, guest, stranger = server.join(1), server.join(2), server.join(3)
+		assert(server.invoke("CreatePrivateRace", host, { 1 }) == nil, "non ci si invita da soli")
+		local privateRaceId = server.invoke("CreatePrivateRace", host, { 2 })
+		assert(privateRaceId ~= nil, "la gara non si è creata")
+		assert(
+			not server.invoke("JoinPrivateRace", stranger, privateRaceId),
+			"un estraneo è entrato"
+		)
+		assert(not server.invoke("JoinPrivateRace", stranger, 0), "un estraneo è entrato senza id")
+		assert(server.count(stranger, "PrivateRaceUpdate") == 0, "l'estraneo ha visto la gara")
+		assert(server.invoke("JoinPrivateRace", guest, privateRaceId), "l'invitato non è entrato")
+		assert(not server.invoke("JoinPrivateRace", guest, privateRaceId), "è entrato due volte")
+		local names = server.getLast(host, "PrivateRaceUpdate")[2]
+		assert(#names == 2, "l'elenco dei partecipanti non è completo")
+	end,
+
+	["gara tra amici: se chi l'ha creata esce, gli altri sono liberi di giocare"] = function()
+		local server = newServer()
+		local host, first, second = server.join(1), server.join(2), server.join(3)
+		local privateRaceId = server.invoke("CreatePrivateRace", host, { 2, 3 })
+		assert(server.invoke("JoinPrivateRace", first, privateRaceId))
+		assert(server.invoke("JoinPrivateRace", second, privateRaceId))
+		server.leave(host)
+		assert(server.getLast(first, "PrivateRaceUpdate")[1] == nil, "la gara è ancora aperta")
+		assert(server.getLast(second, "PrivateRaceUpdate")[1] == nil, "la gara è ancora aperta")
+		assert(not server.invoke("StartPrivateRace", first, privateRaceId), "una gara chiusa parte")
+		startDuel(server, first, second)
+		assert(server.count(first, "RaceSetup") == 1, "non si può più giocare")
+	end,
+
+	["gara tra amici: la parte solo chi l'ha creata, con almeno due giocatori"] = function()
+		local server = newServer()
+		local host, guest = server.join(1), server.join(2)
+		local privateRaceId = server.invoke("CreatePrivateRace", host, { 2 })
+		assert(not server.invoke("StartPrivateRace", host, privateRaceId), "parte da soli")
+		assert(server.invoke("JoinPrivateRace", guest, privateRaceId))
+		assert(
+			not server.invoke("StartPrivateRace", guest, privateRaceId),
+			"la fa partire un invitato"
+		)
+		assert(server.invoke("StartPrivateRace", host, privateRaceId), "in due non parte")
+		assert(server.getLast(host, "RaceSetup")[3] == "Duel", "in due non è un 1v1")
+	end,
+
+	["gara tra amici: il premio cala a ogni vittoria contro la stessa persona"] = function()
+		local server = newServer()
+		local host, guest = server.join(1), server.join(2)
+		local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
+		local previousCoins = nil
+		for round = 1, 10 do
+			local raceId, greenAt = startFriendDuel(server, host, guest)
+			pressStart(server, guest, raceId, greenAt, 0.3)
+			pressStart(server, host, raceId, greenAt, 0)
+			local shiftSeconds = car.gearSeconds[1] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+			shiftAt(server, host, raceId, greenAt, 1, shiftSeconds)
+			server.advance(60)
+			local results = server.getLast(host, "RaceResult")[2]
+			assert(
+				results[1].userId == 1 and results[1].place == 1,
+				`round {round}: non ha vinto chi doveva`
+			)
+			assert(results[2].reward.distanceCoins == 0, `round {round}: chi perde ha preso monete`)
+			local coins = results[1].reward.distanceCoins
+			assert(coins > 0, `round {round}: la vittoria non paga`)
+			if previousCoins then
+				assert(
+					coins < previousCoins,
+					`round {round}: {coins} non è meno di {previousCoins}`
+				)
+			end
+			previousCoins = coins
+		end
 	end,
 }

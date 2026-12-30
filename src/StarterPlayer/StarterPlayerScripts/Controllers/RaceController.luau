@@ -6,6 +6,7 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local SocialService = game:GetService("SocialService")
 local StarterGui = game:GetService("StarterGui")
 
 local CameraController = require(script.Parent.CameraController)
@@ -66,6 +67,8 @@ local lastMode: Types.RaceMode = "Solo"
 local waitingMode: Types.RaceMode? = nil
 -- Distingue l'ultima notizia sulla coda dalle precedenti.
 local queueUpdateNumber = 0
+-- La gara tra amici aperta in cui siamo o siamo invitati; nil se nessuna.
+local privateRaceId: number? = nil
 
 local RaceController = {}
 
@@ -715,6 +718,57 @@ local function leaveQueue()
 	Remotes.LeaveQueue:FireServer()
 end
 
+-- Chi c'è nella gara tra amici aperta; nil quando si chiude. Il server dice anche se siamo dentro e chi
+-- ha creato la gara.
+local function onPrivateRaceUpdate(
+	raceId: number?,
+	names: { string },
+	isMember: boolean,
+	isHost: boolean
+)
+	privateRaceId = raceId
+	if not raceId then
+		UIController.setPrivateRace(nil, false, false)
+		return
+	end
+	UIController.setPrivateRace(names, isMember, isHost)
+end
+
+-- Crea una gara tra amici con questi giocatori e manda l'invito di Roblox a ciascuno. L'amico che non
+-- è ancora nel server entra da solo: al suo arrivo prova a entrare nella gara che lo ha invitato.
+local function createPrivateRace(players: { Player })
+	local userIds: { number } = {}
+	for index, player in players do
+		userIds[index] = player.UserId
+	end
+	local raceId = Remotes.CreatePrivateRace:InvokeServer(userIds)
+	if not raceId then
+		UIController.showLobbyMessage(Texts.PRIVATE_INVALID)
+		return
+	end
+	for _, player in players do
+		local ok, problem = pcall(function()
+			SocialService:PromptGameInvite(player)
+		end)
+		if not ok then
+			warn(`Invito non mandato a {player.Name}: {problem}`)
+		end
+	end
+end
+
+local function joinPrivateRace()
+	Remotes.JoinPrivateRace:InvokeServer(privateRaceId or 0)
+end
+
+local function startPrivateRace()
+	if privateRaceId then
+		local started = Remotes.StartPrivateRace:InvokeServer(privateRaceId)
+		if not started then
+			UIController.showLobbyMessage(Texts.PRIVATE_NEED_TWO)
+		end
+	end
+end
+
 function RaceController.start()
 	if not game:IsLoaded() then
 		game.Loaded:Wait()
@@ -728,11 +782,15 @@ function RaceController.start()
 	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)
 	Remotes.LuckReveal.OnClientEvent:Connect(onLuckReveal)
 	Remotes.RaceResult.OnClientEvent:Connect(onRaceResult)
+	Remotes.PrivateRaceUpdate.OnClientEvent:Connect(onPrivateRaceUpdate)
 	UIController.setReplayHandler(replay)
 	UIController.setLeaveQueueHandler(leaveQueue)
 	UIController.setLobbyHandler(goToLobby)
+	UIController.setPrivateHandlers(joinPrivateRace, startPrivateRace, createPrivateRace)
 	LobbyController.setPlayHandler(requestRace)
 	goToLobby()
+	-- Chi arriva da un invito entra subito nella gara che lo ha invitato, se c'è ancora.
+	joinPrivateRace()
 end
 
 return RaceController

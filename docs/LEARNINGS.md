@@ -26,6 +26,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-29) **Provare una gara tra due giocatori da soli:** in Studio, menu Test in alto a sinistra → Server & Clients, 2 giocatori, Play. Con il pilota automatico qui sopra in una copia temporanea, ogni finestra scrive il suo file di log: si confrontano posizioni e classifica. Dal terminale (`-task StartServer`) non parte.
 - (2026-12-30) **Se in lobby lo schermo è tutto giallo, rosso o blu non è un difetto della luce:** il personaggio è fermo appena oltre un arco e la telecamera guarda attraverso il suo velo colorato. File: src/Workspace/Lobby/Plaza.model.json
 
+- (2026-12-30) **Nei test di `QueueService` gli argomenti dei messaggi partono dall'id della gara.** `RaceSetup` è `[1]` id, `[2]` setup, `[3]` modalità: con `[2]` si legge la tabella sbagliata. File: tests/QueueServiceTest.luau
+
 ## Luau e API di Roblox
 
 - (2026-12-27) **Le tabelle dei Config lette con una chiave variabile vanno annotate.** Senza `{ Types.RarityTier }` o `{ [string]: ... }` il controllo dei tipi fallisce con `Cannot add indexer to table` o `Cannot iterate over a table without indexer`, anche se i test passano. File: src/ReplicatedStorage/Shared/RaceConfig.luau
@@ -37,6 +39,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **Corse simulate con la prima auto** (errore tipico del giocatore a ogni click → distanza mediana, corse sotto 100 m, corse con un evento): 0,02 s → 930 m, 0%, 28%; 0,04 s → 730 m, 0%, 14%; 0,08 s → 365 m, 11%, 5%; 0,16 s → 120 m, 46%, 2%; 0,25 s → 60 m, 66%, 1%. Per cambi azzeccati: 1 su 5 → 39 m, 5 su 5 → 890 m. File: src/ReplicatedStorage/Shared/RaceConfig.luau
 - (2026-12-28) **Frequenza vera degli eventi con le auto Leggendarie** (errore tipico → nessun evento / Vento / Super Turbo / Mega Nitro / Razzo / Portale / FINE DEL MONDO): 0,16 s → 98,3 / 1,1 / 0,5 / 0,1 / 0 / 0 / 0%; 0,08 s → 94,8 / 3,3 / 1,4 / 0,4 / 0,07 / 0,01 / 0,02%; 0,04 s → 86,7 / 7,7 / 3,8 / 1,4 / 0,4 / 0,13 / 0,03%. Le altre fasce hanno Super Turbo al posto degli eventi riservati; nelle Leggendarie circa metà dei Mega Nitro diventa l'evento proprio. FINE DEL MONDO è 0,1% delle sole corse con tutti i cambi azzeccati. La tabella si ristampa con `lune run tests/run`. File: src/ReplicatedStorage/Shared/LuckConfig.luau
 - (2026-12-29) **Con auto più forti si rompe la frenata, poi la strada è troppo corta.** L'ultima auto potenziata al massimo, con la rarità più alta, fa circa 58.000 m anche senza evento: `ROAD_LENGTH` deve restare ben oltre. Dopo un ultimo cambio fortunatissimo l'auto più forte va a migliaia di metri al secondo: `MAX_BRAKE_DISTANCE` e `LuckBoost.brakeSeconds` la fermano dentro la strada. I test lo controllano su tutte le auto di `CAR_LIST`. File: src/ReplicatedStorage/Shared/RaceMath.luau
+
+- (2026-12-30) **Le vittorie contro la stessa compagnia (gare tra amici) stanno solo in memoria del server.** `friendWins` in `RaceService` riparte da zero a ogni riavvio: se serve che durino, vanno salvate nei dati del giocatore con un campo nuovo e la migrazione. File: src/ServerScriptService/Services/RaceService.luau
 
 ## Rete e sicurezza
 
