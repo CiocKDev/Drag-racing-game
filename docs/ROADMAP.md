@@ -207,7 +207,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **Dopo:** 4.4
 - **Serve l'autore:** scegliere o caricare gli audio che l'AI non può ottenere.
 
-### [ ] 4.6 Fortuna: Vento, Super Turbo, Mega Nitro
+### [x] 4.6 Fortuna: Vento, Super Turbo, Mega Nitro
 - **Vedrai:** il numero della rarità gira gigante sopra l'auto come in una slot cartoon, con primo piano e rallentatore. Poi parte una raffica, una fiammata o il Mega Nitro con le bombole che escono dal cofano.
 - **Da fare:** numero che gira, con cifre che si aggiungono e suspense che cresce con la rarità; telecamera del momento fortuna; scene dei livelli 1, 2 e 3.
 - **Finito quando:** le tre scene si distinguono senza leggere il testo; dopo il rallentatore l'auto è nella posizione ufficiale; tutti in gara vedono la scena; il livello 0 non annoia né dà una falsa vittoria.
