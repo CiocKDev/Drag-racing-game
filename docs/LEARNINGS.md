@@ -78,6 +78,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-30) **Provare da soli un duello intero:** nella copia temporanea uno script del server manda al client `RaceSetup`, `RaceStart`, `ClickResult` e `RaceResult` con un avversario inventato (va aggiunto a `default.project.json`), e un Controller scrive con `print` che cosa c'è sullo schermo. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 - (2026-12-30) **Guardare un istante preciso della gara:** nella copia temporanea si sostituisce `workspace:GetServerTimeNow()` di `RaceController` e `InputController` con un orologio che si ferma qualche secondo ai momenti scelti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 - (2026-12-30) **I tempi degli effetti spenti valgono `math.huge`:** nelle formule `infinito - infinito` dà `NaN` e l'effetto resta acceso. Ogni formula va provata anche con `math.huge`. File: src/ReplicatedStorage/Shared/SpectacleMotion.luau
+- (2026-12-30) **Guardare l'interfaccia da telefono senza simulatore:** nella copia temporanea si spostano i figli della ScreenGui in un Frame di 844×390 punti e un Controller mostra una schermata per volta con dati finti a ogni tasto. File: src/StarterPlayer/StarterPlayerScripts/Controllers/UIController.luau
+- (2026-12-30) **Il contagiri e la carica non sono in scala:** `GaugeMotion.getPosition` porta il momento esatto al centro solo nel disegno. Tempi e zona verde restano in `RaceMath` e `RaceConfig`: non ricavarli dalla posizione sullo schermo. File: src/ReplicatedStorage/Shared/GaugeMotion.luau
 
 ## Salvataggi
 

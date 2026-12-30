@@ -220,8 +220,8 @@ local function createStripButton(name: string, x: number, color: Color3, text: s
 	return UIElements.createButton(
 		strip,
 		name,
-		UDim2.fromScale(x, 0.52),
-		UDim2.fromScale(0.42, 0.38),
+		UDim2.fromScale(x, 0.59),
+		UDim2.fromScale(0.42, 0.34),
 		color,
 		text,
 		if color == COLORS.Danger then "Outline" else "Fill",
@@ -236,14 +236,14 @@ local function createStrip(parent: Frame)
 		"FriendRace",
 		Vector2.new(1, 0),
 		UDim2.fromScale(0.988, 0.135),
-		UDim2.fromScale(0.34, 0.17),
+		UDim2.fromScale(0.32, 0.2),
 		COLORS.Friends
 	)
 	stripLabel = UIElements.createLabel(
 		strip,
 		"Text",
-		UDim2.fromScale(0.5, 0.07),
-		UDim2.fromScale(0.94, 0.4),
+		UDim2.fromScale(0.5, 0.05),
+		UDim2.fromScale(0.94, 0.46),
 		"Note"
 	)
 	joinButton = createStripButton("Join", RIGHT_BUTTON_X, COLORS.Go, Texts.PRIVATE_JOIN)

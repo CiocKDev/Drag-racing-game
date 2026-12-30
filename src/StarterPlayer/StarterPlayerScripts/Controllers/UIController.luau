@@ -334,7 +334,7 @@ local function createResultView(parent: Instance)
 	coinsRow.Name = "CoinsRow"
 	coinsRow.AnchorPoint = Vector2.new(0.5, 1)
 	coinsRow.Position = UDim2.fromScale(0.5, 0.97)
-	coinsRow.Size = UDim2.fromScale(0.94, 0.25)
+	coinsRow.Size = UDim2.fromScale(0.94, 0.265)
 	coinsRow.BackgroundColor3 = COLORS.Row
 	coinsRow.BorderSizePixel = 0
 	coinsRow.Parent = summary
@@ -342,16 +342,16 @@ local function createResultView(parent: Instance)
 	resultCoinsLabel = createLabel(
 		coinsRow,
 		"Coins",
-		UDim2.fromScale(0.5, 0.06),
-		UDim2.fromScale(0.94, 0.5),
+		UDim2.fromScale(0.5, 0.04),
+		UDim2.fromScale(0.94, 0.42),
 		"Title"
 	)
 	resultCoinsLabel.TextColor3 = COINS_COLOR
 	resultDetailLabel = createLabel(
 		coinsRow,
 		"Detail",
-		UDim2.fromScale(0.5, 0.58),
-		UDim2.fromScale(0.96, 0.36),
+		UDim2.fromScale(0.5, 0.46),
+		UDim2.fromScale(0.96, 0.5),
 		"Note"
 	)
 
