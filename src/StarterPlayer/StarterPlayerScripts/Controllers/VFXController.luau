@@ -1,5 +1,6 @@
 --!strict
--- Effetti visivi della corsa: colpo di telecamera a ogni cambio marcia e coriandoli del record.
+-- Effetti visivi della corsa: colpo di telecamera a ogni cambio marcia e a ogni portale, coriandoli del
+-- record.
 
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,11 +32,19 @@ local function getRandomAngle(maxDegrees: number): number
 	return math.rad(maxDegrees * (2 * math.random() - 1))
 end
 
-function VFXController.playShift(quality: Types.ClickQuality)
+local function kickCamera(kick: Types.ShiftKick)
 	shakeSeconds = 0
-	local kick = FeedbackConfig.SHIFT_KICKS[quality]
 	shakeDegrees = kick.shakeDegrees
 	zoomDegrees = kick.zoomDegrees
+end
+
+function VFXController.playShift(quality: Types.ClickQuality)
+	kickCamera(FeedbackConfig.SHIFT_KICKS[quality])
+end
+
+-- La visuale si allarga di colpo attraversando un portale.
+function VFXController.playPortal()
+	kickCamera(FeedbackConfig.PORTAL_KICK)
 end
 
 -- Va chiamata a ogni fotogramma dopo CameraController, che rimette la telecamera al suo posto.

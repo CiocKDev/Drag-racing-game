@@ -1,15 +1,19 @@
 --!strict
 -- La strada: pochi moduli creati una volta sola, che da dietro l'auto tornano davanti e prendono i
--- colori della zona in cui finiscono. Ai lati ci pensa ZoneScenery. Sopra, il cartello del record.
+-- colori della zona in cui finiscono. Ai lati ci pensa ZoneScenery, a portali e archi RoadLandmarks.
+-- Sopra, il cartello del record.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
+local RoadLandmarks = require(script.Parent.RoadLandmarks)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local Types = require(ReplicatedStorage.Shared.Types)
 local ZoneAtmosphere = require(script.Parent.ZoneAtmosphere)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 local ZoneScenery = require(script.Parent.ZoneScenery)
+local ZoneTransition = require(ReplicatedStorage.Shared.ZoneTransition)
 
 local MODULES_BEHIND = 1
 -- A questa distanza un modulo che compare è alto pochi pixel: non si nota.
@@ -26,8 +30,6 @@ local POSTS_PER_MODULE = 2
 local ROAD_COLOR = Color3.fromRGB(80, 80, 85)
 local LIGHT_COLOR = Color3.fromRGB(235, 235, 235)
 local SIGN_COLOR = Color3.fromRGB(35, 35, 40)
--- Quanto gli spartitraffico sono più chiari del terreno, da 0 a 1.
-local DIVIDER_LIGHTNESS = 0.35
 
 local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
 -- Appena sopra la telecamera, che ci passa sotto: più in alto lo coprirebbe il nome della zona.
@@ -49,6 +51,9 @@ type RoadModule = {
 }
 
 local roadModules: { RoadModule } = {}
+
+-- nil finché la strada non è stata posata la prima volta.
+local transition: ZoneTransition.State? = nil
 
 local road: Model
 local recordSign: Model
@@ -140,6 +145,10 @@ local function createModule(parent: Instance): RoadModule
 		end
 	end
 
+	for _, part in coloredParts do
+		part.Material = Enum.Material.Neon
+	end
+
 	local signParts, signGui, signLabel = createSign(model)
 	model.WorldPivot = CFrame.identity
 	model.Parent = parent
@@ -214,21 +223,18 @@ local function placeModule(roadModule: RoadModule, index: number)
 	local startMeter = index * ZoneConfig.MODULE_LENGTH
 	roadModule.model:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(startMeter)))
 
-	local zone = ZoneConfig.getZoneAt(startMeter)
-	local look = zone.look
-	local color = Color3.fromHex(zone.colorHex)
-	roadModule.road.Color = if look then Color3.fromHex(look.roadHex) else ROAD_COLOR
-	roadModule.ground.Color = if look then Color3.fromHex(look.groundHex) else color
-	local dividerColor = if look
-		then Color3.fromHex(look.lineHex)
-		else color:Lerp(LIGHT_COLOR, DIVIDER_LIGHTNESS)
+	local look = ZoneConfig.getZoneAt(startMeter).look
+	roadModule.road.Color = Color3.fromHex(look.roadHex)
+	roadModule.ground.Color = Color3.fromHex(look.groundHex)
+	local dividerColor = Color3.fromHex(look.lineHex)
 	for _, part in roadModule.coloredParts do
 		part.Color = dividerColor
-		part.Material = if look then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
 
-	-- Niente cartelli prima del via e oltre la fine della strada.
-	local hasSign = startMeter > 0 and startMeter <= ZoneConfig.ROAD_LENGTH
+	-- Niente cartelli prima del via, oltre la fine della strada e dove i metri li dice un portale o un arco.
+	local hasSign = startMeter > 0
+		and startMeter <= ZoneConfig.ROAD_LENGTH
+		and not ZoneConfig.hasLandmark(startMeter)
 	for _, part in roadModule.signParts do
 		part.Transparency = if hasSign then 0 else 1
 	end
@@ -238,8 +244,9 @@ local function placeModule(roadModule: RoadModule, index: number)
 end
 
 -- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
--- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro.
-function MapStreamer.update(distance: number)
+-- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro. Restituisce la zona in cui si è
+-- appena entrati attraversando un portale, altrimenti nil.
+function MapStreamer.update(distance: number): Types.ZoneData?
 	local firstIndex = math.floor(distance / ZoneConfig.MODULE_LENGTH) - MODULES_BEHIND
 	for index = firstIndex, firstIndex + MODULE_COUNT - 1 do
 		local roadModule = roadModules[index % MODULE_COUNT + 1]
@@ -248,7 +255,26 @@ function MapStreamer.update(distance: number)
 		end
 	end
 	ZoneScenery.setDistance(distance)
-	ZoneAtmosphere.setZone(ZoneConfig.getZoneAt(distance))
+	RoadLandmarks.update(
+		distance,
+		firstIndex * ZoneConfig.MODULE_LENGTH,
+		(firstIndex + MODULE_COUNT - 1) * ZoneConfig.MODULE_LENGTH
+	)
+
+	local step: ZoneTransition.Step = "Reset"
+	local state = transition
+	if state then
+		step = ZoneTransition.advance(state, distance)
+	else
+		transition = ZoneTransition.new(distance)
+	end
+	if step == "None" then
+		return nil
+	end
+	local zone = ZoneConfig.getZoneAt(distance)
+	ZoneAtmosphere.setZone(zone, step == "Reset")
+	ZoneScenery.preload(ZoneConfig.getZoneIndexAt(distance) + 1, MODULE_COUNT)
+	return if step == "Enter" then zone else nil
 end
 
 -- Mette il cartello al record, in metri. Con 0 non c'è ancora un record e non c'è il cartello.

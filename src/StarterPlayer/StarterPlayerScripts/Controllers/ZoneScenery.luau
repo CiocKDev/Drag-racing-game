@@ -2,6 +2,7 @@
 -- Ciò che sta ai lati della strada: a ogni modulo di strada il suo modello di Assets/ZoneModules, preso
 -- da quelli già usati se ce n'è uno libero. Muove anche gli elementi animati, solo vicino all'auto.
 
+local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -32,6 +33,10 @@ local folder: Folder
 -- La chiave è il posto sulla strada, come in MapStreamer.
 local shownSceneries: { [number]: Scenery } = {}
 local freeSceneries: { [string]: { Scenery } } = {}
+-- Quanti ne esistono di ogni tipo, in uso o liberi.
+local createdCounts: { [string]: number } = {}
+-- Modelli da preparare per la prossima zona.
+local preloadQueue: { string } = {}
 local currentIndex = 0
 
 local ZoneScenery = {}
@@ -61,6 +66,7 @@ local function createScenery(moduleId: string): Scenery?
 			UIElements.createSign(instance, Enum.NormalId.Back, Texts.SCENERY_SIGNS[signText])
 		end
 	end
+	createdCounts[moduleId] = (createdCounts[moduleId] or 0) + 1
 	return { moduleId = moduleId, model = model, animatedElements = animatedElements }
 end
 
@@ -90,6 +96,32 @@ function ZoneScenery.hide(moduleIndex: number)
 	local freeList = freeSceneries[scenery.moduleId] or {}
 	freeSceneries[scenery.moduleId] = freeList
 	table.insert(freeList, scenery)
+end
+
+-- Prepara in anticipo i modelli dei primi moduleCount moduli di una zona: arrivando al portale ci sono già.
+function ZoneScenery.preload(zoneIndex: number, moduleCount: number)
+	table.clear(preloadQueue)
+	for moduleId, count in ZoneConfig.getFirstModules(zoneIndex, moduleCount) do
+		for _ = (createdCounts[moduleId] or 0) + 1, count do
+			table.insert(preloadQueue, moduleId)
+		end
+	end
+end
+
+-- Uno per fotogramma: tutti insieme farebbero uno scatto.
+local function preloadNext()
+	local moduleId = table.remove(preloadQueue)
+	local scenery = moduleId and createScenery(moduleId)
+	if not moduleId or not scenery then
+		return
+	end
+	local freeList = freeSceneries[moduleId] or {}
+	freeSceneries[moduleId] = freeList
+	table.insert(freeList, scenery)
+	-- Scarica anche le mesh, che altrimenti arriverebbero solo quando il modello si vede.
+	task.spawn(function()
+		ContentProvider:PreloadAsync({ scenery.model })
+	end)
 end
 
 -- Dove si trova l'auto, in metri: si anima solo ciò che le sta vicino.
@@ -136,6 +168,7 @@ end
 
 function ZoneScenery.start()
 	RunService.PreRender:Connect(animate)
+	RunService.Heartbeat:Connect(preloadNext)
 end
 
 return ZoneScenery

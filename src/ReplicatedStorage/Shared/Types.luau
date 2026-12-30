@@ -74,6 +74,10 @@ export type CarUpgrades = { [string]: number }
 export type ZoneLook = {
 	-- Ora del giorno, da 0 a 24.
 	clockTime: number,
+	-- Sfumatura davanti al cielo di Roblox: colore all'orizzonte, colore in alto e quanto copre, da 0 a 1.
+	skyLowHex: string,
+	skyHighHex: string,
+	skyOpacity: number,
 	brightness: number,
 	ambientHex: string,
 	-- Foschia che copre i palazzi lontani: densità da 0 a 1 e colori vicino e verso l'orizzonte.
@@ -82,25 +86,57 @@ export type ZoneLook = {
 	fogHex: string,
 	fogDecayHex: string,
 	bloomIntensity: number,
-	-- Lucine sospese nell'aria.
+	-- Particelle nell'aria: colori, grandezza in studs e quanto accelerano verso il basso, in studs al
+	-- secondo quadrato. Con un numero negativo salgono, come braci e bolle.
 	moteHexes: { string },
-	musicId: string,
+	moteSizeStuds: number,
+	moteFall: number,
+	-- nil finché la zona non ha una sua musica.
+	musicId: string?,
 	roadHex: string,
 	groundHex: string,
 	-- Spartitraffico e paletti, luminosi.
 	lineHex: string,
 }
 
+-- Il portale da cui si entra in una zona. Le misure, uguali per tutti, sono in ZoneConfig.PORTAL.
+export type PortalOrnament = "Spikes" | "Balls" | "Cubes"
+
+export type ZonePortal = {
+	-- Lati della cornice: 4 è un quadrato, 16 sembra un cerchio. Sempre pari, così i fianchi sono dritti.
+	sides: number,
+	frameHex: string,
+	-- Linea luminosa, velo da attraversare e scritta.
+	glowHex: string,
+	ornament: PortalOrnament,
+	ornamentCount: number,
+	ornamentHex: string,
+}
+
+-- Un pezzo di portale visto da chi arriva: centro in studs dal centro della strada e dall'asfalto.
+export type PortalPiece = {
+	role: "Frame" | "Glow" | "Ornament" | "Veil",
+	shape: "Block" | "Ball" | "Disc",
+	x: number,
+	y: number,
+	width: number,
+	height: number,
+	depth: number,
+	tiltDegrees: number,
+}
+
 export type ZoneData = {
 	id: string,
 	-- Metri, un multiplo di ZoneConfig.MODULE_LENGTH.
 	length: number,
-	-- Colore della zona sulla mappa e, finché non ha un look, dei suoi moduli. In esadecimale.
+	-- Colore della zona sulla mappa, in esadecimale.
 	colorHex: string,
 	-- I modelli di Assets/ZoneModules ai lati della strada, uno per modulo, dall'inizio della zona. Se
 	-- sono meno dei moduli si ricomincia dal primo.
 	modules: { string }?,
-	look: ZoneLook?,
+	look: ZoneLook,
+	-- La prima zona non ce l'ha: si parte già dentro.
+	portal: ZonePortal?,
 }
 
 -- Una versione rara di un souvenir si trova con probabilità tra minChance (tutti i cambi sbagliati) e

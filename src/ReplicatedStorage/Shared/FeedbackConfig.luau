@@ -28,6 +28,18 @@ local FeedbackConfig = {
 	CONFETTI_PER_COLOR = 25, -- provvisorio
 	CONFETTI_SECONDS = 1.8, -- provvisorio
 
+	-- Passaggio di un portale: colpo di telecamera, luce che sfuma nella nuova zona, lampo e nome.
+	PORTAL_KICK = { shakeDegrees = 0.5, zoomDegrees = 12 } :: Types.ShiftKick, -- provvisorio
+	ZONE_BLEND_SECONDS = 0.5, -- provvisorio
+	ZONE_FLASH_SECONDS = 0.45, -- provvisorio
+	-- Quanto copre il lampo nel momento più forte, da 0 a 1.
+	ZONE_FLASH_OPACITY = 0.55, -- provvisorio
+	-- Negli eventi rari si passano molti portali in un attimo: lampi più fitti darebbero fastidio agli occhi.
+	ZONE_FLASH_GAP_SECONDS = 1, -- provvisorio
+	ZONE_NAME_SECONDS = 1.6, -- provvisorio
+	-- Particelle della nuova zona, per ogni colore, sprigionate dal portale.
+	PORTAL_MOTES_PER_COLOR = 14, -- provvisorio
+
 	SHAKE_SECONDS = 0.25, -- provvisorio
 	-- Campo visivo normale della telecamera, in gradi.
 	FIELD_OF_VIEW_DEGREES = 70,

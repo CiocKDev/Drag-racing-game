@@ -62,6 +62,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 - (2026-12-29) **Guardare una zona senza premere Play:** uno script Lune mette i moduli in un `.rbxl` con `Lighting` e telecamera già pronti. Va impostata anche `Camera.Focus` davanti, altrimenti Studio apre la vista girata all'indietro. File: scripts/costruisci-citta.luau
 
+- (2026-12-30) **`Atmosphere` e `ClockTime` quasi non colorano il cielo di Roblox.** Il colore vero lo dà una `Beam` verticale larghissima oltre l'ultimo modulo (`skyLowHex`, `skyHighHex`, `skyOpacity`): si vede solo guardando verso -Z, quindi non va usata in lobby. File: src/StarterPlayer/StarterPlayerScripts/Controllers/ZoneAtmosphere.luau
+
 ## Interfaccia, telecamera e suono
 
 - (2026-12-28) **Audio liberi in ogni esperienza: quelli dell'account ufficiale Roblox.** Si cercano senza Studio con `https://apis.roblox.com/toolbox-service/v1/marketplace/3?creatorType=1&creatorTargetId=1&keyword=...` (nomi e durate da `/v1/items/details?assetIds=...`). Motori d'auto: gruppo "Roblox Resources" (3529469). Per scegliere senza ascoltare: `AudioPlayer` + `Wire` + `AudioAnalyzer` in un place di prova danno volume e quota di acuti; quelli acuti o puri (ping) stancano l'autore. File: src/ReplicatedStorage/Shared/FeedbackConfig.luau
@@ -69,6 +71,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **La telecamera va mossa dopo l'auto, nello stesso fotogramma.** In FINE DEL MONDO l'auto fa decine di metri a fotogramma: con la telecamera aggiornata prima, l'auto spariva in lontananza. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 - (2026-12-28) **Le emoji ignorano `TextColor3`, e `GroupColor3` con il nostro ScreenGui.** Per una sagoma serve un `UIGradient` nero sulla scritta; con `RichText = true` superano i 100 punti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/SouvenirTile.luau
 - (2026-12-28) **Nei ScreenGui creati da codice lo `ZIndex` è globale.** Un pannello con `ZIndex` 2 copre i suoi stessi figli: lasciarlo a 1. Per confrontare varianti grafiche senza premere Play basta un place con la ScreenGui in `StarterGui`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/AlbumController.luau
+
+- (2026-12-30) **Le scritte con `TextScaled` si fermano a 100 punti.** Nella ScreenGui si supera il limite con `RichText = true`; nei cartelli conviene abbassare `PixelsPerStud`. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RoadLandmarks.luau
 
 ## Salvataggi
 

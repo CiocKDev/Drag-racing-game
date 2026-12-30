@@ -376,7 +376,11 @@ local function createRace(
 				UIController.showMessage(Texts.formatWatching(watched.name))
 			end
 		end
-		MapStreamer.update(viewDistance)
+		local enteredZone = MapStreamer.update(viewDistance)
+		if enteredZone then
+			UIController.showZoneName(enteredZone)
+			VFXController.playPortal()
+		end
 		CameraController.follow(viewPosition)
 	end
 
