@@ -235,6 +235,13 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 5.3, 5.4, 11.3 · **File:** `VFXController`, `CameraController`, `SoundController`, `RaceService`, `DataService`, `UIController`
 - **Dopo:** 4.8
 
+### [ ] 4.10 Stile dell'interfaccia
+- **Vedrai:** contagiri, pulsanti, lobby e fine corsa hanno tutti lo stesso stile, da cartone animato al neon come il resto del gioco.
+- **Da fare:** scegliere lo stile con l'autore su poche varianti (colori, caratteri, pulsanti, riquadri, icone); metterlo in `UIElements`, così le schermate future lo usano da sole; applicarlo a tutte le schermate esistenti: semaforo, contagiri, rarità, mappa, code, inviti, garage, potenziamenti, vernici, Album, mappa delle zone e fine corsa. Cambia l'aspetto, non le regole né i testi.
+- **Finito quando:** l'autore ha approvato lo stile; nessuna schermata usa ancora quello vecchio; niente si sovrappone su schermi larghi e su telefono; contagiri e zona verde si leggono almeno bene come prima; RIGIOCA resta il pulsante più grande e si preme subito.
+- **GDD:** 12 · **File:** `UIElements`, `UIController`, `AlbumController`, `MapController`, `UpgradeController`, `PaintPicker`, `SouvenirTile`, `GarageController`
+- **Dopo:** 4.9
+
 ## Fase 5: Zone e auto
 
 I modelli si creano con il metodo di docs/MODELLI.md: l'autore li costruisce tutti insieme e poi li importa tutti insieme.
@@ -247,7 +254,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 5.1 Spiaggia Tropicale
 - **Vedrai:** sole, palme piegate, surf giganti, chioschi, onde, gabbiani e spruzzi.
-- **Dopo:** 4.9
+- **Dopo:** 4.10
 
 ### [ ] 5.2 Canyon del Deserto
 - **Vedrai:** tramonto, archi di roccia sopra la strada, cactus, distributori, cisterne e polvere.
@@ -283,7 +290,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 5.10 Auto iniziali: Bubble e Bassline
 - **Vedrai:** una compatta tonda color gomma da masticare e una berlina con casse enormi che pulsano.
-- **Dopo:** 4.9
+- **Dopo:** 4.10
 
 ### [ ] 5.11 Auto medie: Zigzag, Neon Kitsune, Frostbite
 - **Vedrai:** un coupé con fulmini, una sportiva con code di luce da volpe, un coupé di ghiaccio con scia di neve.
