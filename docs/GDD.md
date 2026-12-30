@@ -379,7 +379,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 | **Maxischermo** | Gara in corso vista dall'alto, con i segnalini dei giocatori |
 | **Modellino della mappa** | Tutte le zone; quelle non raggiunte sono in ombra con "?", la fine è un punto luminoso misterioso |
 
-Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). **[R]** Niente pulsante GIOCA: per correre si attraversa un arco.
+Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, AMICI, OPZIONI). **[R]** Niente pulsante GIOCA: per correre si attraversa un arco.
 
 **Primo accesso:** il giocatore va direttamente a una corsa Solo guidata, con "CLICCA ORA!" al momento giusto e contagiri più lento. Dopo la corsa arriva in lobby. La corsa guidata dà un piccolo premio fisso, non ha eventi rari e non vale come record.
 
@@ -454,11 +454,16 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 
 ## 12. Interfaccia
 
+**Stile [R]:** cartoni animati al neon, semplice e leggibile. Fondo sempre scuro e uguale per tutti, forme tonde, bordi spessi; ogni elemento ha un colore proprio: monete e record giallo, Album viola, mappa turchese, amici rosa, coda blu, RIGIOCA e zona da cliccare verde, garage e tempo arancione, uscire rosso. Colori e misure stanno solo in `UIElements`.
+
+**Lobby [R]:** sempre visibili solo le monete e i pulsanti a sinistra. Ogni pulsante apre un pannello a scomparsa, uno alla volta; niente riquadri fissi in mezzo allo schermo. Coda e gara tra amici sono strisce in alto a destra, solo quando servono; i messaggi brevi stanno in basso.
+
 **Durante la corsa:**
-- in basso al centro: contagiri grande con zona verde e numero della marcia;
+- in basso al centro: contagiri con zona verde sfumata e numero della marcia. **[R]** Il momento esatto, del cambio e della carica alla partenza, è sempre al centro della barra: cambia il disegno, non i tempi. Cambio e partenza hanno animazioni proprie;
 - in alto al centro: distanza, enorme;
 - in alto a destra: tempo rimasto;
-- sul lato sinistro: barra verticale della mappa con zone, giocatori e record; ogni zona occupa lo stesso spazio, non in scala **[P]**;
+- sul lato sinistro: **[R]** tre barre verticali, un terzo della zona ciascuna, che si riempiono in ordine dal basso con il colore della zona; al portale si svuotano e ripartono con il colore nuovo. Ci stanno sopra il giocatore, gli avversari (in cima o in fondo se sono in un'altra zona) e il record, se è in quella zona;
+- **[R]** il nome della zona compare solo per un momento, al portale;
 - al centro: la nuova rarità dopo ogni click, per un istante; poi resta in alto a destra, sotto il tempo.
 
 **Fine corsa:** distanza, posizione, rarità finale, evento ottenuto, dettaglio delle monete, souvenir e traguardo più vicino **[N]**, pulsanti **RIGIOCA** (il più grande), **VAI ALLA LOBBY** e, contro altri, **RIVINCITA [N]**. RIGIOCA è premibile subito, senza aspettare le animazioni. In PvP, RIGIOCA rimette in coda.
@@ -503,6 +508,7 @@ ReplicatedStorage
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── ZoneTransition    (passaggio da una zona all'altra: quando, luce, lampo e nome)
+│   ├── ZoneProgress      (le tre barre della zona: quanto sono piene e dove stanno i segni)
 │   ├── PortalShape       (i pezzi dei portali, da ZoneConfig)
 │   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
 │   ├── SpectacleMotion   (linee di velocità, cartello in pezzi, monete e vento sui pali)
@@ -513,6 +519,7 @@ ReplicatedStorage
 │   ├── SoundConfig       (tutti gli audio con licenza e volume, sezione 11.3)
 │   ├── MusicFade         (passaggio da una musica all'altra)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)
+│   ├── GaugeMotion       (contagiri e carica: dove sta la lancetta, colori e animazioni)
 │   ├── RewardConfig      (monete, sezione 9)
 │   ├── PlayerData        (forma e valori iniziali dei dati salvati, sezione 13.7)
 │   ├── NextGoal          (il traguardo più vicino, sezione 9.3) [N]
@@ -554,6 +561,8 @@ StarterPlayer/StarterPlayerScripts
     ├── UpgradeController (pannello dei potenziamenti)
     ├── AlbumController   (l'Album, una pagina per zona)
     ├── MapController     (la mappa delle zone)
+    ├── FriendsController (inviti e gara tra amici in lobby)
+    ├── PromptView        (il tasto vicino alle auto del garage)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
     ├── CarEffects        (fiamme, fumo, scintille, ingranaggi, scie e sgommate di ogni auto)
@@ -568,6 +577,9 @@ StarterPlayer/StarterPlayerScripts
     ├── VFXController
     ├── SoundController
     ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-9 forzano un evento)
+    ├── RaceGauges        (barra della carica e contagiri)
+    ├── ZoneBars          (le tre barre della zona)
+    ├── UIElements        (lo stile: colori, riquadri, scritte e pulsanti)
     └── UIController
 Workspace
 └── Lobby

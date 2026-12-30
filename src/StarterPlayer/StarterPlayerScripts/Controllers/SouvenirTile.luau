@@ -48,14 +48,12 @@ function SouvenirTile.create(parent: Instance, name: string, position: UDim2, si
 	frame.Position = position
 	frame.Size = size
 	frame.Parent = parent
-	UIElements.addCorner(frame, 0.15)
+	frame.BorderSizePixel = 0
+	UIElements.addRoundCorner(frame)
+	UIElements.addBorder(frame, UIElements.COLORS.Line)
 
 	local constraint = Instance.new("UIAspectRatioConstraint")
 	constraint.Parent = frame
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 4
-	stroke.Parent = frame
 
 	local rainbow = Instance.new("UIGradient")
 	rainbow.Color = RAINBOW

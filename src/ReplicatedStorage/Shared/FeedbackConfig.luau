@@ -89,6 +89,17 @@ local FeedbackConfig = {
 	-- Particelle della nuova zona, per ogni colore, sprigionate dal portale.
 	PORTAL_MOTES_PER_COLOR = 14, -- provvisorio
 
+	-- Contagiri a ogni cambio e alla partenza: lampo, anello che si allarga (in altezze della barra),
+	-- scintille dalla lancetta e numero della vecchia marcia che vola via.
+	GAUGE_FLASH_SECONDS = 0.35, -- provvisorio
+	GAUGE_FLASH_OPACITY = 0.75, -- provvisorio
+	GAUGE_RING_SECONDS = 0.45, -- provvisorio
+	GAUGE_RING_SPREAD = 0.9, -- provvisorio
+	GAUGE_SPARK_SECONDS = 0.55, -- provvisorio
+	GAUGE_SPARK_COUNT = 10, -- provvisorio
+	GAUGE_OLD_GEAR_SECONDS = 0.4, -- provvisorio
+	GAUGE_ENTRANCE_SECONDS = 0.4, -- provvisorio
+
 	SHAKE_SECONDS = 0.25, -- provvisorio
 	-- Campo visivo normale della telecamera, in gradi.
 	FIELD_OF_VIEW_DEGREES = 70,

@@ -23,7 +23,7 @@ local LOCKED_COLOR = Color3.fromRGB(38, 38, 50)
 local IN_USE_COLOR = Color3.fromRGB(40, 230, 80)
 -- L'aspetto di un'auto da comprare, al posto della vernice.
 local LOCKED_LOOK = "Locked"
-local COINS_COLOR = Color3.fromRGB(255, 210, 60)
+local COLORS = UIElements.COLORS
 -- Un colore per fascia, da CarData.tier.
 local TIER_COLORS: { Color3 } = {
 	Color3.fromRGB(80, 90, 120),
@@ -36,7 +36,7 @@ local TIER_COLORS: { Color3 } = {
 local ROW_OFFSET = 34
 local STAND_SIZE = Vector3.new(12, 0.6, 22)
 local HITBOX_SIZE = Vector3.new(8, 7, 19)
-local LABEL_SIZE = UDim2.fromScale(16, 9)
+local LABEL_SIZE = UDim2.fromScale(14, 7.5)
 local LABEL_HEIGHT = 11
 local LABEL_VISIBLE_STUDS = 150
 local PROMPT_STUDS = 13
@@ -255,6 +255,8 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 	front.Position = Vector3.new(0, 0, -HITBOX_SIZE.Z / 2)
 	front.Parent = hitbox
 	local prompt = Instance.new("ProximityPrompt")
+	-- Lo disegna PromptView.
+	prompt.Style = Enum.ProximityPromptStyle.Custom
 	prompt.Enabled = false
 	prompt.ObjectText = Texts.getCarName(car.id)
 	prompt.MaxActivationDistance = PROMPT_STUDS
@@ -270,20 +272,30 @@ local function createStand(parent: Instance, car: Types.CarData, position: CFram
 	billboard.MaxDistance = LABEL_VISIBLE_STUDS
 	billboard.LightInfluence = 0
 	billboard.Parent = platform
+	local card = Instance.new("Frame")
+	card.Name = "Card"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Position = UDim2.fromScale(0.5, 0.5)
+	card.Size = UDim2.fromScale(0.95, 0.92)
+	card.BackgroundColor3 = COLORS.Base
+	card.BorderSizePixel = 0
+	card.Parent = billboard
+	UIElements.addCorner(card, 0.12)
+	UIElements.addBorder(card, COLORS.Garage)
 	local function createLine(name: string, top: number, height: number): TextLabel
 		return UIElements.createLabel(
-			billboard,
+			card,
 			name,
 			UDim2.fromScale(0.5, top),
-			UDim2.fromScale(1, height)
+			UDim2.fromScale(0.94, height)
 		)
 	end
-	createLine("CarName", 0, 0.3).Text = Texts.getCarName(car.id)
-	local stateLabel = createLine("State", 0.3, 0.24)
-	stateLabel.TextColor3 = COINS_COLOR
-	local statsLabel = createLine("Stats", 0.55, 0.15)
-	local potentialLabel = createLine("Potential", 0.7, 0.15)
-	createLine("Events", 0.85, 0.15).Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
+	createLine("CarName", 0.04, 0.28).Text = Texts.getCarName(car.id)
+	local stateLabel = createLine("State", 0.32, 0.22)
+	stateLabel.TextColor3 = COLORS.Coins
+	local statsLabel = createLine("Stats", 0.55, 0.13)
+	local potentialLabel = createLine("Potential", 0.69, 0.13)
+	createLine("Events", 0.83, 0.13).Text = Texts.formatSpecialEvents(getSpecialEventIds(car))
 	return {
 		car = car,
 		platform = platform,

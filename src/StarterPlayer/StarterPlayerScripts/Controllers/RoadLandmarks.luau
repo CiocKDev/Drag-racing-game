@@ -15,7 +15,7 @@ local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 local SIGN_VISIBLE_STUDS = 5000
 -- Le scritte non superano i 100 punti: con meno punti per stud riempiono il cartello.
 local SIGN_PIXELS_PER_STUD = 7
-local BOARD_COLOR = Color3.fromRGB(25, 25, 32)
+local BOARD_COLOR = UIElements.COLORS.Base
 -- Da lontano il velo colora la zona nuova; da vicino si apre, così chi si ferma lì dietro ci vede.
 local VEIL_FAR_TRANSPARENCY = 0.78
 local VEIL_NEAR_TRANSPARENCY = 0.95

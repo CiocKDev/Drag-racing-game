@@ -1,8 +1,8 @@
 --!strict
--- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
--- tempo rimasto.
+-- Interfaccia della corsa: semaforo, rarità, distanza e tempo rimasto; barra della carica e contagiri
+-- stanno in RaceGauges, le barre della zona in ZoneBars.
 -- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY; contro altri, anche la classifica.
--- In lobby, il pannello di chi è in coda.
+-- In lobby, i pulsanti che aprono i pannelli a scomparsa, la striscia di chi è in coda e i messaggi brevi.
 -- In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
@@ -13,73 +13,48 @@ local UserInputService = game:GetService("UserInputService")
 
 local FeedbackConfig = require(ReplicatedStorage.Shared.FeedbackConfig)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
-local FriendRaceRules = require(ReplicatedStorage.Shared.FriendRaceRules)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
+local RaceGauges = require(script.Parent.RaceGauges)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local RewardConfig = require(ReplicatedStorage.Shared.RewardConfig)
 local SouvenirConfig = require(ReplicatedStorage.Shared.SouvenirConfig)
 local SouvenirTile = require(script.Parent.SouvenirTile)
 local UIElements = require(script.Parent.UIElements)
-local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local ZoneBars = require(script.Parent.ZoneBars)
 local ZoneTransition = require(ReplicatedStorage.Shared.ZoneTransition)
 
 local Remotes = ReplicatedStorage.Remotes
 local createLabel = UIElements.createLabel
+local COLORS = UIElements.COLORS
 
-local LIGHT_OFF_COLOR = Color3.fromRGB(55, 55, 55)
+local LIGHT_OFF_COLOR = Color3.fromRGB(58, 60, 104)
 local YELLOW_COLOR = Color3.fromRGB(255, 200, 0)
-local GREEN_COLOR = Color3.fromRGB(40, 230, 80)
-local TEXT_COLOR = Color3.fromRGB(255, 255, 255)
-
-local FAILED_COLOR = Color3.fromRGB(255, 75, 70)
-local GAUGE_COLOR = Color3.fromRGB(60, 70, 110)
--- Quanto trema la lancetta sul limitatore, in parti di barra.
-local LIMITER_SHAKE = 0.03
-local CHARGE_FAR_COLOR = Color3.fromRGB(60, 70, 110)
-local CHARGE_NEAR_COLOR = Color3.fromRGB(70, 225, 95)
-local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
+local GREEN_COLOR = COLORS.Go
+local TEXT_COLOR = COLORS.Text
+local FAILED_COLOR = COLORS.Danger
+local COINS_COLOR = COLORS.Coins
+local RECORD_COLOR = COLORS.Coins
 
 -- Dove sta la scritta al centro, in parti di schermo dall'alto.
 local MESSAGE_TOP = 0.365
 
-local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
-local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
 -- Altezza di una riga della classifica, in parti del suo riquadro.
-local STANDING_HEIGHT = 0.18
--- Dove stanno i visi degli avversari, in larghezze della barra della mappa: ai lati, perché chi è
--- vicino in classifica finirebbe sotto il segno del giocatore.
-local OPPONENT_OFFSETS = { -0.6, 1.6, -1.65, 2.65 }
--- I loro bordi, uno a testa.
+local STANDING_HEIGHT = 0.17
 -- Quanto si ingrandiscono i metri allo scadere, e in quanto tempo.
 local FINISH_DISTANCE_SCALE = 1.7 -- provvisorio
 local FINISH_GROW_SECONDS = 0.35 -- provvisorio
 
-local OPPONENT_COLORS = {
-	Color3.fromRGB(255, 75, 70),
-	Color3.fromRGB(70, 160, 255),
-	Color3.fromRGB(70, 225, 95),
-	Color3.fromRGB(255, 140, 40),
-}
-local QUEUE_COLOR = Color3.fromRGB(40, 45, 80)
-local INVITE_COLOR = Color3.fromRGB(230, 120, 200)
--- Colore di chi è scelto nell'elenco degli inviti.
-local PICKED_COLOR = Color3.fromRGB(70, 110, 230)
 local LOBBY_MESSAGE_SECONDS = 3
--- Pulsanti delle altre schermate, in colonna sotto le monete.
-local MENU_TOP = 0.25
-local MENU_SPACING = 0.095
-local ALBUM_COLOR = Color3.fromRGB(150, 85, 225)
-local MAP_COLOR = Color3.fromRGB(30, 160, 175)
-local MENU_OFF_COLOR = Color3.fromRGB(70, 70, 85)
-local MENU_OFF_TEXT_COLOR = Color3.fromRGB(165, 165, 180)
-local COINS_COLOR = Color3.fromRGB(255, 210, 60)
-local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
+-- I pulsanti della lobby, quadrati, in colonna a sinistra sotto le monete.
+local MENU_LEFT = 0.012
+local MENU_TOP = 0.13
+local MENU_SIZE = 0.14
+local MENU_SPACING = 0.16
 
 -- Contiene tutto ciò che si vede durante la corsa.
 local raceView: Frame
 local distanceLabel: TextLabel
-local zoneLabel: TextLabel
 local timeLabel: TextLabel
 local rarityLabel: TextLabel
 local messageLabel: TextLabel
@@ -88,20 +63,9 @@ local recordLabel: TextLabel
 -- Attraversando un portale: nome della zona e lampo su tutto lo schermo.
 local zoneNameLabel: TextLabel
 local zoneFlash: Frame
-local mapBar: Frame
-local mapPlayerMarker: Frame
--- Gli avversari sulla mappa, per id del giocatore.
-local opponentMarkers: { [number]: ImageLabel } = {}
-local mapRecordMarker: Frame
 local trafficLight: Frame
 local yellowLights: { Frame } = {}
 local greenLight: Frame
-local chargeBar: Frame
-local chargeNeedle: Frame
-local revGauge: Frame
-local revNeedle: Frame
-local greenZone: Frame
-local gearLabel: TextLabel
 local resultView: Frame
 local resultTitleLabel: TextLabel
 local resultDistanceLabel: TextLabel
@@ -109,6 +73,7 @@ local resultRarityLabel: TextLabel
 local resultEventLabel: TextLabel
 local resultCoinsLabel: TextLabel
 local resultDetailLabel: TextLabel
+local resultSouvenirFrame: Frame
 local resultSouvenirTile: SouvenirTile.Tile
 local resultSouvenirLabel: TextLabel
 local resultSouvenirDetailLabel: TextLabel
@@ -124,21 +89,8 @@ local keepWatchingButton: TextButton
 local queueFrame: Frame
 local queueLabel: TextLabel
 local leaveQueueHandler: (() -> ())? = nil
--- La gara tra amici in lobby: chi c'è, e i pulsanti per invitare, entrare, avviare e uscire.
-local privateFrame: Frame
-local privateLabel: TextLabel
-local privateInviteButton: TextButton
-local privateJoinButton: TextButton
-local privateStartButton: TextButton
-local privateLeaveButton: TextButton
-local privateJoinHandler: (() -> ())? = nil
-local privateStartHandler: (() -> ())? = nil
-local sendInvitesHandler: ((players: { Player }) -> ())? = nil
--- Elenco per invitare: chi è scelto, e chi è scelto nel pannello aperto.
-local invitePanel: Frame
-local inviteList: ScrollingFrame
-local invitePicked: { [Player]: boolean } = {}
 local lobbyView: Frame
+local lobbyMessageFrame: Frame
 local lobbyMessageLabel: TextLabel
 -- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
 local lobbyMessageCount = 0
@@ -153,14 +105,21 @@ local lobbyHandler: (() -> ())? = nil
 -- Gli ultimi dati arrivati dal server; nil finché non arrivano.
 local playerData: Types.PlayerData? = nil
 local dataHandlers: { (data: Types.PlayerData) -> () } = {}
-local albumHandler: (() -> ())? = nil
-local mapHandler: (() -> ())? = nil
+export type MenuName = "Album" | "Map" | "Friends" | "Settings"
+type MenuButton = {
+	button: TextButton,
+	label: TextLabel,
+	-- Il pallino che chiede attenzione.
+	badge: Frame,
+	color: Color3,
+	onPressed: (() -> ())?,
+}
+local menuButtons: { [MenuName]: MenuButton } = {}
 -- Le schermate della lobby che occupano lo stesso posto.
 local exclusivePanels: { Frame } = {}
 
 local messageScale: UIScale
 local rarityScale: UIScale
-local gearScale: UIScale
 local recordScale: UIScale
 local zoneNameScale: UIScale
 local distanceScale: UIScale
@@ -175,9 +134,8 @@ local shownLightCount = 0
 -- La rarità sta contando da countFrom a countTo; nil finché non ce n'è una.
 local countFrom: number? = nil
 local countTo = 0
--- Secondi dall'ultima rarità e dall'ultimo cambio: servono a contare e a rimbalzare.
+-- Secondi dall'ultima rarità: servono a contare e a rimbalzare.
 local raritySeconds = math.huge
-local gearSeconds = math.huge
 local recordSeconds = math.huge
 local zoneNameSeconds = math.huge
 local finishSeconds = math.huge
@@ -197,18 +155,14 @@ local function getRarityColor(rarity: number): Color3
 	return color
 end
 
-local function createScale(label: GuiObject): UIScale
-	local scale = Instance.new("UIScale")
-	scale.Parent = label
-	return scale
-end
+local createScale = UIElements.addScale
 
 local function createLight(parent: Instance, order: number): Frame
 	-- Il posto resta fermo: se si gonfiasse lui, sposterebbe le altre luci.
 	local slot = Instance.new("Frame")
 	slot.Name = `Light{order}`
 	slot.LayoutOrder = order
-	slot.Size = UDim2.fromScale(0.8, 0.8)
+	slot.Size = UDim2.fromScale(0.7, 0.7)
 	slot.SizeConstraint = Enum.SizeConstraint.RelativeYY
 	slot.BackgroundTransparency = 1
 	slot.Parent = parent
@@ -220,6 +174,7 @@ local function createLight(parent: Instance, order: number): Frame
 	light.Size = UDim2.fromScale(1, 1)
 	light.BackgroundColor3 = LIGHT_OFF_COLOR
 	light.Parent = slot
+	UIElements.addBorder(light, COLORS.Line)
 	lightScales[order] = createScale(light)
 	lightSeconds[order] = math.huge
 
@@ -232,177 +187,28 @@ end
 local function createTrafficLight(parent: Instance)
 	local lightCount = RaceConfig.YELLOW_LIGHT_COUNT + 1
 
-	trafficLight = Instance.new("Frame")
-	trafficLight.Name = "TrafficLight"
-	trafficLight.AnchorPoint = Vector2.new(0.5, 0)
-	trafficLight.Position = UDim2.fromScale(0.5, 0.235)
-	trafficLight.Size = UDim2.fromScale(0.12 * lightCount, 0.12)
+	trafficLight = UIElements.createPanel(
+		parent,
+		"TrafficLight",
+		Vector2.new(0.5, 0),
+		UDim2.fromScale(0.5, 0.235),
+		UDim2.fromScale(0.1 * lightCount, 0.105),
+		COLORS.Line
+	)
 	trafficLight.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	trafficLight.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
-	trafficLight.Parent = parent
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.25, 0)
-	corner.Parent = trafficLight
 
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
-	layout.Padding = UDim.new(0.03, 0)
+	layout.Padding = UDim.new(0.04, 0)
 	layout.Parent = trafficLight
 
 	for index = 1, RaceConfig.YELLOW_LIGHT_COUNT do
 		table.insert(yellowLights, createLight(trafficLight, index))
 	end
 	greenLight = createLight(trafficLight, lightCount)
-end
-
--- Barra orizzontale in basso al centro, con una lancetta che la percorre.
-local function createGauge(parent: Instance, name: string, size: UDim2): (Frame, Frame)
-	local gauge = Instance.new("Frame")
-	gauge.Name = name
-	gauge.AnchorPoint = Vector2.new(0.5, 1)
-	gauge.Position = UDim2.fromScale(0.5, 0.94)
-	gauge.Size = size
-	gauge.BorderSizePixel = 0
-	gauge.Parent = parent
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 4
-	stroke.Parent = gauge
-
-	local needle = Instance.new("Frame")
-	needle.Name = "Needle"
-	needle.ZIndex = 3
-	needle.AnchorPoint = Vector2.new(0.5, 0.5)
-	needle.Position = UDim2.fromScale(0, 0.5)
-	needle.Size = UDim2.new(0, 4, 1.6, 0)
-	needle.BackgroundColor3 = TEXT_COLOR
-	needle.BorderSizePixel = 0
-	needle.Parent = gauge
-
-	local needleStroke = Instance.new("UIStroke")
-	needleStroke.Thickness = 2
-	needleStroke.Parent = needle
-	return gauge, needle
-end
-
--- Barra della carica: più il colore è caldo, più ci si avvicina al momento esatto.
--- La lancetta mostra quanto si è tenuto premuto.
-local function createChargeBar(parent: Instance)
-	chargeBar, chargeNeedle = createGauge(parent, "ChargeBar", UDim2.fromScale(0.4, 0.06))
-	chargeBar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-
-	local ideal = RaceConfig.IDEAL_HOLD_SECONDS / RaceConfig.BURN_HOLD_SECONDS
-	local range = RaceConfig.HOLD_RANGE_SECONDS / RaceConfig.BURN_HOLD_SECONDS
-	local gradient = Instance.new("UIGradient")
-	gradient.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, CHARGE_FAR_COLOR),
-		ColorSequenceKeypoint.new(ideal - range, CHARGE_FAR_COLOR),
-		ColorSequenceKeypoint.new(ideal - range * 0.3, CHARGE_NEAR_COLOR),
-		ColorSequenceKeypoint.new(ideal, CHARGE_IDEAL_COLOR),
-		ColorSequenceKeypoint.new(ideal + range * 0.3, CHARGE_NEAR_COLOR),
-		ColorSequenceKeypoint.new(1, FAILED_COLOR),
-	})
-	gradient.Parent = chargeBar
-end
-
--- Contagiri: si clicca quando la lancetta è nella zona verde, il più vicino possibile al centro.
-local function createRevGauge(parent: Instance)
-	revGauge, revNeedle = createGauge(parent, "RevGauge", UDim2.fromScale(0.6, 0.09))
-	revGauge.BackgroundColor3 = GAUGE_COLOR
-	revGauge.Visible = false
-
-	greenZone = Instance.new("Frame")
-	greenZone.Name = "GreenZone"
-	greenZone.BackgroundColor3 = CHARGE_NEAR_COLOR
-	greenZone.BorderSizePixel = 0
-	greenZone.Parent = revGauge
-
-	local center = Instance.new("Frame")
-	center.Name = "Center"
-	center.ZIndex = 2
-	center.AnchorPoint = Vector2.new(0.5, 0)
-	center.Position = UDim2.fromScale(0.5, 0)
-	center.Size = UDim2.fromScale(RaceConfig.PERFECT_ZONE_SHARE, 1)
-	center.BackgroundColor3 = CHARGE_IDEAL_COLOR
-	center.BorderSizePixel = 0
-	center.Parent = greenZone
-
-	gearLabel = createLabel(revGauge, "Gear", UDim2.fromScale(0.5, -1.7), UDim2.fromScale(0.2, 1.5))
-end
-
--- Barra verticale a sinistra: il via in basso, la fine della strada in alto.
-local function createMapBar(parent: Instance)
-	mapBar = Instance.new("Frame")
-	mapBar.Name = "MapBar"
-	mapBar.Position = UDim2.fromScale(0.035, 0.16)
-	mapBar.Size = UDim2.fromScale(0.016, 0.76)
-	mapBar.BorderSizePixel = 0
-	mapBar.Parent = parent
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = 3
-	stroke.Parent = mapBar
-
-	local zoneStart = 0
-	for _, zone in ZoneConfig.ZONES do
-		local bottom = ZoneConfig.getMapPosition(zoneStart)
-		zoneStart += zone.length
-		local top = ZoneConfig.getMapPosition(zoneStart)
-		local segment = Instance.new("Frame")
-		segment.Name = zone.id
-		segment.Position = UDim2.fromScale(0, 1 - top)
-		segment.Size = UDim2.fromScale(1, top - bottom)
-		segment.BackgroundColor3 = Color3.fromHex(zone.colorHex)
-		segment.BorderSizePixel = 0
-		segment.Parent = mapBar
-	end
-
-	mapRecordMarker = Instance.new("Frame")
-	mapRecordMarker.Name = "Record"
-	mapRecordMarker.ZIndex = 2
-	mapRecordMarker.AnchorPoint = Vector2.new(0.5, 0.5)
-	mapRecordMarker.Size = UDim2.new(1.8, 0, 0, 5)
-	mapRecordMarker.BackgroundColor3 = RECORD_COLOR
-	mapRecordMarker.BorderSizePixel = 0
-	mapRecordMarker.Visible = false
-	mapRecordMarker.Parent = mapBar
-
-	local markerStroke = Instance.new("UIStroke")
-	markerStroke.Thickness = 2
-	markerStroke.Parent = mapRecordMarker
-
-	local label =
-		createLabel(mapRecordMarker, "Label", UDim2.fromScale(2.5, 0.5), UDim2.new(2.6, 0, 0, 22))
-	label.AnchorPoint = Vector2.new(0.5, 0.5)
-	label.TextXAlignment = Enum.TextXAlignment.Left
-	label.TextColor3 = RECORD_COLOR
-	label.Text = Texts.RECORD
-
-	mapPlayerMarker = Instance.new("Frame")
-	mapPlayerMarker.Name = "Player"
-	-- Sopra gli avversari.
-	mapPlayerMarker.ZIndex = 4
-	mapPlayerMarker.AnchorPoint = Vector2.new(0.5, 0.5)
-	mapPlayerMarker.Size = UDim2.fromScale(1.3, 1.3)
-	mapPlayerMarker.SizeConstraint = Enum.SizeConstraint.RelativeXX
-	mapPlayerMarker.BackgroundColor3 = TEXT_COLOR
-	mapPlayerMarker.Parent = mapBar
-
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0.5, 0)
-	corner.Parent = mapPlayerMarker
-
-	local playerStroke = Instance.new("UIStroke")
-	playerStroke.Thickness = 3
-	playerStroke.Parent = mapPlayerMarker
-end
-
-local function getMapBarPosition(distance: number): UDim2
-	return UDim2.fromScale(0.5, 1 - ZoneConfig.getMapPosition(distance))
 end
 
 local function createView(parent: Instance, name: string): Frame
@@ -445,10 +251,12 @@ local function createWatchChoice(parent: Instance)
 	keepWatchingButton = UIElements.createButton(
 		watchChoiceFrame,
 		"KeepWatching",
-		UDim2.fromScale(0.66, 0.74),
-		UDim2.fromScale(0.3, 0.13),
-		REPLAY_COLOR,
-		Texts.KEEP_WATCHING
+		UDim2.fromScale(0.66, 0.72),
+		UDim2.fromScale(0.28, 0.12),
+		COLORS.Go,
+		Texts.KEEP_WATCHING,
+		"Fill",
+		"Body"
 	)
 	keepWatchingButton.Activated:Connect(function()
 		watchChoiceFrame.Visible = false
@@ -457,19 +265,32 @@ local function createWatchChoice(parent: Instance)
 	UIElements.createButton(
 		watchChoiceFrame,
 		"Lobby",
-		UDim2.fromScale(0.34, 0.74),
-		UDim2.fromScale(0.3, 0.13),
-		LOBBY_COLOR,
-		Texts.TO_LOBBY
+		UDim2.fromScale(0.34, 0.72),
+		UDim2.fromScale(0.28, 0.12),
+		COLORS.Queue,
+		Texts.TO_LOBBY,
+		"Outline",
+		"Body"
 	).Activated
 		:Connect(onLobbyActivated)
 end
 
 local function createStandings(parent: Instance)
-	standingsFrame = createView(parent, "Standings")
 	-- A sinistra, di fronte al souvenir.
-	standingsFrame.Position = UDim2.fromScale(0.02, 0.2)
-	standingsFrame.Size = UDim2.fromScale(0.27, 0.36)
+	standingsFrame = UIElements.createPanel(
+		parent,
+		"Standings",
+		Vector2.zero,
+		UDim2.fromScale(0.015, 0.13),
+		UDim2.fromScale(0.25, 0.42),
+		COLORS.Queue
+	)
+	standingsFrame.Visible = false
+	local margin = Instance.new("UIPadding")
+	margin.PaddingLeft = UDim.new(0.06, 0)
+	margin.PaddingRight = UDim.new(0.06, 0)
+	margin.PaddingTop = UDim.new(0.05, 0)
+	margin.Parent = standingsFrame
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Padding = UDim.new(0.02, 0)
@@ -478,57 +299,107 @@ end
 
 local function createResultView(parent: Instance)
 	resultView = createView(parent, "ResultView")
-	resultTitleLabel =
-		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.56, 0.09))
+	local summary = UIElements.createPanel(
+		resultView,
+		"Summary",
+		Vector2.new(0.5, 0),
+		UDim2.fromScale(0.5, 0.025),
+		UDim2.fromScale(0.44, 0.65),
+		COLORS.Coins
+	)
+	resultTitleLabel = createLabel(
+		summary,
+		"Title",
+		UDim2.fromScale(0.5, 0.03),
+		UDim2.fromScale(0.94, 0.14),
+		"Title"
+	)
 	resultDistanceLabel =
-		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.8, 0.2))
-	resultRarityLabel =
-		createLabel(resultView, "Rarity", UDim2.fromScale(0.5, 0.34), UDim2.fromScale(0.8, 0.09))
-	resultEventLabel =
-		createLabel(resultView, "Event", UDim2.fromScale(0.5, 0.43), UDim2.fromScale(0.8, 0.09))
-	resultCoinsLabel =
-		createLabel(resultView, "Coins", UDim2.fromScale(0.5, 0.54), UDim2.fromScale(0.8, 0.1))
+		createLabel(summary, "Distance", UDim2.fromScale(0.5, 0.17), UDim2.fromScale(0.94, 0.29))
+	resultRarityLabel = createLabel(
+		summary,
+		"Rarity",
+		UDim2.fromScale(0.5, 0.46),
+		UDim2.fromScale(0.94, 0.12),
+		"Title"
+	)
+	resultEventLabel = createLabel(
+		summary,
+		"Event",
+		UDim2.fromScale(0.5, 0.58),
+		UDim2.fromScale(0.94, 0.12),
+		"Title"
+	)
+	local coinsRow = Instance.new("Frame")
+	coinsRow.Name = "CoinsRow"
+	coinsRow.AnchorPoint = Vector2.new(0.5, 1)
+	coinsRow.Position = UDim2.fromScale(0.5, 0.97)
+	coinsRow.Size = UDim2.fromScale(0.94, 0.25)
+	coinsRow.BackgroundColor3 = COLORS.Row
+	coinsRow.BorderSizePixel = 0
+	coinsRow.Parent = summary
+	UIElements.addRoundCorner(coinsRow)
+	resultCoinsLabel = createLabel(
+		coinsRow,
+		"Coins",
+		UDim2.fromScale(0.5, 0.06),
+		UDim2.fromScale(0.94, 0.5),
+		"Title"
+	)
 	resultCoinsLabel.TextColor3 = COINS_COLOR
-	resultDetailLabel =
-		createLabel(resultView, "Detail", UDim2.fromScale(0.5, 0.64), UDim2.fromScale(0.8, 0.05))
+	resultDetailLabel = createLabel(
+		coinsRow,
+		"Detail",
+		UDim2.fromScale(0.5, 0.58),
+		UDim2.fromScale(0.96, 0.36),
+		"Note"
+	)
 
 	-- A destra, accanto alla distanza.
-	resultSouvenirTile = SouvenirTile.create(
+	resultSouvenirFrame = UIElements.createPanel(
 		resultView,
+		"SouvenirPanel",
+		Vector2.new(1, 0),
+		UDim2.fromScale(0.985, 0.025),
+		UDim2.fromScale(0.25, 0.44),
+		COLORS.Album
+	)
+	resultSouvenirTile = SouvenirTile.create(
+		resultSouvenirFrame,
 		"Souvenir",
-		UDim2.fromScale(0.86, 0.2),
-		UDim2.fromScale(0.2, 0.24)
+		UDim2.fromScale(0.5, 0.06),
+		UDim2.fromScale(0.9, 0.56)
 	)
 	resultSouvenirLabel = createLabel(
-		resultView,
+		resultSouvenirFrame,
 		"SouvenirName",
-		UDim2.fromScale(0.86, 0.455),
-		UDim2.fromScale(0.25, 0.05)
+		UDim2.fromScale(0.5, 0.65),
+		UDim2.fromScale(0.92, 0.17),
+		"Note"
 	)
 	resultSouvenirDetailLabel = createLabel(
-		resultView,
+		resultSouvenirFrame,
 		"SouvenirDetail",
-		UDim2.fromScale(0.86, 0.51),
-		UDim2.fromScale(0.25, 0.045)
+		UDim2.fromScale(0.5, 0.82),
+		UDim2.fromScale(0.92, 0.14),
+		"Note"
 	)
 
-	-- In basso a destra, di fronte a VAI ALLA LOBBY.
-	resultPaintFrame = Instance.new("Frame")
-	resultPaintFrame.Name = "Paint"
-	resultPaintFrame.AnchorPoint = Vector2.new(0.5, 0)
-	resultPaintFrame.Position = UDim2.fromScale(0.84, 0.73)
-	resultPaintFrame.Size = UDim2.fromScale(0.27, 0.17)
-	resultPaintFrame.Parent = resultView
-	UIElements.addCorner(resultPaintFrame, 0.2)
-	local paintStroke = Instance.new("UIStroke")
-	paintStroke.Thickness = 4
-	paintStroke.Color = RECORD_COLOR
-	paintStroke.Parent = resultPaintFrame
+	-- Sotto il souvenir che l'ha sbloccata.
+	resultPaintFrame = UIElements.createPanel(
+		resultView,
+		"Paint",
+		Vector2.new(1, 0),
+		UDim2.fromScale(0.985, 0.5),
+		UDim2.fromScale(0.25, 0.175),
+		RECORD_COLOR
+	)
 	local paintTitleLabel = createLabel(
 		resultPaintFrame,
 		"Title",
 		UDim2.fromScale(0.5, 0.1),
-		UDim2.fromScale(0.92, 0.38)
+		UDim2.fromScale(0.92, 0.38),
+		"Body"
 	)
 	paintTitleLabel.Text = Texts.PAINT_UNLOCKED
 	paintTitleLabel.TextColor3 = RECORD_COLOR
@@ -536,81 +407,116 @@ local function createResultView(parent: Instance)
 		resultPaintFrame,
 		"PaintName",
 		UDim2.fromScale(0.5, 0.52),
-		UDim2.fromScale(0.92, 0.38)
+		UDim2.fromScale(0.92, 0.38),
+		"Body"
 	)
 
 	replayButton = UIElements.createButton(
 		resultView,
 		"Replay",
-		UDim2.fromScale(0.5, 0.73),
-		UDim2.fromScale(0.36, 0.17),
-		REPLAY_COLOR,
+		UDim2.fromScale(0.5, 0.71),
+		UDim2.fromScale(0.38, 0.18),
+		COLORS.Go,
 		Texts.REPLAY
 	)
 	replayButton.Activated:Connect(onReplayActivated)
 	local lobbyButton = UIElements.createButton(
 		resultView,
 		"Lobby",
-		UDim2.fromScale(0.17, 0.755),
-		UDim2.fromScale(0.24, 0.12),
-		LOBBY_COLOR,
-		Texts.TO_LOBBY
+		UDim2.fromScale(0.14, 0.75),
+		UDim2.fromScale(0.25, 0.12),
+		COLORS.Queue,
+		Texts.TO_LOBBY,
+		"Outline",
+		"Body"
 	)
 	lobbyButton.Activated:Connect(onLobbyActivated)
 
 	createStandings(resultView)
 
 	-- Sotto i pulsanti: l'ultima cosa che si legge prima di rigiocare.
-	resultGoalLabel =
-		createLabel(resultView, "NextGoal", UDim2.fromScale(0.5, 0.92), UDim2.fromScale(0.9, 0.06))
-end
-
-local function createMenuButton(
-	index: number,
-	name: string,
-	text: string,
-	color: Color3
-): TextButton
-	return UIElements.createButton(
-		lobbyView,
-		name,
-		UDim2.fromScale(0.09, MENU_TOP + (index - 1) * MENU_SPACING),
-		UDim2.fromScale(0.14, 0.08),
-		color,
-		text
+	resultGoalLabel = createLabel(
+		resultView,
+		"NextGoal",
+		UDim2.fromScale(0.5, 0.92),
+		UDim2.fromScale(0.9, 0.06),
+		"Body"
 	)
 end
 
--- Una schermata che non esiste ancora: il pulsante è spento e premendolo dice solo che arriverà.
-local function createComingSoonButton(index: number, name: string, text: string)
-	local button = createMenuButton(index, name, text, MENU_OFF_COLOR)
-	button.TextColor3 = MENU_OFF_TEXT_COLOR
-	button.AutoButtonColor = false
+-- Un pulsante della lobby: scuro con il bordo del suo colore, si riempie mentre il suo pannello è aperto.
+local function createMenuButton(name: MenuName, icon: string, text: string, color: Color3)
+	local order = 0
+	for _ in menuButtons do
+		order += 1
+	end
+	local button = UIElements.createButton(
+		lobbyView,
+		name,
+		UDim2.fromScale(0, 0),
+		UDim2.fromScale(MENU_SIZE, MENU_SIZE),
+		color,
+		"",
+		"Swatch"
+	)
+	button.AnchorPoint = Vector2.zero
+	button.Position = UDim2.fromScale(MENU_LEFT, MENU_TOP + order * MENU_SPACING)
+	button.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	button.BackgroundColor3 = COLORS.Base
+	local border = button:FindFirstChild("Border") :: UIStroke
+	border.Color = color
+	createLabel(button, "Icon", UDim2.fromScale(0.5, 0.1), UDim2.fromScale(0.8, 0.48)).Text = icon
+	local label =
+		createLabel(button, "Label", UDim2.fromScale(0.5, 0.6), UDim2.fromScale(0.86, 0.22), "Note")
+	label.Text = text
+
+	local badge = Instance.new("Frame")
+	badge.Name = "Badge"
+	badge.AnchorPoint = Vector2.new(0.5, 0.5)
+	badge.Position = UDim2.fromScale(0.96, 0.06)
+	badge.Size = UDim2.fromScale(0.24, 0.24)
+	badge.BackgroundColor3 = COLORS.Danger
+	badge.Visible = false
+	badge.Parent = button
+	UIElements.addCorner(badge, 0.5)
+	UIElements.addBorder(badge, COLORS.Line)
+
+	local menuButton: MenuButton = { button = button, label = label, badge = badge, color = color }
+	menuButtons[name] = menuButton
 	button.Activated:Connect(function()
-		UIController.showLobbyMessage(Texts.formatComingSoon(text))
+		if menuButton.onPressed then
+			menuButton.onPressed()
+		end
 	end)
 end
 
--- In alto al centro, finché la gara non parte.
+-- In alto a destra, finché la gara non parte.
 local function createQueuePanel(parent: Instance)
-	queueFrame = Instance.new("Frame")
-	queueFrame.Name = "Queue"
-	queueFrame.AnchorPoint = Vector2.new(0.5, 0)
-	queueFrame.Position = UDim2.fromScale(0.5, 0.02)
-	queueFrame.Size = UDim2.fromScale(0.46, 0.11)
-	queueFrame.BackgroundColor3 = QUEUE_COLOR
+	queueFrame = UIElements.createPanel(
+		parent,
+		"Queue",
+		Vector2.new(1, 0),
+		UDim2.fromScale(0.988, 0.02),
+		UDim2.fromScale(0.38, 0.09),
+		COLORS.Queue
+	)
 	queueFrame.Visible = false
-	queueFrame.Parent = parent
-	UIElements.addCorner(queueFrame, 0.25)
-	queueLabel =
-		createLabel(queueFrame, "Text", UDim2.fromScale(0.36, 0.2), UDim2.fromScale(0.64, 0.6))
+	queueLabel = createLabel(
+		queueFrame,
+		"Text",
+		UDim2.fromScale(0.37, 0.14),
+		UDim2.fromScale(0.68, 0.72),
+		"Note"
+	)
 	UIElements.createButton(
 		queueFrame,
 		"Leave",
-		UDim2.fromScale(0.85, 0.12),
-		UDim2.fromScale(0.25, 0.76),
-		FAILED_COLOR,
-		Texts.LEAVE_QUEUE
+		UDim2.fromScale(0.86, 0.14),
+		UDim2.fromScale(0.23, 0.72),
+		COLORS.Danger,
+		Texts.LEAVE_QUEUE,
+		"Outline",
+		"Note"
 	).Activated
 		:Connect(function()
 			if leaveQueueHandler then
@@ -619,230 +525,47 @@ local function createQueuePanel(parent: Instance)
 		end)
 end
 
--- Sotto il pannello della coda: la gara tra amici. I pulsanti che servono dipendono da chi siamo.
-local function createPrivatePanel(parent: Instance)
-	privateFrame = Instance.new("Frame")
-	privateFrame.Name = "PrivateRace"
-	privateFrame.AnchorPoint = Vector2.new(0.5, 0)
-	privateFrame.Position = UDim2.fromScale(0.5, 0.15)
-	privateFrame.Size = UDim2.fromScale(0.46, 0.15)
-	privateFrame.BackgroundColor3 = QUEUE_COLOR
-	privateFrame.Parent = parent
-	UIElements.addCorner(privateFrame, 0.2)
-	privateLabel =
-		createLabel(privateFrame, "Text", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.9, 0.36))
-	privateJoinButton = UIElements.createButton(
-		privateFrame,
-		"Join",
-		UDim2.fromScale(0.2, 0.5),
-		UDim2.fromScale(0.2, 0.38),
-		LOBBY_COLOR,
-		Texts.PRIVATE_JOIN
-	)
-	privateStartButton = UIElements.createButton(
-		privateFrame,
-		"Start",
-		UDim2.fromScale(0.4, 0.5),
-		UDim2.fromScale(0.2, 0.38),
-		REPLAY_COLOR,
-		Texts.PRIVATE_START
-	)
-	privateLeaveButton = UIElements.createButton(
-		privateFrame,
-		"Leave",
-		UDim2.fromScale(0.6, 0.5),
-		UDim2.fromScale(0.2, 0.38),
-		FAILED_COLOR,
-		Texts.LEAVE_QUEUE
-	)
-	privateInviteButton = UIElements.createButton(
-		privateFrame,
-		"Invite",
-		UDim2.fromScale(0.8, 0.5),
-		UDim2.fromScale(0.2, 0.38),
-		INVITE_COLOR,
-		Texts.PRIVATE_INVITE
-	)
-	privateJoinButton.Activated:Connect(function()
-		if privateJoinHandler then
-			privateJoinHandler()
-		end
-	end)
-	privateStartButton.Activated:Connect(function()
-		if privateStartHandler then
-			privateStartHandler()
-		end
-	end)
-	privateLeaveButton.Activated:Connect(function()
-		if leaveQueueHandler then
-			leaveQueueHandler()
-		end
-	end)
-	privateInviteButton.Activated:Connect(function()
-		UIController.openInvitePanel()
-	end)
-end
-
--- Il pannello per scegliere gli amici: un pulsante per ognuno nel server, da accendere.
-local function createInvitePanel(parent: Instance)
-	invitePanel = Instance.new("Frame")
-	invitePanel.Name = "InvitePanel"
-	invitePanel.AnchorPoint = Vector2.new(0.5, 0.5)
-	invitePanel.Position = UDim2.fromScale(0.5, 0.5)
-	invitePanel.Size = UDim2.fromScale(0.4, 0.62)
-	invitePanel.BackgroundColor3 = QUEUE_COLOR
-	invitePanel.Visible = false
-	invitePanel.Parent = parent
-	UIElements.addCorner(invitePanel, 0.06)
-	createLabel(invitePanel, "Title", UDim2.fromScale(0.5, 0.03), UDim2.fromScale(0.9, 0.09)).Text =
-		Texts.PRIVATE_PICK
-	inviteList = Instance.new("ScrollingFrame")
-	inviteList.Name = "List"
-	inviteList.AnchorPoint = Vector2.new(0.5, 0)
-	inviteList.Position = UDim2.fromScale(0.5, 0.16)
-	inviteList.Size = UDim2.fromScale(0.9, 0.62)
-	inviteList.BackgroundTransparency = 1
-	inviteList.BorderSizePixel = 0
-	inviteList.AutomaticCanvasSize = Enum.AutomaticSize.Y
-	inviteList.CanvasSize = UDim2.fromScale(0, 0)
-	inviteList.ScrollBarThickness = 6
-	inviteList.Parent = invitePanel
-	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 6)
-	layout.Parent = inviteList
-	local sendButton = UIElements.createButton(
-		invitePanel,
-		"Send",
-		UDim2.fromScale(0.3, 0.84),
-		UDim2.fromScale(0.36, 0.11),
-		INVITE_COLOR,
-		Texts.PRIVATE_SEND_INVITES
-	)
-	sendButton.Activated:Connect(UIController.sendInvites)
-	local closeButton = UIElements.createButton(
-		invitePanel,
-		"Close",
-		UDim2.fromScale(0.7, 0.84),
-		UDim2.fromScale(0.36, 0.11),
-		FAILED_COLOR,
-		Texts.PRIVATE_CLOSE
-	)
-	closeButton.Activated:Connect(function()
-		invitePanel.Visible = false
-	end)
-end
-
--- In lobby un messaggio che dura poco e i pulsanti delle altre schermate: per correre si attraversa
--- un arco.
+-- In lobby i pulsanti delle altre schermate e, in basso, un messaggio che dura poco: per correre si
+-- attraversa un arco.
 local function createLobbyView(parent: Instance)
 	lobbyView = createView(parent, "LobbyView")
-	lobbyMessageLabel =
-		createLabel(lobbyView, "Message", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.7, 0.08))
-	createMenuButton(1, "Album", Texts.ALBUM, ALBUM_COLOR).Activated:Connect(function()
-		if albumHandler then
-			albumHandler()
-		end
-	end)
-	createMenuButton(2, "Map", Texts.MAP, MAP_COLOR).Activated:Connect(function()
-		if mapHandler then
-			mapHandler()
-		end
-	end)
-	createComingSoonButton(3, "Settings", Texts.SETTINGS)
+	createMenuButton("Album", "📖", Texts.ALBUM, COLORS.Album)
+	createMenuButton("Map", "🗺️", Texts.MAP, COLORS.Map)
+	createMenuButton("Friends", "👥", Texts.FRIENDS, COLORS.Friends)
+	createMenuButton("Settings", "⚙️", Texts.SETTINGS, COLORS.Muted)
+	-- Una schermata che non esiste ancora: premendo il pulsante si legge solo che arriverà.
+	menuButtons.Settings.label.TextColor3 = COLORS.Muted
+	menuButtons.Settings.onPressed = function()
+		UIController.showLobbyMessage(Texts.formatComingSoon(Texts.SETTINGS))
+	end
 	createQueuePanel(lobbyView)
-	createPrivatePanel(lobbyView)
-	createInvitePanel(lobbyView)
-end
-
--- Pannello della gara tra amici. names nil: nessuna gara aperta per noi, si può invitare.
-function UIController.setPrivateRace(names: { string }?, isMember: boolean, isHost: boolean)
-	if not names then
-		privateLabel.Text = ""
-		privateInviteButton.Visible = true
-		privateJoinButton.Visible = false
-		privateStartButton.Visible = false
-		privateLeaveButton.Visible = false
-		return
-	end
-	privateLabel.Text = Texts.formatPrivateRace(names, isMember)
-	privateInviteButton.Visible = false
-	privateJoinButton.Visible = not isMember
-	privateStartButton.Visible = isHost and #names >= FriendRaceRules.MIN_RACERS
-	privateLeaveButton.Visible = isMember
-end
-
--- Chi si è aperto con il pulsante INVITA: sceglie tra chi c'è nel server.
-function UIController.openInvitePanel()
-	for _, child in inviteList:GetChildren() do
-		if child:IsA("TextButton") then
-			child:Destroy()
-		end
-	end
-	invitePicked = {}
-	local localPlayer = Players.LocalPlayer
-	local others = 0
-	for _, player in Players:GetPlayers() do
-		if player ~= localPlayer then
-			others += 1
-			local row = UIElements.createButton(
-				inviteList,
-				player.Name,
-				UDim2.fromScale(0, 0),
-				UDim2.fromScale(1, 0.13),
-				QUEUE_COLOR,
-				player.DisplayName
-			)
-			row.Activated:Connect(function()
-				local picked = not invitePicked[player]
-				invitePicked[player] = if picked then true else nil
-				row.BackgroundColor3 = if picked then PICKED_COLOR else QUEUE_COLOR
-			end)
-		end
-	end
-	if others == 0 then
-		UIController.showLobbyMessage(Texts.PRIVATE_NOBODY)
-		return
-	end
-	invitePanel.Visible = true
-end
-
--- Invia gli inviti scelti; la gara la crea il controller, che ha anche il server.
-function UIController.sendInvites()
-	local chosen: { Player } = {}
-	for player in invitePicked do
-		if player.Parent == Players then
-			table.insert(chosen, player)
-		end
-	end
-	if #chosen < 1 or #chosen > FriendRaceRules.MAX_INVITES then
-		UIController.showLobbyMessage(Texts.PRIVATE_PICK)
-		return
-	end
-	invitePanel.Visible = false
-	if sendInvitesHandler then
-		sendInvitesHandler(chosen)
-	end
-end
-
-function UIController.setPrivateHandlers(
-	onJoin: () -> (),
-	onStart: () -> (),
-	onSendInvites: (players: { Player }) -> ()
-)
-	privateJoinHandler = onJoin
-	privateStartHandler = onStart
-	sendInvitesHandler = onSendInvites
+	lobbyMessageFrame = UIElements.createPanel(
+		lobbyView,
+		"Message",
+		Vector2.new(0.5, 1),
+		UDim2.fromScale(0.5, 0.97),
+		UDim2.fromScale(0.44, 0.09),
+		COLORS.Line
+	)
+	lobbyMessageFrame.Visible = false
+	UIElements.addOpenMotion(lobbyMessageFrame)
+	lobbyMessageLabel = createLabel(
+		lobbyMessageFrame,
+		"Text",
+		UDim2.fromScale(0.5, 0.1),
+		UDim2.fromScale(0.94, 0.8),
+		"Body"
+	)
 end
 
 function UIController.setCharge(holdSeconds: number)
-	local fraction = math.clamp(holdSeconds / RaceConfig.BURN_HOLD_SECONDS, 0, 1)
-	chargeNeedle.Position = UDim2.fromScale(fraction, 0.5)
+	RaceGauges.setCharge(holdSeconds)
 end
 
 -- Semaforo e barra servono solo alla partenza.
 function UIController.setStartVisible(isVisible: boolean)
 	trafficLight.Visible = isVisible
-	chargeBar.Visible = isVisible
+	RaceGauges.setChargeVisible(isVisible)
 end
 
 function UIController.setTrafficLight(litYellowCount: number, isGreen: boolean)
@@ -863,18 +586,15 @@ function UIController.setTrafficLight(litYellowCount: number, isGreen: boolean)
 	shownLightCount = lightCount
 end
 
--- Metri percorsi e nome della zona in cui ci si trova.
+-- Metri percorsi, scritti e sulle barre della zona.
 function UIController.setDistance(distance: number)
 	distanceLabel.Text = Texts.formatDistance(distance)
-	zoneLabel.Text = Texts.ZONE_NAMES[ZoneConfig.getZoneAt(distance).id]
-	mapPlayerMarker.Position = getMapBarPosition(distance)
+	ZoneBars.setDistance(distance)
 end
 
 local function drawZoneName()
 	local scale, opacity = ZoneTransition.getNamePose(zoneNameSeconds)
 	zoneNameLabel.Visible = opacity > 0
-	-- Lo stesso nome in piccolo, subito sopra, sarebbe un doppione; all'arrivo lo coprono i metri giganti.
-	zoneLabel.Visible = opacity <= 0 and finishSeconds == math.huge
 	zoneNameScale.Scale = scale
 	zoneNameLabel.TextTransparency = 1 - opacity
 	local stroke = zoneNameLabel:FindFirstChildOfClass("UIStroke")
@@ -902,56 +622,22 @@ function UIController.showZoneName(zone: Types.ZoneData)
 	drawZoneName()
 end
 
--- Toglie dalla mappa un avversario uscito.
+-- Toglie dalle barre un avversario uscito.
 function UIController.removeOpponent(userId: number)
-	local marker = opponentMarkers[userId]
-	if marker then
-		marker:Destroy()
-		opponentMarkers[userId] = nil
-	end
+	ZoneBars.removeOpponent(userId)
 end
 
--- Mette sulla mappa il viso di ogni avversario.
 function UIController.setOpponents(userIds: { number })
-	for userId in table.clone(opponentMarkers) do
-		UIController.removeOpponent(userId)
-	end
-	for index, userId in userIds do
-		local color = OPPONENT_COLORS[(index - 1) % #OPPONENT_COLORS + 1]
-		local marker = Instance.new("ImageLabel")
-		marker.Name = "Opponent"
-		marker.ZIndex = 3
-		marker.AnchorPoint = Vector2.new(0.5, 0.5)
-		marker.Position = UDim2.fromScale(
-			OPPONENT_OFFSETS[(index - 1) % #OPPONENT_OFFSETS + 1],
-			getMapBarPosition(0).Y.Scale
-		)
-		marker.Size = UDim2.fromScale(1, 1)
-		marker.SizeConstraint = Enum.SizeConstraint.RelativeXX
-		marker.BackgroundColor3 = color
-		marker.Image = `rbxthumb://type=AvatarHeadShot&id={userId}&w=48&h=48`
-		marker.Parent = mapBar
-		UIElements.addCorner(marker, 0.5)
-		local stroke = Instance.new("UIStroke")
-		stroke.Thickness = 3
-		stroke.Color = color
-		stroke.Parent = marker
-		opponentMarkers[userId] = marker
-	end
+	ZoneBars.setOpponents(userIds)
 end
 
 function UIController.setOpponentDistance(userId: number, distance: number)
-	local marker = opponentMarkers[userId]
-	if marker then
-		marker.Position =
-			UDim2.fromScale(marker.Position.X.Scale, getMapBarPosition(distance).Y.Scale)
-	end
+	ZoneBars.setOpponentDistance(userId, distance)
 end
 
--- Il record sulla mappa, in metri; con 0 non c'è ancora.
+-- Il record sulle barre della zona, in metri; con 0 non c'è ancora.
 function UIController.setRecord(distance: number)
-	mapRecordMarker.Visible = distance > 0
-	mapRecordMarker.Position = getMapBarPosition(distance)
+	ZoneBars.setRecord(distance)
 end
 
 -- La scritta NUOVO RECORD!, che entra rimbalzando.
@@ -964,7 +650,7 @@ end
 function UIController.playFinish()
 	finishSeconds = 0
 	distanceLabel.TextColor3 = RECORD_COLOR
-	revGauge.Visible = false
+	RaceGauges.hideRevs()
 end
 
 local function drawOvertakes()
@@ -1045,19 +731,20 @@ function UIController.showRarity(rarity: number)
 	startCount(if countFrom then countTo else RaceConfig.MIN_RARITY, rarity)
 end
 
--- Il numero della marcia rimbalza appena si clicca.
-function UIController.playShift()
-	gearSeconds = 0
+-- Il contagiri si anima appena si clicca, o quando la marcia cambia da sola.
+function UIController.playShift(quality: Types.ClickQuality)
+	RaceGauges.playShift(quality)
 end
 
 -- Va chiamata a ogni fotogramma della corsa.
 function UIController.updateBounces(frameSeconds: number)
 	raritySeconds += frameSeconds
-	gearSeconds += frameSeconds
 	recordSeconds += frameSeconds
 	zoneNameSeconds += frameSeconds
 	zoneFlashSeconds += frameSeconds
 	finishSeconds += frameSeconds
+	RaceGauges.update(frameSeconds)
+	ZoneBars.update(frameSeconds)
 	drawZoneName()
 	for _, overtake in overtakeLabels do
 		overtake.seconds += frameSeconds
@@ -1074,7 +761,6 @@ function UIController.updateBounces(frameSeconds: number)
 		scale.Scale = FeedbackMath.getBounceScale(lightSeconds[index], false)
 	end
 	recordScale.Scale = FeedbackMath.getBounceScale(recordSeconds, false)
-	gearScale.Scale = FeedbackMath.getBounceScale(gearSeconds, false)
 	if countFrom then
 		drawRarity(countFrom)
 	end
@@ -1099,27 +785,19 @@ end
 
 -- Numero della marcia e sua zona verde, da 0 a 1 del contagiri; nil se non si cambia più.
 function UIController.setGear(gear: number, zoneStart: number?, zoneEnd: number?)
-	gearLabel.Text = tostring(gear)
-	greenZone.Visible = zoneStart ~= nil
-	if zoneStart and zoneEnd then
-		greenZone.Position = UDim2.fromScale(zoneStart, 0)
-		greenZone.Size = UDim2.fromScale(zoneEnd - zoneStart, 1)
-	end
+	RaceGauges.setGear(gear, zoneStart, zoneEnd)
 end
 
--- revs va da 0 a 1; a 1 la lancetta trema e la barra diventa rossa.
+-- revs va da 0 a 1, il limitatore.
 function UIController.setRevs(revs: number)
-	local isOnLimiter = revs >= 1
-	local shake = if isOnLimiter then math.random() * LIMITER_SHAKE else 0
-	revNeedle.Position = UDim2.fromScale(revs - shake, 0.5)
-	revGauge.BackgroundColor3 = if isOnLimiter then FAILED_COLOR else GAUGE_COLOR
+	RaceGauges.setRevs(revs)
 end
 
 -- La rarità della partenza si mostra a parte, quando la comunica il server.
-function UIController.showStartResult(startResult: Types.StartResult)
-	chargeBar.Visible = not startResult.hasStarted
-	revGauge.Visible = startResult.hasStarted
-	if not startResult.hasStarted then
+function UIController.showStartResult(startResult: Types.StartResult, quality: Types.ClickQuality)
+	if startResult.hasStarted then
+		RaceGauges.playLaunch(quality)
+	else
 		messageLabel.Text = if startResult.isBurned then Texts.BURNED_START else Texts.MISSED_START
 		messageLabel.TextColor3 = FAILED_COLOR
 	end
@@ -1130,10 +808,10 @@ function UIController.showRace()
 	resultView.Visible = false
 	lobbyView.Visible = false
 	raceView.Visible = true
-	revGauge.Visible = false
+	RaceGauges.reset()
+	ZoneBars.reset()
 	countFrom = nil
 	raritySeconds = math.huge
-	gearSeconds = math.huge
 	zoneNameSeconds = math.huge
 	zoneFlashSeconds = math.huge
 	finishSeconds = math.huge
@@ -1190,7 +868,7 @@ end
 
 -- Il souvenir trovato; nil se la corsa non ne ha dato uno.
 local function showSouvenir(souvenir: Types.SouvenirDrop?)
-	resultSouvenirTile.frame.Visible = souvenir ~= nil
+	resultSouvenirFrame.Visible = souvenir ~= nil
 	resultSouvenirLabel.Text = ""
 	resultSouvenirDetailLabel.Text = ""
 	if not souvenir then
@@ -1259,7 +937,8 @@ local function showStandings(
 			standingsFrame,
 			`Row{index}`,
 			UDim2.fromScale(0.5, 0),
-			UDim2.fromScale(1, STANDING_HEIGHT)
+			UDim2.fromScale(1, STANDING_HEIGHT),
+			"Note"
 		)
 		row.LayoutOrder = index
 		row.TextXAlignment = Enum.TextXAlignment.Left
@@ -1323,18 +1002,19 @@ end
 function UIController.showLobby()
 	raceView.Visible = false
 	resultView.Visible = false
-	lobbyMessageLabel.Text = ""
+	lobbyMessageFrame.Visible = false
 	lobbyView.Visible = true
 end
 
 function UIController.showLobbyMessage(text: string)
 	lobbyMessageLabel.Text = text
+	lobbyMessageFrame.Visible = true
 	lobbyMessageCount += 1
 	local messageNumber = lobbyMessageCount
 	task.delay(LOBBY_MESSAGE_SECONDS, function()
 		-- Se intanto ne è arrivato un altro, a cancellarlo ci pensa il suo.
 		if messageNumber == lobbyMessageCount then
-			lobbyMessageLabel.Text = ""
+			lobbyMessageFrame.Visible = false
 		end
 	end)
 end
@@ -1351,18 +1031,32 @@ function UIController.setLeaveQueueHandler(onLeaveQueue: () -> ())
 	leaveQueueHandler = onLeaveQueue
 end
 
-function UIController.setAlbumHandler(onAlbum: () -> ())
-	albumHandler = onAlbum
+-- Che cosa fa un pulsante della lobby.
+function UIController.setMenuHandler(name: MenuName, onPressed: () -> ())
+	menuButtons[name].onPressed = onPressed
 end
 
-function UIController.setMapHandler(onMap: () -> ())
-	mapHandler = onMap
+-- Il pallino rosso su un pulsante della lobby.
+function UIController.setMenuBadge(name: MenuName, isVisible: boolean)
+	menuButtons[name].badge.Visible = isVisible
 end
 
--- Aprendo una di queste schermate si chiudono le altre.
-function UIController.addExclusivePanel(panel: Frame)
+-- I pannelli a scomparsa della lobby: aprendone uno si chiudono gli altri. name è il pulsante che lo
+-- apre, se c'è: resta acceso finché il pannello è aperto.
+function UIController.addExclusivePanel(panel: Frame, name: MenuName?)
 	table.insert(exclusivePanels, panel)
+	UIElements.addOpenMotion(panel)
+	local menuButton = if name then menuButtons[name] else nil
 	panel:GetPropertyChangedSignal("Visible"):Connect(function()
+		if menuButton then
+			menuButton.button.BackgroundColor3 = if panel.Visible
+				then menuButton.color
+				else COLORS.Base
+		end
+		local selected = GuiService.SelectedObject
+		if not panel.Visible and selected and selected:IsDescendantOf(panel) then
+			GuiService.SelectedObject = nil
+		end
 		if panel.Visible then
 			for _, otherPanel in exclusivePanels do
 				if otherPanel ~= panel then
@@ -1425,12 +1119,23 @@ function UIController.init()
 		overtakeLabels[index] =
 			{ label = label, scale = createScale(label), side = 1, seconds = math.huge }
 	end
-	zoneLabel =
-		createLabel(raceView, "Zone", UDim2.fromScale(0.5, 0.175), UDim2.fromScale(0.5, 0.05))
-	timeLabel =
-		createLabel(raceView, "Time", UDim2.fromScale(0.9, 0.03), UDim2.fromScale(0.16, 0.08))
+	local timePanel = UIElements.createPanel(
+		raceView,
+		"TimePanel",
+		Vector2.new(1, 0),
+		UDim2.fromScale(0.988, 0.02),
+		UDim2.fromScale(0.15, 0.09),
+		COLORS.Garage
+	)
+	timeLabel = createLabel(
+		timePanel,
+		"Time",
+		UDim2.fromScale(0.5, 0.08),
+		UDim2.fromScale(0.9, 0.84),
+		"Title"
+	)
 	rarityLabel =
-		createLabel(raceView, "Rarity", UDim2.fromScale(0.85, 0.12), UDim2.fromScale(0.28, 0.06))
+		createLabel(raceView, "Rarity", UDim2.fromScale(0.85, 0.125), UDim2.fromScale(0.28, 0.06))
 	messageLabel = createLabel(
 		raceView,
 		"Message",
@@ -1445,18 +1150,29 @@ function UIController.init()
 	recordLabel.TextColor3 = RECORD_COLOR
 	recordLabel.Visible = false
 	recordScale = createScale(recordLabel)
-	createMapBar(raceView)
+	ZoneBars.create(raceView)
 	messageScale = createScale(messageLabel)
 	rarityScale = createScale(rarityLabel)
 	createTrafficLight(raceView)
-	createChargeBar(raceView)
-	createRevGauge(raceView)
+	RaceGauges.create(raceView)
 	createWatchChoice(raceView)
-	gearScale = createScale(gearLabel)
 	createResultView(screen)
 	createLobbyView(screen)
-	coinsLabel =
-		createLabel(screen, "Coins", UDim2.fromScale(0.12, 0.03), UDim2.fromScale(0.2, 0.07))
+	local coinsPanel = UIElements.createPanel(
+		screen,
+		"CoinsPanel",
+		Vector2.zero,
+		UDim2.fromScale(MENU_LEFT, 0.02),
+		UDim2.fromScale(0.2, 0.08),
+		COINS_COLOR
+	)
+	coinsLabel = createLabel(
+		coinsPanel,
+		"Coins",
+		UDim2.fromScale(0.5, 0.1),
+		UDim2.fromScale(0.92, 0.8),
+		"Body"
+	)
 	coinsLabel.TextColor3 = COINS_COLOR
 	coinsLabel.Text = Texts.DATA_LOADING
 	Remotes.DataUpdate.OnClientEvent:Connect(onDataUpdate)
