@@ -400,7 +400,7 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). 
 ## 11. Telecamera, animazioni e suono
 
 ### 11.1 Telecamera
-**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Zoom out per vedere la mappa.
+**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Durante la corsa niente zoom out sulla strada o sulla mappa: provati al punto 4.4 e tolti dall'autore. Restano il volo iniziale e i giri attorno all'auto.
 
 | Momento | Inquadratura |
 |---|---|
@@ -408,13 +408,11 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). 
 | Semaforo | Bassa, vicino alla ruota posteriore, leggero tremolio |
 | Partenza | L'auto scatta avanti e la telecamera la rincorre |
 | Corsa | Terza persona; il campo visivo si allarga con la velocità |
-| A metà corsa, subito dopo un cambio | **Zoom out breve**: si vedono tutte le auto e la zona. **[P]** Se sono a più di 300 m tra loro si passa dalla mappa |
 | Momento fortuna | Primo piano sull'auto e rallentatore solo visivo |
 | Evento molto raro | **Zoom out enorme**: si vede la mappa intera e l'auto che la attraversa |
-| Ultimi secondi | **Zoom out grande**: strada a zone, segnalini dei giocatori, record. **[P]** È una mappa in miniatura con zone lunghe uguali: in scala vera le prime sarebbero invisibili |
-| Stop | Inquadratura laterale con la distanza gigante |
+| Stop | Inquadratura laterale con la distanza gigante; se un'auto è accanto, da più in alto |
 
-**Regola:** lo zoom out non deve mai disturbare un click. Quello breve parte subito dopo un cambio e finisce ben prima della zona verde successiva; quelli grandi solo quando non ci sono più click da fare. Il contagiri resta fisso sullo schermo.
+**Regola:** la telecamera non deve mai disturbare un click: finché si può cambiare marcia resta dietro l'auto. Il contagiri resta fisso sullo schermo.
 
 Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in modo fluido la posizione calcolata.
 
@@ -486,7 +484,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - La strada è molto lunga: centrarla sull'origine del mondo per limitare gli errori di precisione. La lunghezza massima va scelta con una prova tecnica.
 - Moduli di strada in `ReplicatedStorage`, montati **dal client** con un insieme di modelli riutilizzati, davanti e poco dietro l'auto. Non affidarsi allo streaming automatico, troppo lento per queste velocità.
 - Precaricare la zona successiva prima del portale.
-- Per gli zoom out e gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
+- Per il volo iniziale e gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
 - Obiettivo: 60 FPS su PC e almeno 30 su telefoni di fascia media. Prevedere una qualità "Bassa" con meno particelle e sfondi.
 
 ### 13.3 Struttura del progetto
@@ -566,7 +564,6 @@ StarterPlayer/StarterPlayerScripts
     ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)
     ├── CameraController
     ├── MapOverview       (la mappa intera in miniatura, da Assets/MapLOD)
-    ├── RacerTags         (i segnalini sopra le auto negli zoom)
     ├── VFXController
     ├── SoundController
     ├── TestDriveController (solo in Studio: T porta l'auto in fondo alla strada, 0-9 forzano un evento)

@@ -193,9 +193,9 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **Dopo:** 4.2
 
 ### [x] 4.4 Telecamera da film
-- **Vedrai:** volo sulla mappa all'inizio, inquadratura bassa al semaforo, zoom out a metà corsa, e alla fine la strada intera con tutti i giocatori e il record.
+- **Vedrai:** volo sulla mappa all'inizio, inquadratura bassa al semaforo, la telecamera che rincorre l'auto e la vista di lato all'arresto. Gli zoom out in corsa sono stati provati e tolti dall'autore.
 - **Da fare:** tutte le righe della tabella 11.1 tranne "Momento fortuna" ed "Evento molto raro"; `MapLOD` con una striscia colorata per zona e il suo elemento gigante. Fatto con quello della Città al Neon; gli altri arrivano con la loro zona (fase 5), fino ad allora c'è la striscia colorata con il portale.
-- **Finito quando:** nei test nessuno zoom si sovrappone a una zona verde, con qualsiasi auto; il contagiri resta fisso; in PvP si vedono tutte le auto nello zoom.
+- **Finito quando:** nei test la telecamera resta dietro l'auto finché si può cliccare; il contagiri resta fisso; all'arresto un'auto accanto non copre la propria.
 - **GDD:** 11.1, 13.2 · **File:** `CameraController`, `Assets/MapLOD`, `MapStreamer`, `UIController`
 - **Dopo:** 4.3
 

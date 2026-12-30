@@ -4,7 +4,6 @@
 
 local CameraConfig = require("./CameraConfig")
 local RaceConfig = require("./RaceConfig")
-local RaceMath = require("./RaceMath")
 local Types = require("./Types")
 
 local LIGHTS_SECONDS = -RaceConfig.YELLOW_LIGHT_COUNT * RaceConfig.LIGHT_INTERVAL_SECONDS
@@ -78,12 +77,13 @@ function CameraMotion.getLowShare(elapsedSeconds: number): number
 end
 
 -- L'inquadratura che segue l'auto, dal semaforo all'arresto. side, 1 o -1, è il lato da cui la si
--- guarda quando si ferma.
+-- guarda quando si ferma; cover, da 0 a 1, quanto la copre un'auto accanto.
 function CameraMotion.getCarShot(
 	elapsedSeconds: number,
 	finishSeconds: number,
 	stopSeconds: number,
-	side: number
+	side: number,
+	cover: number
 ): Types.CameraShot
 	local launch = elapsedSeconds / CameraConfig.LAUNCH_SECONDS
 	local shot = CameraMotion.mix(CameraConfig.LOW, CameraConfig.CHASE, smooth(launch))
@@ -102,74 +102,20 @@ function CameraMotion.getCarShot(
 	if stopShare > 0 then
 		local stopShot = table.clone(CameraConfig.STOP)
 		stopShot.x *= side
+		stopShot.y += CameraConfig.STOP_LIFT_STUDS * cover
 		shot = CameraMotion.mix(shot, stopShot, stopShare)
 	end
 	return shot
 end
 
--- Sale, resta e torna a zero prima di duration.
-local function getPulse(seconds: number, duration: number, easeSeconds: number): number
-	return smooth(math.min(seconds, duration - seconds) / easeSeconds)
-end
-
--- Quanto si è in alto, da 0 a 1, e se è lo zoom grande sulla mappa. È sempre 0 vicino a una zona verde:
--- quello breve sta tra un cambio e la zona successiva, quello grande aspetta che i cambi siano finiti.
-function CameraMotion.getZoom(run: Types.Run, elapsedSeconds: number): (number, boolean)
-	if RaceMath.canShift(run) then
-		local zoomGear = math.ceil(#run.car.gearSeconds / 2) + 1
-		local greenStart = RaceMath.getGreenZone(run)
-		if run.gear ~= zoomGear or not greenStart then
-			return 0, false
-		end
-		local duration = math.min(
-			greenStart * RaceMath.getGearSeconds(run) - CameraConfig.ZOOM_MARGIN_SECONDS,
-			CameraConfig.ZOOM_SECONDS
-		)
-		if duration < CameraConfig.ZOOM_MIN_SECONDS then
-			return 0, false
-		end
-		local seconds = elapsedSeconds - run.gearStartSeconds
-		return getPulse(seconds, duration, CameraConfig.ZOOM_EASE_SECONDS), false
+-- Da 0 a 1: quanto un'altra auto copre quella che si guarda di lato. offsetX e offsetZ dicono dov'è
+-- l'altra rispetto a questa.
+function CameraMotion.getStopCover(side: number, offsetX: number, offsetZ: number): number
+	if offsetX * side <= 0 then
+		return 0
 	end
-	local startSeconds = RaceConfig.DURATION_SECONDS - CameraConfig.MAP_START_BEFORE_FINISH_SECONDS
-	local duration = CameraConfig.MAP_START_BEFORE_FINISH_SECONDS
-		- CameraConfig.MAP_END_BEFORE_FINISH_SECONDS
-	return getPulse(elapsedSeconds - startSeconds, duration, CameraConfig.MAP_EASE_SECONDS), true
-end
-
--- Da dietro, a height studs di altezza, con dentro tutto ciò che sta tra nearZ e farZ. Si corre verso
--- -Z: nearZ è il più grande.
-local function getFrameShot(
-	nearZ: number,
-	farZ: number,
-	height: number,
-	behind: number,
-	-- Gradi in più verso il basso: ciò che si guarda sale sullo schermo.
-	tiltDegrees: number
-): Types.CameraShot
-	local spread = nearZ - farZ
-	-- Si guarda a metà tra l'angolo del punto più vicino e quello del più lontano.
-	local pitch = (math.atan(height / behind) + math.atan(height / (behind + spread))) / 2
-		+ math.rad(tiltDegrees)
-	return {
-		x = 0,
-		y = height,
-		z = nearZ + behind,
-		lookX = 0,
-		lookY = 0,
-		lookZ = nearZ + behind - height / math.tan(pitch),
-	}
-end
-
--- Lo zoom breve: tutte le auto, da nearZ a farZ, sotto le passerelle.
-function CameraMotion.getZoomShot(nearZ: number, farZ: number): Types.CameraShot
-	return getFrameShot(nearZ, farZ, CameraConfig.ZOOM_HEIGHT, CameraConfig.ZOOM_BEHIND_STUDS, 0)
-end
-
--- Tutta la mappa in miniatura, rispetto al suo inizio.
-function CameraMotion.getMapShot(mapStuds: number): Types.CameraShot
-	local tilt = CameraConfig.MAP_TILT_DEGREES
-	return getFrameShot(0, -mapStuds, 20 + 0.24 * mapStuds, 25 + 0.12 * mapStuds, tilt)
+	local clear = CameraConfig.STOP_CLEAR_STUDS
+	return smooth((clear - math.abs(offsetZ)) / (clear - CameraConfig.STOP_BLOCKED_STUDS))
 end
 
 return CameraMotion

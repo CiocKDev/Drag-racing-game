@@ -873,8 +873,8 @@ end
 local function drawZoneName()
 	local scale, opacity = ZoneTransition.getNamePose(zoneNameSeconds)
 	zoneNameLabel.Visible = opacity > 0
-	-- Lo stesso nome in piccolo, subito sopra, sarebbe un doppione.
-	zoneLabel.Visible = opacity <= 0
+	-- Lo stesso nome in piccolo, subito sopra, sarebbe un doppione; all'arrivo lo coprono i metri giganti.
+	zoneLabel.Visible = opacity <= 0 and finishSeconds == math.huge
 	zoneNameScale.Scale = scale
 	zoneNameLabel.TextTransparency = 1 - opacity
 	local stroke = zoneNameLabel:FindFirstChildOfClass("UIStroke")
@@ -938,12 +938,6 @@ function UIController.setOpponents(userIds: { number })
 		stroke.Parent = marker
 		opponentMarkers[userId] = marker
 	end
-end
-
--- Il colore di un giocatore sulla mappa: bianco per chi guarda.
-function UIController.getRacerColor(userId: number): Color3
-	local marker = opponentMarkers[userId]
-	return if marker then marker.BackgroundColor3 else TEXT_COLOR
 end
 
 function UIController.setOpponentDistance(userId: number, distance: number)

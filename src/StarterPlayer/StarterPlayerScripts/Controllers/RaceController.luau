@@ -105,36 +105,23 @@ local function createRace(
 	local shownWatchedId: number? = nil
 	local bestDistance = setup.bestDistance
 
-	-- Che cosa serve alla telecamera. Il primo è chi guarda.
+	-- Che cosa serve alla telecamera.
 	local function getCameraView(
 		elapsedSeconds: number?,
 		roadPosition: Vector3,
 		speed: number,
-		run: Types.Run?,
-		ownDistance: number
+		run: Types.Run?
 	): CameraController.RaceView
-		local racers: { CameraController.RacerView } = {
-			{
-				name = setup.name,
-				color = UIController.getRacerColor(setup.userId),
-				roadPosition = CarRenderer.getRoadPosition(car),
-				distance = ownDistance,
-			},
-		}
+		local carPositions = { CarRenderer.getRoadPosition(car) }
 		for _, opponent in opponents do
-			table.insert(racers, {
-				name = opponent.name,
-				color = UIController.getRacerColor(opponent.userId),
-				roadPosition = CarRenderer.getRoadPosition(opponent.car),
-				distance = opponent.visualDistance,
-			})
+			table.insert(carPositions, CarRenderer.getRoadPosition(opponent.car))
 		end
 		return {
 			elapsedSeconds = elapsedSeconds,
 			run = run,
 			roadPosition = roadPosition,
 			speed = speed,
-			racers = racers,
+			carPositions = carPositions,
 			recordDistance = bestDistance,
 		}
 	end
@@ -459,10 +446,7 @@ local function createRace(
 			VFXController.playPortal()
 		end
 		local run = if prediction then prediction.run else nil
-		CameraController.updateRace(
-			getCameraView(elapsedSeconds, viewPosition, viewSpeed, run, visualDistance),
-			frameSeconds
-		)
+		CameraController.updateRace(getCameraView(elapsedSeconds, viewPosition, viewSpeed, run))
 	end
 
 	local function updateOpponents(elapsedSeconds: number?, frameSeconds: number)
@@ -513,10 +497,7 @@ local function createRace(
 			CarRenderer.update(car, visualDistance, frameSeconds)
 			updateOpponents(nil, frameSeconds)
 			local roadPosition = CarRenderer.getRoadPosition(car)
-			CameraController.updateRace(
-				getCameraView(nil, roadPosition, 0, nil, visualDistance),
-				frameSeconds
-			)
+			CameraController.updateRace(getCameraView(nil, roadPosition, 0, nil))
 			return
 		end
 		local now = workspace:GetServerTimeNow()

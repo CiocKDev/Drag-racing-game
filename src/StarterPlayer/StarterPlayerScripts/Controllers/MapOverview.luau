@@ -6,9 +6,10 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CameraConfig = require(ReplicatedStorage.Shared.CameraConfig)
-local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RoadLandmarks = require(script.Parent.RoadLandmarks)
+local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
+local UIElements = require(script.Parent.UIElements)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 -- Di lato: lungo Z la strada, allungandosi, ci passerebbe sopra.
@@ -25,6 +26,12 @@ local FLOOR_COLOR = Color3.fromRGB(20, 16, 42)
 -- Il massimo per un blocco di Roblox.
 local FLOOR_STUDS = 2048
 
+local RECORD_COLOR = Color3.fromRGB(255, 200, 40)
+
+local recordPart: Part
+local recordGui: BillboardGui
+local recordLabel: TextLabel
+
 local MapOverview = {
 	ORIGIN = ORIGIN.Position,
 	LENGTH_STUDS = ZONE_STUDS * #ZoneConfig.ZONES,
@@ -36,7 +43,7 @@ local function createPart(
 	position: Vector3,
 	color: Color3,
 	isNeon: boolean
-)
+): Part
 	local part = Instance.new("Part")
 	part.Anchored = true
 	part.CanCollide = false
@@ -48,6 +55,7 @@ local function createPart(
 	part.CFrame = ORIGIN * CFrame.new(position)
 	part.Color = color
 	part.Parent = parent
+	return part
 end
 
 local function createStrip(parent: Instance, zone: Types.ZoneData, startZ: number)
@@ -76,20 +84,34 @@ local function createStrip(parent: Instance, zone: Types.ZoneData, startZ: numbe
 	)
 end
 
--- Il punto della mappa a distance metri. laneX, in studs, è la corsia sulla strada vera.
-function MapOverview.getPosition(distance: number, laneX: number): Vector3
-	local roadWidth = RaceConfig.LANE_COUNT * RaceConfig.LANE_WIDTH_STUDS
-	return ORIGIN.Position
-		+ Vector3.new(
-			laneX / roadWidth * ROAD_WIDTH,
-			1,
-			-ZoneConfig.getMapPosition(distance) * MapOverview.LENGTH_STUDS
-		)
+-- Il segnalino del record, grande uguale a ogni distanza.
+local function createRecordTag(parent: Instance)
+	recordPart = createPart(parent, Vector3.one, Vector3.zero, RECORD_COLOR, true)
+	recordGui = Instance.new("BillboardGui")
+	recordGui.AlwaysOnTop = true
+	recordGui.LightInfluence = 0
+	recordGui.Size = UDim2.fromOffset(170, 26)
+	recordGui.SizeOffset = Vector2.new(0, 1)
+	recordGui.Enabled = false
+	recordGui.Parent = recordPart
+	recordLabel = UIElements.createLabel(recordGui, "Record", UDim2.new(), UDim2.fromScale(1, 1))
+	recordLabel.TextColor3 = RECORD_COLOR
+end
+
+-- Mostra il record sulla mappa, in metri; con 0 lo nasconde.
+function MapOverview.showRecord(distance: number)
+	recordGui.Enabled = distance > 0
+	if distance > 0 then
+		local z = -ZoneConfig.getMapPosition(distance) * MapOverview.LENGTH_STUDS
+		recordPart.CFrame = ORIGIN * CFrame.new(0, 1, z)
+		recordLabel.Text = Texts.formatRecord(distance)
+	end
 end
 
 function MapOverview.start()
 	local map = Instance.new("Model")
 	map.Name = "MapOverview"
+	createRecordTag(map)
 	createPart(
 		map,
 		Vector3.new(FLOOR_STUDS, 1, FLOOR_STUDS),
