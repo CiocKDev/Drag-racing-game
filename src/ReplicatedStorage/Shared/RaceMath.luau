@@ -484,4 +484,9 @@ function RaceMath.getCenterLane(): number
 	return math.ceil(RaceConfig.LANE_COUNT / 2)
 end
 
+-- La corsia del giocatore numero index, da 1: corsie vicine tra loro, più al centro possibile.
+function RaceMath.getRacerLane(index: number, racerCount: number): number
+	return math.ceil((RaceConfig.LANE_COUNT - racerCount) / 2) + index
+end
+
 return RaceMath

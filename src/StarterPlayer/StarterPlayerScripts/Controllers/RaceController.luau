@@ -1,6 +1,7 @@
 --!strict
 -- Conduce la corsa sul client: semaforo, partenza, cambi marcia, arresto e risultato.
--- Anima subito ciò che fa il giocatore; rarità e metri ufficiali arrivano dal server.
+-- Anima subito ciò che fa il giocatore; rarità, metri ufficiali e click degli avversari arrivano dal
+-- server.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,6 +14,7 @@ local CarRenderer = require(script.Parent.CarRenderer)
 local LobbyController = require(script.Parent.LobbyController)
 local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
+local OpponentCar = require(script.Parent.OpponentCar)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
@@ -36,25 +38,54 @@ local CORRECTION_SECONDS = 0.15
 -- Ogni quanto cambia il numero che gira al momento fortuna: veloce all'inizio, lento alla fine.
 local FAST_SPIN_SECONDS = 0.04
 local SLOW_SPIN_SECONDS = 0.3
+-- Chi non parte: in quanto tempo la telecamera passa sull'auto dell'avversario.
+local WATCH_TRANSITION_SECONDS = 1 -- provvisorio
+-- Per quanto si legge che un avversario è uscito.
+local LEFT_MESSAGE_SECONDS = 2 -- provvisorio
 
 -- La corsa sullo schermo: riceve i messaggi del server che portano il suo id.
 type ActiveRace = {
 	id: number,
 	onRaceStart: (greenAt: number) -> (),
-	onClickResult: (clickNumber: number, rarity: number?) -> (),
-	onLuckReveal: (luckResult: Types.LuckResult) -> (),
-	onRaceResult: (result: Types.RacerResult) -> (),
+	onClickResult: (
+		userId: number,
+		clickNumber: number,
+		clickedAt: number,
+		rarity: number?,
+		isBurned: boolean
+	) -> (),
+	onLuckReveal: (userId: number, luckResult: Types.LuckResult) -> (),
+	onRaceResult: (results: { Types.RacerResult }) -> (),
 	destroy: () -> (),
 }
 
 local activeRace: ActiveRace? = nil
+-- La modalità dell'ultima gara: è quella che RIGIOCA ripete.
+local lastMode: Types.RaceMode = "Solo"
 
 local RaceController = {}
 
-local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
+local function createRace(
+	raceId: number,
+	setup: Types.RacerSetup,
+	setups: { Types.RacerSetup },
+	mode: Types.RaceMode
+): ActiveRace
 	local carData = UpgradeConfig.getUpgradedCar(CarConfig.CARS[setup.carId], setup.upgrades)
 	local car = CarRenderer.create(carData, setup.lane, setup.paintId, setup.upgrades)
 	CarRenderer.addDriver(car, Players.LocalPlayer)
+	-- Per la classifica: chi esce non si trova più tra i giocatori.
+	local names: { [number]: string } = {}
+	local opponents: { OpponentCar.Opponent } = {}
+	for _, racerSetup in setups do
+		names[racerSetup.userId] = racerSetup.name
+		if racerSetup ~= setup then
+			table.insert(opponents, OpponentCar.create(racerSetup))
+		end
+	end
+	-- Da 0 a 1: quanto la telecamera è passata sull'avversario.
+	local watchProgress = 0
+	local isWatchChoiceShown = false
 	local bestDistance = setup.bestDistance
 	MapStreamer.update(0)
 	MapStreamer.setRecord(bestDistance)
@@ -85,6 +116,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 	local isTimeUp = false
 	local result: Types.RacerResult? = nil
 	local frameConnection: RBXScriptConnection
+	local leaveConnection: RBXScriptConnection
 
 	local function onShiftPressed(inputAt: number)
 		if prediction and greenAt then
@@ -279,7 +311,6 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		RaceMath.advance(run, elapsedSeconds)
 		correction *= math.exp(-frameSeconds / CORRECTION_SECONDS)
 		visualDistance = RaceMath.getVisualDistance(run, elapsedSeconds) + correction
-		MapStreamer.update(visualDistance)
 		local finishSeconds = RaceMath.getFinishSeconds(run)
 		local raceDistance =
 			RaceMath.getVisualDistance(run, math.min(elapsedSeconds, finishSeconds))
@@ -297,9 +328,63 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		end
 	end
 
+	-- L'avversario da guardare: solo dopo il verde, se la propria auto non è partita e la sua sì.
+	local function getWatchedOpponent(elapsedSeconds: number): OpponentCar.Opponent?
+		if elapsedSeconds < 0 or not prediction or prediction.run.hasStarted then
+			return nil
+		end
+		for _, opponent in opponents do
+			if OpponentCar.hasStarted(opponent) then
+				return opponent
+			end
+		end
+		return nil
+	end
+
+	-- Strada e telecamera: seguono la propria auto o, per chi non è partito, quella dell'avversario.
+	local function updateView(elapsedSeconds: number, frameSeconds: number)
+		local viewPosition = CarRenderer.getRoadPosition(car)
+		local viewDistance = visualDistance
+		local watched = getWatchedOpponent(elapsedSeconds)
+		if watched then
+			watchProgress = math.min(watchProgress + frameSeconds / WATCH_TRANSITION_SECONDS, 1)
+			local share = watchProgress ^ 2 * (3 - 2 * watchProgress)
+			viewPosition = viewPosition:Lerp(CarRenderer.getRoadPosition(watched.car), share)
+			viewDistance += (watched.visualDistance - viewDistance) * share
+			UIController.setDistance(math.max(viewDistance, 0))
+			if
+				not isWatchChoiceShown
+				and not result
+				and elapsedSeconds >= RaceConfig.FAILED_START_WATCH_SECONDS
+			then
+				isWatchChoiceShown = true
+				UIController.showMessage(Texts.formatWatching(watched.name))
+				UIController.showWatchChoice()
+			end
+		end
+		MapStreamer.update(viewDistance)
+		CameraController.follow(viewPosition)
+	end
+
+	local function updateOpponents(elapsedSeconds: number?, frameSeconds: number)
+		for _, opponent in opponents do
+			OpponentCar.update(opponent, elapsedSeconds, frameSeconds)
+		end
+	end
+
+	local function haveOpponentsStopped(elapsedSeconds: number): boolean
+		for _, opponent in opponents do
+			if not OpponentCar.hasStopped(opponent, elapsedSeconds) then
+				return false
+			end
+		end
+		return true
+	end
+
 	local function onFrame(frameSeconds: number)
 		if not greenAt then
 			CarRenderer.update(car, visualDistance, frameSeconds)
+			updateOpponents(nil, frameSeconds)
 			CameraController.follow(CarRenderer.getRoadPosition(car))
 			return
 		end
@@ -323,8 +408,9 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 			updateRun(prediction, now, elapsedSeconds, frameSeconds)
 		end
 		CarRenderer.update(car, visualDistance, frameSeconds)
-		-- Dopo aver spostato l'auto: negli eventi rari un fotogramma vale decine di metri.
-		CameraController.follow(CarRenderer.getRoadPosition(car))
+		updateOpponents(elapsedSeconds, frameSeconds)
+		-- Dopo aver spostato le auto: negli eventi rari un fotogramma vale decine di metri.
+		updateView(elapsedSeconds, frameSeconds)
 		VFXController.updateCamera(frameSeconds)
 		UIController.updateBounces(frameSeconds)
 		UIController.setTimeLeft(
@@ -337,17 +423,50 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 			stopSeconds = math.max(stopSeconds, RaceMath.getFinishSeconds(prediction.run))
 		end
 		local hasStopped = elapsedSeconds >= stopSeconds
-		if result and (hasStopped or not result.rarity) then
+		if
+			result
+			and (hasStopped or not result.rarity)
+			and haveOpponentsStopped(elapsedSeconds)
+		then
 			frameConnection:Disconnect()
 		end
 	end
 
-	local function onClickResult(clickNumber: number, rarity: number?)
+	local function findOpponent(userId: number): OpponentCar.Opponent?
+		for _, opponent in opponents do
+			if opponent.userId == userId then
+				return opponent
+			end
+		end
+		return nil
+	end
+
+	local function onClickResult(
+		userId: number,
+		clickNumber: number,
+		clickedAt: number,
+		rarity: number?,
+		isBurned: boolean
+	)
 		local startGreenAt = greenAt
-		if not prediction or not startGreenAt then
+		if not startGreenAt then
 			return
 		end
 		local elapsedSeconds = workspace:GetServerTimeNow() - startGreenAt
+		local opponent = findOpponent(userId)
+		if opponent then
+			OpponentCar.onClickResult(
+				opponent,
+				clickNumber,
+				clickedAt - startGreenAt,
+				rarity,
+				isBurned,
+				elapsedSeconds
+			)
+		end
+		if not prediction or userId ~= setup.userId then
+			return
+		end
 		local hadStarted = prediction.run.hasStarted
 		RaceMath.advance(prediction.run, elapsedSeconds)
 		local shownDistance = RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
@@ -362,19 +481,61 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		end
 	end
 
-	local function onLuckReveal(luckResult: Types.LuckResult)
+	local function onLuckReveal(userId: number, luckResult: Types.LuckResult)
 		local startGreenAt = greenAt
-		if not prediction or not startGreenAt then
+		if not startGreenAt then
 			return
 		end
 		local elapsedSeconds = workspace:GetServerTimeNow() - startGreenAt
+		local opponent = findOpponent(userId)
+		if opponent then
+			OpponentCar.onLuckReveal(opponent, luckResult, elapsedSeconds)
+		end
+		if not prediction or userId ~= setup.userId then
+			return
+		end
 		RaceMath.advance(prediction.run, elapsedSeconds)
 		local shownDistance = RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
 		RacePrediction.revealLuck(prediction, luckResult, elapsedSeconds)
 		correction += shownDistance - RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
 	end
 
-	local function onRaceResult(raceResult: Types.RacerResult)
+	-- Se i metri mostrati non sono quelli del server c'è un errore nei calcoli.
+	local function checkDistance(raceResult: Types.RacerResult, distance: number)
+		if math.abs(distance - raceResult.distance) > 0.01 then
+			warn(
+				`Corsa {raceId}, {raceResult.userId}: metri diversi, client {distance}, server {raceResult.distance}`
+			)
+		end
+	end
+
+	local function onOpponentLeft(player: Player)
+		local opponent = findOpponent(player.UserId)
+		if not opponent then
+			return
+		end
+		table.remove(opponents, table.find(opponents, opponent))
+		OpponentCar.destroy(opponent)
+		if not result then
+			UIController.showMessage(Texts.formatOpponentLeft(opponent.name))
+			hideRarityAt = workspace:GetServerTimeNow() + LEFT_MESSAGE_SECONDS
+		end
+	end
+
+	local function onRaceResult(results: { Types.RacerResult })
+		local ownResult: Types.RacerResult? = nil
+		for _, racerResult in results do
+			local opponent = findOpponent(racerResult.userId)
+			if racerResult.userId == setup.userId then
+				ownResult = racerResult
+			elseif opponent and not racerResult.hasLeft then
+				checkDistance(racerResult, OpponentCar.getFinalDistance(opponent))
+			end
+		end
+		if not ownResult then
+			return
+		end
+		local raceResult: Types.RacerResult = ownResult
 		result = raceResult
 		InputController.setHandlers(nil, nil)
 		local title = Texts.RACE_FINISHED
@@ -386,13 +547,13 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 			RaceMath.advance(prediction.run, RaceConfig.DURATION_SECONDS)
 			local run = prediction.run
 			local distance = RaceMath.getVisualDistance(run, RaceMath.getFinishSeconds(run))
-			if math.abs(distance - raceResult.distance) > 0.01 then
-				warn(
-					`Corsa {raceId}: metri diversi, client {distance}, server {raceResult.distance}`
-				)
-			end
+			checkDistance(raceResult, distance)
 		end
-		UIController.showResult(title, raceResult)
+		if mode == "Solo" then
+			UIController.showResult(title, raceResult)
+		else
+			UIController.showRankedResult(results, raceResult, names)
+		end
 	end
 
 	UIController.showRace()
@@ -400,6 +561,7 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 	SoundController.startEngine(carData)
 	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
+	leaveConnection = Players.PlayerRemoving:Connect(onOpponentLeft)
 
 	return {
 		id = raceId,
@@ -412,9 +574,13 @@ local function createRace(raceId: number, setup: Types.RacerSetup): ActiveRace
 		destroy = function()
 			InputController.setHandlers(nil, nil)
 			frameConnection:Disconnect()
+			leaveConnection:Disconnect()
 			SoundController.stopEngine()
 			VFXController.reset()
 			CarRenderer.destroy(car)
+			for _, opponent in opponents do
+				OpponentCar.destroy(opponent)
+			end
 		end,
 	}
 end
@@ -429,12 +595,14 @@ function RaceController.stopRace(): boolean
 	return true
 end
 
-local function onRaceSetup(raceId: number, setups: { Types.RacerSetup })
+local function onRaceSetup(raceId: number, setups: { Types.RacerSetup }, mode: Types.RaceMode)
 	RaceController.stopRace()
+	UIController.setQueueVisible(false)
+	lastMode = mode
 	for _, setup in setups do
 		if setup.userId == Players.LocalPlayer.UserId then
 			LobbyController.leave()
-			activeRace = createRace(raceId, setup)
+			activeRace = createRace(raceId, setup, setups, mode)
 			Remotes.RaceReady:FireServer(raceId)
 		end
 	end
@@ -446,37 +614,34 @@ local function onRaceStart(raceId: number, greenAt: number)
 	end
 end
 
--- L'istante del click serve per animare gli avversari, che arrivano con la fase 3.
 local function onClickResult(
 	raceId: number,
 	userId: number,
 	clickNumber: number,
-	_clickedAt: number,
-	rarity: number?
+	clickedAt: number,
+	rarity: number?,
+	isBurned: boolean?
 )
-	if activeRace and activeRace.id == raceId and userId == Players.LocalPlayer.UserId then
-		activeRace.onClickResult(clickNumber, rarity)
+	if activeRace and activeRace.id == raceId then
+		activeRace.onClickResult(userId, clickNumber, clickedAt, rarity, isBurned == true)
 	end
 end
 
 local function onLuckReveal(raceId: number, userId: number, luckResult: Types.LuckResult)
-	if activeRace and activeRace.id == raceId and userId == Players.LocalPlayer.UserId then
-		activeRace.onLuckReveal(luckResult)
+	if activeRace and activeRace.id == raceId then
+		activeRace.onLuckReveal(userId, luckResult)
 	end
 end
 
 local function onRaceResult(raceId: number, results: { Types.RacerResult })
-	if not activeRace or activeRace.id ~= raceId then
-		return
-	end
-	for _, result in results do
-		if result.userId == Players.LocalPlayer.UserId then
-			activeRace.onRaceResult(result)
-		end
+	if activeRace and activeRace.id == raceId then
+		activeRace.onRaceResult(results)
 	end
 end
 
 local function requestRace(mode: Types.RaceMode)
+	-- Il Solo parte subito, anche per chi era in coda.
+	UIController.setQueueVisible(mode ~= "Solo")
 	Remotes.JoinQueue:FireServer(mode)
 end
 
@@ -485,6 +650,19 @@ local function goToLobby()
 	MapStreamer.update(0)
 	MapStreamer.setRecord(0)
 	LobbyController.enter()
+end
+
+-- In Solo si riparte subito; contro altri si aspetta in lobby un nuovo avversario.
+local function replay()
+	if lastMode ~= "Solo" then
+		goToLobby()
+	end
+	requestRace(lastMode)
+end
+
+local function leaveQueue()
+	UIController.setQueueVisible(false)
+	Remotes.LeaveQueue:FireServer()
 end
 
 function RaceController.start()
@@ -499,9 +677,8 @@ function RaceController.start()
 	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)
 	Remotes.LuckReveal.OnClientEvent:Connect(onLuckReveal)
 	Remotes.RaceResult.OnClientEvent:Connect(onRaceResult)
-	UIController.setReplayHandler(function()
-		requestRace("Solo")
-	end)
+	UIController.setReplayHandler(replay)
+	UIController.setLeaveQueueHandler(leaveQueue)
 	UIController.setLobbyHandler(goToLobby)
 	LobbyController.setPlayHandler(requestRace)
 	goToLobby()

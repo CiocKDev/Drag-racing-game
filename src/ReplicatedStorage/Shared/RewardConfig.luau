@@ -23,6 +23,8 @@ local RewardConfig = {
 	-- Il Solo quando si batte il record normale.
 	SOLO_RECORD_FACTOR = 0.2, -- provvisorio
 	DUEL_WIN_FACTOR = 1, -- provvisorio
+	-- A testa. Più del record in Solo, meno dell'ultimo posto premiato nel Multiplayer.
+	DUEL_DRAW_FACTOR = 0.4, -- provvisorio
 	-- Nel Multiplayer paga solo questa quota di posti, dal primo in giù (arrotondata per difetto).
 	PAID_PLACES_SHARE = 0.5, -- provvisorio
 	FIRST_PLACE_FACTOR = 1.5, -- provvisorio
@@ -34,14 +36,18 @@ local RewardConfig = {
 	GOAL_RACES_PER_DOUBLING = 10, -- provvisorio
 }
 
--- Per quanto si moltiplicano le monete. place è la posizione in classifica, da 1.
+-- Per quanto si moltiplicano le monete. place è la posizione in classifica, da 1; isTied conta solo
+-- nell'1v1.
 function RewardConfig.getResultFactor(
 	mode: Types.RaceMode,
 	place: number,
-	racerCount: number
+	racerCount: number,
+	isTied: boolean?
 ): number
 	if mode == "Solo" then
 		return RewardConfig.SOLO_FACTOR
+	elseif mode == "Duel" and isTied then
+		return RewardConfig.DUEL_DRAW_FACTOR
 	elseif mode == "Duel" then
 		return if place == 1 then RewardConfig.DUEL_WIN_FACTOR else 0
 	end

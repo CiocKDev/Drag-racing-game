@@ -234,4 +234,18 @@ return {
 		-- La partenza mancata per silenzio si scopre prima che la corsa debba chiudersi.
 		assert(RaceConfig.MAX_CLICK_DELAY_SECONDS < RaceConfig.FAILED_START_SECONDS)
 	end,
+
+	["la classifica conta i metri interi, e chi è uscito sta dietro a chi non è partito"] = function()
+		local results = {
+			{ distance = 0, hasLeft = false },
+			{ distance = 500.4, hasLeft = false },
+			{ distance = 0, hasLeft = true },
+			{ distance = 499.6, hasLeft = false },
+		}
+		local expected = { { 3, false }, { 1, true }, { 4, false }, { 1, true } }
+		for index, values in expected do
+			local place, isTied = RaceRules.getPlace(results, index)
+			assert(place == values[1] and isTied == values[2], `{index}: {place}`)
+		end
+	end,
 }

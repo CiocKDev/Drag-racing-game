@@ -95,14 +95,15 @@ function DataService.addRace(
 	player: Player,
 	reward: Types.RaceReward,
 	eventId: string,
-	distance: number
+	distance: number,
+	isWin: boolean
 ): boolean
 	local profile = profiles[player]
 	if not profile or not profile:IsActive() then
 		warn(`Corsa di {player.UserId} non registrata: i suoi dati non sono aperti qui`)
 		return false
 	end
-	PlayerData.addRace(profile.Data, reward, eventId, distance)
+	PlayerData.addRace(profile.Data, reward, eventId, distance, isWin)
 	sendData(player, profile)
 	return true
 end

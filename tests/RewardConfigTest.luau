@@ -112,6 +112,12 @@ return {
 		assert(reward.distanceCoins == 0 and reward.eventCoins == 0)
 	end,
 
+	["il pareggio rende più del record in Solo e meno di ogni premio nel Multiplayer"] = function()
+		local draw = RewardConfig.getResultFactor("Duel", 1, 2, true)
+		assert(draw > RewardConfig.SOLO_RECORD_FACTOR)
+		assert(draw < RewardConfig.LAST_PAID_PLACE_FACTOR)
+	end,
+
 	["nel Multiplayer paga solo la prima metà, e sempre di più verso il primo posto"] = function()
 		local duelWin = RewardConfig.getResultFactor("Duel", 1, 2)
 		for racerCount = 2, 8 do

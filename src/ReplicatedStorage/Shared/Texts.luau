@@ -187,6 +187,14 @@ local Texts = {
 	CAR_IN_USE = "IN USO",
 	CAR_OWNED = "TUA",
 	COMING_SOON = "PRESTO",
+	DRAW = "PAREGGIO!",
+	KEEP_WATCHING = "CONTINUA A GUARDARE",
+	LEAVE_QUEUE = "ESCI",
+	LOSS = "SCONFITTA!",
+	LOSS_NO_COINS = "Niente monete per chi perde",
+	PLAYER_LEFT = "uscito",
+	QUEUE_SEARCHING = "Cerco un avversario...",
+	WIN = "VITTORIA!",
 	DATA_LOADING = "Carico i tuoi dati...",
 	DATA_NOT_LOADED = "Non riusciamo a caricare i tuoi dati. Le tue monete sono al sicuro: rientra tra poco!",
 	DATA_SESSION_ENDED = "Il gioco è stato aperto da un'altra parte o il server si è chiuso. Rientra per continuare!",
@@ -233,6 +241,25 @@ end
 -- Per un arco o una schermata che non c'è ancora.
 function Texts.formatComingSoon(name: string): string
 	return `{name}: arriva presto!`
+end
+
+-- Una riga della classifica di fine gara.
+function Texts.formatStanding(
+	place: number,
+	name: string,
+	distance: number,
+	hasLeft: boolean
+): string
+	local score = if hasLeft then Texts.PLAYER_LEFT else Texts.formatDistance(distance)
+	return `{place}. {name}  {score}`
+end
+
+function Texts.formatWatching(name: string): string
+	return `Stai guardando {name}`
+end
+
+function Texts.formatOpponentLeft(name: string): string
+	return `{name} è uscito dalla gara!`
 end
 
 -- isHidden: la zona non è mai stata vista.

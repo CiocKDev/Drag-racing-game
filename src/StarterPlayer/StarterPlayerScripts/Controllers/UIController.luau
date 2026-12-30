@@ -1,7 +1,8 @@
 --!strict
 -- Interfaccia della corsa: semaforo, carica del motore, contagiri, rarità, distanza, mappa e
 -- tempo rimasto.
--- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY.
+-- A fine corsa, schermata del risultato con RIGIOCA e VAI ALLA LOBBY; contro altri, anche la classifica.
+-- In lobby, il pannello di chi è in coda.
 -- In alto a sinistra, sempre, le monete.
 
 local GuiService = game:GetService("GuiService")
@@ -39,6 +40,9 @@ local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
+-- Altezza di una riga della classifica, in parti del suo riquadro.
+local STANDING_HEIGHT = 0.2
+local QUEUE_COLOR = Color3.fromRGB(40, 45, 80)
 local LOBBY_MESSAGE_SECONDS = 3
 -- Pulsanti delle altre schermate, in colonna sotto le monete.
 local MENU_TOP = 0.25
@@ -84,6 +88,13 @@ local resultSouvenirDetailLabel: TextLabel
 local resultPaintFrame: Frame
 local resultPaintLabel: TextLabel
 local resultGoalLabel: TextLabel
+-- Classifica della gara contro altri; nascosta in Solo.
+local standingsFrame: Frame
+-- La scelta di chi non è partito: continuare a guardare o tornare in lobby.
+local watchChoiceFrame: Frame
+local keepWatchingButton: TextButton
+local queueFrame: Frame
+local leaveQueueHandler: (() -> ())? = nil
 local lobbyView: Frame
 local lobbyMessageLabel: TextLabel
 -- Quanti messaggi sono stati mostrati in lobby: distingue l'ultimo dai precedenti.
@@ -347,10 +358,54 @@ end
 
 local function onLobbyActivated()
 	resultView.Visible = false
+	watchChoiceFrame.Visible = false
 	GuiService.SelectedObject = nil
 	if lobbyHandler then
 		lobbyHandler()
 	end
+end
+
+-- Con il controller un pulsante si preme solo se è selezionato.
+local function selectForGamepad(button: TextButton)
+	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
+		GuiService.SelectedObject = button
+	end
+end
+
+local function createWatchChoice(parent: Instance)
+	watchChoiceFrame = createView(parent, "WatchChoice")
+	keepWatchingButton = UIElements.createButton(
+		watchChoiceFrame,
+		"KeepWatching",
+		UDim2.fromScale(0.66, 0.74),
+		UDim2.fromScale(0.3, 0.13),
+		REPLAY_COLOR,
+		Texts.KEEP_WATCHING
+	)
+	keepWatchingButton.Activated:Connect(function()
+		watchChoiceFrame.Visible = false
+		GuiService.SelectedObject = nil
+	end)
+	UIElements.createButton(
+		watchChoiceFrame,
+		"Lobby",
+		UDim2.fromScale(0.34, 0.74),
+		UDim2.fromScale(0.3, 0.13),
+		LOBBY_COLOR,
+		Texts.TO_LOBBY
+	).Activated
+		:Connect(onLobbyActivated)
+end
+
+local function createStandings(parent: Instance)
+	standingsFrame = createView(parent, "Standings")
+	-- A sinistra, di fronte al souvenir.
+	standingsFrame.Position = UDim2.fromScale(0.02, 0.2)
+	standingsFrame.Size = UDim2.fromScale(0.27, 0.36)
+	local layout = Instance.new("UIListLayout")
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0.02, 0)
+	layout.Parent = standingsFrame
 end
 
 local function createResultView(parent: Instance)
@@ -435,6 +490,8 @@ local function createResultView(parent: Instance)
 	)
 	lobbyButton.Activated:Connect(onLobbyActivated)
 
+	createStandings(resultView)
+
 	-- Sotto i pulsanti: l'ultima cosa che si legge prima di rigiocare.
 	resultGoalLabel =
 		createLabel(resultView, "NextGoal", UDim2.fromScale(0.5, 0.92), UDim2.fromScale(0.9, 0.06))
@@ -466,6 +523,35 @@ local function createComingSoonButton(index: number, name: string, text: string)
 	end)
 end
 
+-- In alto al centro, finché non si trova un avversario.
+local function createQueuePanel(parent: Instance)
+	queueFrame = Instance.new("Frame")
+	queueFrame.Name = "Queue"
+	queueFrame.AnchorPoint = Vector2.new(0.5, 0)
+	queueFrame.Position = UDim2.fromScale(0.5, 0.02)
+	queueFrame.Size = UDim2.fromScale(0.46, 0.11)
+	queueFrame.BackgroundColor3 = QUEUE_COLOR
+	queueFrame.Visible = false
+	queueFrame.Parent = parent
+	UIElements.addCorner(queueFrame, 0.25)
+	local label =
+		createLabel(queueFrame, "Text", UDim2.fromScale(0.36, 0.2), UDim2.fromScale(0.64, 0.6))
+	label.Text = Texts.QUEUE_SEARCHING
+	UIElements.createButton(
+		queueFrame,
+		"Leave",
+		UDim2.fromScale(0.85, 0.12),
+		UDim2.fromScale(0.25, 0.76),
+		FAILED_COLOR,
+		Texts.LEAVE_QUEUE
+	).Activated
+		:Connect(function()
+			if leaveQueueHandler then
+				leaveQueueHandler()
+			end
+		end)
+end
+
 -- In lobby un messaggio che dura poco e i pulsanti delle altre schermate: per correre si attraversa
 -- un arco.
 local function createLobbyView(parent: Instance)
@@ -483,6 +569,7 @@ local function createLobbyView(parent: Instance)
 		end
 	end)
 	createComingSoonButton(3, "Settings", Texts.SETTINGS)
+	createQueuePanel(lobbyView)
 end
 
 function UIController.setCharge(holdSeconds: number)
@@ -637,6 +724,7 @@ function UIController.showRace()
 	rarityLabel.Text = ""
 	eventLabel.Text = ""
 	recordLabel.Visible = false
+	watchChoiceFrame.Visible = false
 	UIController.setStartVisible(true)
 	UIController.setTrafficLight(0, false)
 	UIController.setCharge(0)
@@ -728,11 +816,75 @@ function UIController.showResult(title: string, result: Types.RacerResult)
 	showSouvenir(result.souvenir)
 	showUnlockedPaint(if result.souvenir then result.souvenir.unlockedPaintId else nil)
 	resultGoalLabel.Text = if result.nextGoal then Texts.formatGoal(result.nextGoal) else ""
+	standingsFrame.Visible = false
 	resultView.Visible = true
-	-- Con il controller un pulsante si preme solo se è selezionato.
-	if UserInputService:GetLastInputType().Name:match("^Gamepad") then
-		GuiService.SelectedObject = replayButton
+	selectForGamepad(replayButton)
+end
+
+local function showStandings(
+	results: { Types.RacerResult },
+	ownUserId: number,
+	names: { [number]: string }
+)
+	for _, child in standingsFrame:GetChildren() do
+		if child:IsA("TextLabel") then
+			child:Destroy()
+		end
 	end
+	for index, result in results do
+		local row = createLabel(
+			standingsFrame,
+			`Row{index}`,
+			UDim2.fromScale(0.5, 0),
+			UDim2.fromScale(1, STANDING_HEIGHT)
+		)
+		row.LayoutOrder = index
+		row.TextXAlignment = Enum.TextXAlignment.Left
+		row.TextColor3 = if result.userId == ownUserId then RECORD_COLOR else TEXT_COLOR
+		row.Text = Texts.formatStanding(
+			result.place,
+			names[result.userId],
+			result.distance,
+			result.hasLeft
+		)
+	end
+	standingsFrame.Visible = true
+end
+
+-- Il risultato di una gara contro altri: prima di tutto chi ha vinto. results è in ordine di classifica,
+-- names va dall'id del giocatore al suo nome.
+function UIController.showRankedResult(
+	results: { Types.RacerResult },
+	ownResult: Types.RacerResult,
+	names: { [number]: string }
+)
+	UIController.showResult("", ownResult)
+	local title, color = Texts.LOSS, FAILED_COLOR
+	if ownResult.place == 1 and ownResult.isTied then
+		title, color = Texts.DRAW, TEXT_COLOR
+	elseif ownResult.place == 1 then
+		title, color = Texts.WIN, RECORD_COLOR
+	end
+	-- Un nuovo record si annuncia accanto all'esito, non al suo posto.
+	resultTitleLabel.Text = if ownResult.newRecord then `{title} {resultTitleLabel.Text}` else title
+	resultTitleLabel.TextColor3 = color
+	local reward = ownResult.reward
+	if ownResult.place > 1 and (not reward or RewardConfig.getTotalCoins(reward) == 0) then
+		resultCoinsLabel.Text = ""
+		resultDetailLabel.Text = Texts.LOSS_NO_COINS
+	end
+	showStandings(results, ownResult.userId, names)
+end
+
+-- Chi non è partito sceglie se continuare a guardare.
+function UIController.showWatchChoice()
+	watchChoiceFrame.Visible = true
+	selectForGamepad(keepWatchingButton)
+end
+
+-- Il pannello di chi aspetta un avversario; si vede solo in lobby.
+function UIController.setQueueVisible(isVisible: boolean)
+	queueFrame.Visible = isVisible
 end
 
 function UIController.showLobby()
@@ -760,6 +912,10 @@ end
 
 function UIController.setLobbyHandler(onLobby: () -> ())
 	lobbyHandler = onLobby
+end
+
+function UIController.setLeaveQueueHandler(onLeaveQueue: () -> ())
+	leaveQueueHandler = onLeaveQueue
 end
 
 function UIController.setAlbumHandler(onAlbum: () -> ())
@@ -829,6 +985,7 @@ function UIController.init()
 	createTrafficLight(raceView)
 	createChargeBar(raceView)
 	createRevGauge(raceView)
+	createWatchChoice(raceView)
 	gearScale = createScale(gearLabel)
 	createResultView(screen)
 	createLobbyView(screen)

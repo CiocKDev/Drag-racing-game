@@ -137,7 +137,7 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 
 ## Fase 3: PvP
 
-### [ ] 3.1 Uno contro uno
+### [x] 3.1 Uno contro uno
 - **Vedrai:** due giocatori entrano nell'arco 1v1 e corrono affiancati. Vince chi arriva più lontano.
 - **Da fare:** coda 1v1 con pannello e uscita dalla coda; corsie separate; auto avversaria calcolata dai click ricevuti; stesso semaforo per tutti; classifica finale, pareggio a pari metri interi; monete per vittoria e pareggio, niente per la sconfitta; disconnessione; RIGIOCA rimette in coda. Chi non parte guarda gli avversari per circa 5 secondi, poi sceglie se continuare a guardare o andare in lobby (GDD 4.1).
 - **Finito quando:** chi non parte può scegliere e la gara degli altri non cambia; con due giocatori simulati entrambi vedono la stessa classifica e gli stessi metri; chi esce è ultimo e senza monete, l'altro finisce e vince; una vittoria paga più del Solo a pari distanza.

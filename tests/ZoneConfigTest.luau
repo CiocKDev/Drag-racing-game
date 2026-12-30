@@ -80,6 +80,9 @@ return {
 	["le corsie sono affiancate e quella centrale è sull'origine"] = function()
 		assert(RaceMath.getLaneX(RaceMath.getCenterLane()) == 0)
 		assert(RaceMath.getLaneX(1) == -RaceMath.getLaneX(RaceConfig.LANE_COUNT))
+		assert(RaceMath.getRacerLane(1, 1) == RaceMath.getCenterLane())
+		assert(RaceMath.getRacerLane(1, 2) + 1 == RaceMath.getRacerLane(2, 2))
+		assert(RaceMath.getRacerLane(1, RaceConfig.LANE_COUNT) == 1)
 		assert(RaceMath.getLaneX(2) - RaceMath.getLaneX(1) == RaceConfig.LANE_WIDTH_STUDS)
 	end,
 }

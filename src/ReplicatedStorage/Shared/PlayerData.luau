@@ -89,13 +89,14 @@ function PlayerData.isZoneHidden(data: Types.PlayerData, zoneId: string): boolea
 	return true
 end
 
--- Una corsa finita: la conta, aggiunge le sue monete, segna le zone scoperte e aggiorna il record che
+-- Una corsa finita (isWin: vinta contro altri): la conta, aggiunge le sue monete, segna le zone scoperte e aggiorna il record che
 -- le spetta.
 function PlayerData.addRace(
 	data: Types.PlayerData,
 	reward: Types.RaceReward,
 	eventId: string,
-	distance: number
+	distance: number,
+	isWin: boolean?
 )
 	for _, zoneIndex in PlayerData.getNewZones(data, eventId, distance) do
 		table.insert(data.zonesDiscovered, zoneIndex)
@@ -107,6 +108,9 @@ function PlayerData.addRace(
 		data.bestLuckyDistance = distance
 	end
 	data.races += 1
+	if isWin then
+		data.wins += 1
+	end
 	data.coins += RewardConfig.getTotalCoins(reward)
 end
 

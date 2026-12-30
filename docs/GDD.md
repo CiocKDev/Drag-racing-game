@@ -299,7 +299,8 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 - Le monete dipendono dalla distanza raggiunta, con un moltiplicatore per modalità e risultato.
 - **[R]** Vincere contro altri rende sempre più del Solo, a parità di distanza: il Solo paga **molto meno**, per ora circa un settimo di una vittoria 1v1 **[P]**.
-- **[R]** Chi perde l'1v1 non riceve monete.
+- **[R]** Chi perde l'1v1 non riceve monete per la gara. Restano suoi il premio di una zona nuova e quello di un souvenir doppione, che non dipendono dal risultato.
+- **[P]** Il pareggio paga a testa il 40% di una vittoria 1v1. Il premio per il nuovo record vale solo in Solo.
 - **[R]** Nel Multiplayer si ricevono monete solo da un certo posto in su: per ora la prima metà della classifica, di più verso il primo posto **[P]**.
 
 Ordine dei premi, dal più basso al più alto [P]:
@@ -520,6 +521,7 @@ StarterPlayer/StarterPlayerScripts
     ├── MapController     (la mappa delle zone)
     ├── SouvenirTile      (la casella di un souvenir, nell'Album e a fine corsa)
     ├── CarRenderer
+    ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
@@ -544,11 +546,11 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | Nome | Direzione | Contenuto |
 |---|---|---|
 | `JoinQueue` / `LeaveQueue` | Client → Server | modalità |
-| `RaceSetup` | Server → Client | id gara, giocatori, auto con potenziamenti e vernice, corsie, record |
+| `RaceSetup` | Server → Client | id gara, giocatori con nome, auto con potenziamenti e vernice, corsie, record; modalità |
 | `RaceReady` | Client → Server | id gara |
 | `RaceStart` | Server → Client | istante del verde |
 | `Click` | Client → Server | id gara, numero del click, istante; per la partenza, istanti di pressione e rilascio |
-| `ClickResult` | Server → Client della gara | id gara, giocatore, numero, istante, nuova rarità (vuota se il click è rifiutato o l'auto non parte) |
+| `ClickResult` | Server → Client della gara | id gara, giocatore, numero, istante, nuova rarità (vuota se il click è rifiutato o l'auto non parte); per la partenza, se il motore si è bruciato. Un rifiuto arriva solo a chi ha cliccato |
 | `LuckReveal` | Server → Client della gara | id gara, giocatore, evento, rarità definitiva, punto di arrivo |
 | `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir e traguardo più vicino **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
