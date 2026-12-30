@@ -145,27 +145,22 @@ Si gioca in Solo, si guadagna, si compra, si torna.
 - **Dopo:** 2.8, 2.9
 
 ### [x] 3.2 Multiplayer
-- **Vedrai:** un gruppo intero parte insieme, con tutti i giocatori sulla barra della mappa e una classifica completa.
+- **Vedrai:** un gruppo intero parte insieme, con tutti i giocatori sulla barra della mappa e una classifica completa. Se mancano giocatori, dopo circa 5 secondi corri contro le ombre.
 - **Da fare:** minimo per partire, conto alla rovescia, partenza immediata a gruppo pieno; corsie per il numero massimo; premi solo per la prima metà della classifica (`RewardConfig.getResultFactor`); più gare insieme sulla stessa strada.
 - **Aggiunta dell'autore:** dopo una breve attesa le ombre di altri giocatori riempiono i posti vuoti di 1v1 e Multiplayer; la loro forza dipende dalla serie di risultati (GDD 3).
 - **Finito quando:** funziona con il minimo e con il massimo; due gare contemporanee non si vedono e non si disturbano; più disconnessioni non bloccano la gara.
-- **GDD:** 3, 9, 13.1 (punto 4), 15 · **File:** `QueueService`, `RaceService`, `CarRenderer`, `MapStreamer`, `RewardConfig`, `UIController`
+- **GDD:** 3, 9, 13.1 (punto 4), 13.7, 15 · **File:** `QueueService`, `RaceService`, `GhostService`, `GhostRun`, `GhostConfig`, `CarRenderer`, `MapStreamer`, `RewardConfig`, `UIController`
 - **Dopo:** 3.1
 - **Serve l'autore:** numero massimo di giocatori per gara.
 
-### [ ] 3.3 Attese più intelligenti
-- **Vedrai:** incontri prima avversari con auto simili. Se l'attesa è lunga compare "Gioca in Solo intanto?" e la gara trovata parte appena finisci.
-- **Da fare:** abbinamento per livello dell'auto che si allarga con il tempo; proposta Solo; coda attiva durante il Solo; gara trovata messa in attesa della fine della corsa.
-- **Finito quando:** nei test l'abbinamento sceglie il più vicino e poi si allarga; nessuno si trova in due gare; chi esce mentre è abbinato non blocca l'altro.
-- **GDD:** 3 · **File:** `QueueService`, `RaceService`, `UIController`, `tests/MatchmakingTest`
-- **Dopo:** 3.2
+Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituiscono le ombre del 3.2. I numeri degli altri punti non cambiano.
 
 ### [ ] 3.4 Gare tra amici
 - **Vedrai:** crei una gara privata, inviti chi vuoi e parti senza coda. C'è INVITA AMICI in lobby e a fine corsa.
 - **Da fare:** `CreatePrivateRace` e `JoinPrivateRace`; elenco dei partecipanti e avvio; invito di Roblox; premio tra Solo e vittoria in coda, che cala contro la stessa persona.
 - **Finito quando:** solo gli invitati entrano; se chi ha creato la gara esce, gli altri non restano bloccati; battere dieci volte la stessa persona rende sempre meno.
 - **GDD:** 3 (amici), 9 · **File:** `QueueService`, `RaceService`, `RewardConfig`, `UIController`
-- **Dopo:** 3.3
+- **Dopo:** 3.2
 
 ### [ ] 3.5 Rivincita e bonus amici
 - **Vedrai:** a fine gara premi RIVINCITA e, se accettano tutti, si riparte subito. Con un amico nel server compare sempre la scritta del bonus monete.

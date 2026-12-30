@@ -60,12 +60,11 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 
 ### PvP e Multiplayer [P]
 - Ci si mette in coda da un pannello o da una pedana della lobby. Gli avversari sono nello stesso server.
-- **Abbinamento:** si cercano prima avversari con auto simili, poi la ricerca si allarga con l'attesa.
+- **[R] Abbinamento:** i giocatori veri si incontrano in ordine di arrivo, qualunque auto abbiano. Solo le ombre si scelgono in base alla forza.
 - **Multiplayer:** **[R]** al massimo 5 giocatori, uno per corsia. Raggiunto un minimo di giocatori (per ora 3) parte un breve conto alla rovescia (per ora 5 secondi); a gruppo pieno si parte subito. Se si scende sotto il minimo il conto si ferma. Le ombre contano per il minimo.
 - **[R] Ombre:** se dopo circa 5 secondi mancano giocatori veri, i posti vuoti li prendono le **ombre**, cioè corse già fatte da altri giocatori, anche in Solo. In gara, sulla mappa e in classifica sono uguali ai giocatori veri e una vittoria paga lo stesso. Mai la corsa di chi è nello stesso server, mai corse con un evento raro.
 - **[R] Forza delle ombre:** dipende dalla serie. Chi perde di fila trova auto e corse peggiori, chi vince di fila migliori; le prime gare di un nuovo giocatore sono facili. Nel Multiplayer "vincere" qui vuol dire arrivare a un posto che paga. **[P]** I metri cercati vanno dal 50% (3 sconfitte) al 140% (3 vittorie) di quelli che il giocatore fa di solito: numeri in `GhostConfig`.
 - Se non c'è un'ombra adatta si aspetta un giocatore vero, come prima.
-- Se l'attesa si allunga compare "Gioca in Solo intanto?". La coda resta attiva e la gara trovata parte alla fine della corsa Solo.
 - Chi si disconnette è ultimo e non riceve monete. Se resta un solo giocatore, finisce la corsa e vince.
 - A pari metri (arrotondati all'intero) è pareggio.
 - Rarità ed eventi valgono anche qui, con la stessa fortuna per tutti: anche chi ha l'auto peggiore può vincere.
