@@ -62,6 +62,10 @@ type ActiveRace = {
 local activeRace: ActiveRace? = nil
 -- La modalità dell'ultima gara: è quella che RIGIOCA ripete.
 local lastMode: Types.RaceMode = "Solo"
+-- La coda in cui si aspetta; nil se non si è in coda.
+local waitingMode: Types.RaceMode? = nil
+-- Distingue l'ultima notizia sulla coda dalle precedenti.
+local queueUpdateNumber = 0
 
 local RaceController = {}
 
@@ -77,15 +81,19 @@ local function createRace(
 	-- Per la classifica: chi esce non si trova più tra i giocatori.
 	local names: { [number]: string } = {}
 	local opponents: { OpponentCar.Opponent } = {}
+	local opponentIds: { number } = {}
 	for _, racerSetup in setups do
 		names[racerSetup.userId] = racerSetup.name
 		if racerSetup ~= setup then
 			table.insert(opponents, OpponentCar.create(racerSetup))
+			table.insert(opponentIds, racerSetup.userId)
 		end
 	end
 	-- Da 0 a 1: quanto la telecamera è passata sull'avversario.
 	local watchProgress = 0
 	local isWatchChoiceShown = false
+	-- L'avversario di cui è scritto il nome: se esce si passa a un altro.
+	local shownWatchedId: number? = nil
 	local bestDistance = setup.bestDistance
 	MapStreamer.update(0)
 	MapStreamer.setRecord(bestDistance)
@@ -358,8 +366,11 @@ local function createRace(
 				and elapsedSeconds >= RaceConfig.FAILED_START_WATCH_SECONDS
 			then
 				isWatchChoiceShown = true
-				UIController.showMessage(Texts.formatWatching(watched.name))
 				UIController.showWatchChoice()
+			end
+			if isWatchChoiceShown and not result and shownWatchedId ~= watched.userId then
+				shownWatchedId = watched.userId
+				UIController.showMessage(Texts.formatWatching(watched.name))
 			end
 		end
 		MapStreamer.update(viewDistance)
@@ -369,6 +380,7 @@ local function createRace(
 	local function updateOpponents(elapsedSeconds: number?, frameSeconds: number)
 		for _, opponent in opponents do
 			OpponentCar.update(opponent, elapsedSeconds, frameSeconds)
+			UIController.setOpponentDistance(opponent.userId, opponent.visualDistance)
 		end
 	end
 
@@ -511,11 +523,13 @@ local function createRace(
 
 	local function onOpponentLeft(player: Player)
 		local opponent = findOpponent(player.UserId)
-		if not opponent then
+		-- Chi entra ed esce mentre corre una sua vecchia corsa non cambia la gara.
+		if not opponent or opponent.player ~= player then
 			return
 		end
 		table.remove(opponents, table.find(opponents, opponent))
 		OpponentCar.destroy(opponent)
+		UIController.removeOpponent(opponent.userId)
 		if not result then
 			UIController.showMessage(Texts.formatOpponentLeft(opponent.name))
 			hideRarityAt = workspace:GetServerTimeNow() + LEFT_MESSAGE_SECONDS
@@ -552,12 +566,13 @@ local function createRace(
 		if mode == "Solo" then
 			UIController.showResult(title, raceResult)
 		else
-			UIController.showRankedResult(results, raceResult, names)
+			UIController.showRankedResult(results, raceResult, names, mode)
 		end
 	end
 
 	UIController.showRace()
 	UIController.setRecord(bestDistance)
+	UIController.setOpponents(opponentIds)
 	SoundController.startEngine(carData)
 	InputController.setHandlers(onPressed, onReleased)
 	frameConnection = RunService.PreRender:Connect(onFrame)
@@ -595,9 +610,44 @@ function RaceController.stopRace(): boolean
 	return true
 end
 
+-- Apre o chiude il pannello della coda.
+local function setWaitingMode(mode: Types.RaceMode?)
+	waitingMode = mode
+	queueUpdateNumber += 1
+	UIController.setQueueVisible(mode ~= nil)
+	if mode == "Duel" then
+		UIController.setQueueText(Texts.QUEUE_SEARCHING)
+	elseif mode == "Multiplayer" then
+		UIController.setQueueText(Texts.formatWaitingRacers(1, RaceConfig.MULTIPLAYER_MIN_RACERS))
+	end
+end
+
+-- Quanti aspettano il Multiplayer; startAt c'è solo se il conto alla rovescia è partito.
+local function onQueueUpdate(racerCount: number, startAt: number?)
+	-- Può arrivare quando si è appena usciti dalla coda.
+	if waitingMode ~= "Multiplayer" then
+		return
+	end
+	queueUpdateNumber += 1
+	local number = queueUpdateNumber
+	if not startAt then
+		UIController.setQueueText(
+			Texts.formatWaitingRacers(racerCount, RaceConfig.MULTIPLAYER_MIN_RACERS)
+		)
+		return
+	end
+	while number == queueUpdateNumber do
+		local secondsLeft = math.max(math.ceil(startAt - workspace:GetServerTimeNow()), 0)
+		UIController.setQueueText(
+			Texts.formatGroupStart(secondsLeft, racerCount, RaceConfig.MULTIPLAYER_MAX_RACERS)
+		)
+		task.wait(0.1)
+	end
+end
+
 local function onRaceSetup(raceId: number, setups: { Types.RacerSetup }, mode: Types.RaceMode)
 	RaceController.stopRace()
-	UIController.setQueueVisible(false)
+	setWaitingMode(nil)
 	lastMode = mode
 	for _, setup in setups do
 		if setup.userId == Players.LocalPlayer.UserId then
@@ -641,7 +691,7 @@ end
 
 local function requestRace(mode: Types.RaceMode)
 	-- Il Solo parte subito, anche per chi era in coda.
-	UIController.setQueueVisible(mode ~= "Solo")
+	setWaitingMode(if mode == "Solo" then nil else mode)
 	Remotes.JoinQueue:FireServer(mode)
 end
 
@@ -661,7 +711,7 @@ local function replay()
 end
 
 local function leaveQueue()
-	UIController.setQueueVisible(false)
+	setWaitingMode(nil)
 	Remotes.LeaveQueue:FireServer()
 end
 
@@ -672,6 +722,7 @@ function RaceController.start()
 	-- L'elenco dei giocatori coprirebbe il tempo rimasto.
 	StarterGui:SetCoreGuiEnabled(Enum.CoreGuiType.PlayerList, false)
 
+	Remotes.QueueUpdate.OnClientEvent:Connect(onQueueUpdate)
 	Remotes.RaceSetup.OnClientEvent:Connect(onRaceSetup)
 	Remotes.RaceStart.OnClientEvent:Connect(onRaceStart)
 	Remotes.ClickResult.OnClientEvent:Connect(onClickResult)

@@ -1,6 +1,7 @@
 --!strict
 -- Conduce le gare ufficiali: stati, controllo dei click, fortuna, classifica e premi. In una gara c'è un
--- concorrente per giocatore: uno in Solo, due nell'1v1.
+-- concorrente per giocatore: uno in Solo, due nell'1v1, un gruppo nel Multiplayer. Contro altri, i posti vuoti li
+-- riempiono le ombre: corse già fatte, di cui si rimandano i messaggi con gli stessi tempi.
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +9,8 @@ local RunService = game:GetService("RunService")
 
 local AlbumService = require(script.Parent.AlbumService)
 local DataService = require(script.Parent.DataService)
+local GhostRun = require(ReplicatedStorage.Shared.GhostRun)
+local GhostService = require(script.Parent.GhostService)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local MessageLimiter = require(script.Parent.MessageLimiter)
 local NextGoal = require(ReplicatedStorage.Shared.NextGoal)
@@ -33,12 +36,22 @@ type Entry = {
 	isFinished: boolean,
 	-- nil finché non è deciso l'istante del verde.
 	racer: Types.Racer?,
+	setup: Types.RacerSetup,
+	-- Partenza e cambi accettati: a fine gara diventano un'ombra.
+	clicks: { Types.GhostClick },
+	luckSeconds: number,
+}
+
+type GhostEntry = {
+	ghost: Types.GhostRun,
+	isFinished: boolean,
 }
 
 type Race = {
 	id: number,
 	mode: Types.RaceMode,
 	entries: { Entry },
+	ghosts: { GhostEntry },
 	state: Types.RaceState,
 }
 
@@ -98,7 +111,7 @@ local function giveReward(
 		eventId,
 		run.distance,
 		distance,
-		RewardConfig.getResultFactor(race.mode, place, #race.entries, isTied)
+		RewardConfig.getResultFactor(race.mode, place, #race.entries + #race.ghosts, isTied)
 	)
 	-- Vanno chiesti prima di registrare la corsa, che cambia record e zone scoperte.
 	local data = DataService.getData(entry.player)
@@ -119,6 +132,40 @@ local function giveReward(
 	return reward, newRecord
 end
 
+-- Aggiorna ciò da cui dipende la forza delle prossime ombre. Nel Multiplayer va bene un posto che paga.
+local function updateForm(
+	race: Race,
+	entry: Entry,
+	luckResult: Types.LuckResult,
+	result: Types.RacerResult
+)
+	local isGoodResult: boolean? = nil
+	if race.mode == "Multiplayer" then
+		isGoodResult = result.place <= RewardConfig.getPaidPlaces(#race.entries + #race.ghosts)
+	elseif race.mode == "Duel" and not result.isTied then
+		isGoodResult = result.place == 1
+	end
+	DataService.changeData(entry.player, function(data: Types.PlayerData)
+		PlayerData.addForm(data, entry.car, luckResult, isGoodResult)
+		return true
+	end)
+end
+
+local function recordGhost(entry: Entry, luckResult: Types.LuckResult)
+	local setup = entry.setup
+	GhostService.addRun({
+		userId = setup.userId,
+		name = setup.name,
+		carId = setup.carId,
+		upgrades = setup.upgrades,
+		paintId = setup.paintId,
+		clicks = entry.clicks,
+		luckResult = luckResult,
+		luckSeconds = entry.luckSeconds,
+		recordedAt = os.time(),
+	})
+end
+
 -- Aggiunge al risultato di chi è partito monete, record, souvenir e traguardo.
 local function givePrizes(race: Race, entry: Entry, result: Types.RacerResult)
 	local run = if entry.racer then entry.racer.run else nil
@@ -135,6 +182,8 @@ local function givePrizes(race: Race, entry: Entry, result: Types.RacerResult)
 		luckResult.distance,
 		RaceMath.getBestHitShare(run)
 	)
+	updateForm(race, entry, luckResult, result)
+	recordGhost(entry, luckResult)
 	-- Per ultimo: monete, zone e Album sono già quelli dopo la corsa.
 	local data = DataService.getData(entry.player)
 	if data and result.reward then
@@ -164,9 +213,24 @@ local function finishRace(race: Race)
 			eventId = if luckResult then luckResult.eventId else nil,
 		}
 	end
+	for _, ghostEntry in race.ghosts do
+		local ghost = ghostEntry.ghost
+		table.insert(results, {
+			userId = ghost.userId,
+			place = 1,
+			isTied = false,
+			hasLeft = false,
+			distance = ghost.luckResult.distance,
+			rarity = ghost.luckResult.rarity,
+			eventId = ghost.luckResult.eventId,
+		})
+	end
+	-- Prima tutti i posti, poi i premi.
+	for index, result in results do
+		result.place, result.isTied = RaceRules.getPlace(results, index)
+	end
 	for index, entry in race.entries do
 		local result = results[index]
-		result.place, result.isTied = RaceRules.getPlace(results, index)
 		givePrizes(race, entry, result)
 	end
 	table.sort(results, function(first: Types.RacerResult, second: Types.RacerResult): boolean
@@ -175,13 +239,23 @@ local function finishRace(race: Race)
 	sendToRace(race, Remotes.RaceResult, results)
 end
 
--- La gara finisce quando hanno finito tutti quelli che ci sono ancora.
+-- La gara finisce quando hanno finito tutti quelli che ci sono ancora, ombre comprese; subito se non c'è
+-- più nessun giocatore.
 local function finishIfDone(race: Race)
 	if race.state == "Finished" then
 		return
 	end
+	local hasPlayers = false
 	for _, entry in race.entries do
-		if not entry.isFinished and not entry.hasLeft then
+		if not entry.hasLeft then
+			hasPlayers = true
+			if not entry.isFinished then
+				return
+			end
+		end
+	end
+	for _, ghostEntry in race.ghosts do
+		if hasPlayers and not ghostEntry.isFinished then
 			return
 		end
 	end
@@ -207,6 +281,7 @@ local function revealLuck(race: Race, entry: Entry, racer: Types.Racer)
 		return
 	end
 	forcedEventIds[entry.player] = nil
+	entry.luckSeconds = workspace:GetServerTimeNow() - racer.greenAt
 	sendToRace(race, Remotes.LuckReveal, entry.player.UserId, luckResult)
 	scheduleFinish(race, entry, racer)
 end
@@ -220,6 +295,21 @@ local function scheduleLuck(race: Race, entry: Entry, racer: Types.Racer, run: T
 			revealLuck(race, entry, racer)
 		end
 	end)
+end
+
+local function recordClick(
+	entry: Entry,
+	racer: Types.Racer,
+	clickNumber: number,
+	clickedAt: number,
+	rarity: number
+)
+	table.insert(entry.clicks, {
+		number = clickNumber,
+		clickSeconds = clickedAt - racer.greenAt,
+		sentSeconds = workspace:GetServerTimeNow() - racer.greenAt,
+		rarity = rarity,
+	})
 end
 
 -- La partenza è decisa: la comunica a tutti. Chi non parte finisce subito, gli altri dopo la fortuna.
@@ -238,10 +328,42 @@ local function onStartDecided(race: Race, entry: Entry, racer: Types.Racer, pres
 		racer.isBurned
 	)
 	if run.hasStarted then
+		recordClick(entry, racer, 0, pressedAt, run.rarity)
 		scheduleLuck(race, entry, racer, run)
 	else
 		scheduleFinish(race, entry, racer)
 	end
+end
+
+-- Rimanda ciò che il server disse di quella corsa: per i client è un avversario come gli altri.
+local function playGhost(race: Race, ghostEntry: GhostEntry, greenAt: number)
+	local ghost = ghostEntry.ghost
+	local function schedule(seconds: number, callback: () -> ())
+		task.delay(greenAt + seconds - workspace:GetServerTimeNow(), function()
+			if race.state ~= "Finished" then
+				callback()
+			end
+		end)
+	end
+	for _, click in ghost.clicks do
+		schedule(click.sentSeconds, function()
+			sendToRace(
+				race,
+				Remotes.ClickResult,
+				ghost.userId,
+				click.number,
+				greenAt + click.clickSeconds,
+				click.rarity
+			)
+		end)
+	end
+	schedule(ghost.luckSeconds, function()
+		sendToRace(race, Remotes.LuckReveal, ghost.userId, ghost.luckResult)
+	end)
+	schedule(GhostRun.getFinishSeconds(ghost), function()
+		ghostEntry.isFinished = true
+		finishIfDone(race)
+	end)
 end
 
 local function startLights(race: Race)
@@ -256,6 +378,9 @@ local function startLights(race: Race)
 		entry.racer = RaceRules.newRacer(entry.car, greenAt)
 	end
 	sendToRace(race, Remotes.RaceStart, greenAt)
+	for _, ghostEntry in race.ghosts do
+		playGhost(race, ghostEntry, greenAt)
+	end
 
 	task.delay(secondsToGreen, function()
 		if race.state == "Lights" then
@@ -289,8 +414,19 @@ function RaceService.canRace(player: Player): boolean
 	return playerRaces[player] == nil and DataService.getData(player) ~= nil
 end
 
--- Prepara una gara tra questi giocatori. Non fa nulla se uno di loro non può correre.
-function RaceService.startRace(mode: Types.RaceMode, players: { Player })
+-- Prepara una gara tra questi giocatori e queste ombre. Non fa nulla se uno di loro non può correre.
+function RaceService.startRace(
+	mode: Types.RaceMode,
+	players: { Player },
+	ghosts: { Types.GhostRun }?
+)
+	local ghostRuns = ghosts or {}
+	local racerCount = #players + #ghostRuns
+	-- Altrimenti chi corre contro le ombre sarebbe sempre nella prima corsia.
+	local laneShift = random:NextInteger(0, racerCount - 1)
+	local function getLane(index: number): number
+		return RaceMath.getRacerLane((index - 1 + laneShift) % racerCount + 1, racerCount)
+	end
 	local entries: { Entry } = {}
 	local setups: { Types.RacerSetup } = {}
 	for index, player in players do
@@ -301,6 +437,16 @@ function RaceService.startRace(mode: Types.RaceMode, players: { Player })
 		local car = PlayerData.getSelectedCar(data)
 		-- Copia: chi potenzia l'auto durante la corsa non cambia quella in gara.
 		local upgrades = table.clone(PlayerData.getUpgrades(data, car.id))
+		local setup: Types.RacerSetup = {
+			userId = player.UserId,
+			name = player.DisplayName,
+			carId = car.id,
+			upgrades = upgrades,
+			paintId = PlayerData.getSelectedPaint(data),
+			lane = getLane(index),
+			bestDistance = data.bestDistance,
+		}
+		setups[index] = setup
 		entries[index] = {
 			player = player,
 			car = UpgradeConfig.getUpgradedCar(car, upgrades),
@@ -308,19 +454,32 @@ function RaceService.startRace(mode: Types.RaceMode, players: { Player })
 			hasLeft = false,
 			isFinished = false,
 			racer = nil,
-		}
-		setups[index] = {
-			userId = player.UserId,
-			name = player.DisplayName,
-			carId = car.id,
-			upgrades = upgrades,
-			paintId = PlayerData.getSelectedPaint(data),
-			lane = RaceMath.getRacerLane(index, #players),
-			bestDistance = data.bestDistance,
+			setup = setup,
+			clicks = {},
+			luckSeconds = 0,
 		}
 	end
+	local ghostEntries: { GhostEntry } = {}
+	for index, ghost in ghostRuns do
+		ghostEntries[index] = { ghost = ghost, isFinished = false }
+		table.insert(setups, {
+			userId = ghost.userId,
+			name = ghost.name,
+			carId = ghost.carId,
+			upgrades = ghost.upgrades,
+			paintId = ghost.paintId,
+			lane = getLane(#players + index),
+			bestDistance = 0,
+		})
+	end
 	lastRaceId += 1
-	local race: Race = { id = lastRaceId, mode = mode, entries = entries, state = "Preparing" }
+	local race: Race = {
+		id = lastRaceId,
+		mode = mode,
+		entries = entries,
+		ghosts = ghostEntries,
+		state = "Preparing",
+	}
 	races[race.id] = race
 	for _, player in players do
 		playerRaces[player] = race
@@ -372,6 +531,7 @@ local function onClickReceived(
 	local run = racer.run
 	local previousGear = if run then run.gear else 0
 	if run and RaceRules.submitShift(racer, clickNumber, clickedAt, now, random:NextNumber()) then
+		recordClick(entry, racer, clickNumber, clickedAt, run.rarity)
 		sendToRace(race, Remotes.ClickResult, player.UserId, clickNumber, clickedAt, run.rarity)
 	else
 		-- Il rifiuto va detto solo a chi ha cliccato: ha già cambiato marcia e deve tornare indietro.

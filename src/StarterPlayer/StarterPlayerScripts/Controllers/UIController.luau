@@ -41,7 +41,17 @@ local CHARGE_IDEAL_COLOR = Color3.fromRGB(255, 225, 60)
 local REPLAY_COLOR = Color3.fromRGB(40, 190, 80)
 local LOBBY_COLOR = Color3.fromRGB(70, 110, 230)
 -- Altezza di una riga della classifica, in parti del suo riquadro.
-local STANDING_HEIGHT = 0.2
+local STANDING_HEIGHT = 0.18
+-- Dove stanno i visi degli avversari, in larghezze della barra della mappa: ai lati, perché chi è
+-- vicino in classifica finirebbe sotto il segno del giocatore.
+local OPPONENT_OFFSETS = { -0.6, 1.6, -1.65, 2.65 }
+-- I loro bordi, uno a testa.
+local OPPONENT_COLORS = {
+	Color3.fromRGB(255, 75, 70),
+	Color3.fromRGB(70, 160, 255),
+	Color3.fromRGB(70, 225, 95),
+	Color3.fromRGB(255, 140, 40),
+}
 local QUEUE_COLOR = Color3.fromRGB(40, 45, 80)
 local LOBBY_MESSAGE_SECONDS = 3
 -- Pulsanti delle altre schermate, in colonna sotto le monete.
@@ -63,7 +73,10 @@ local rarityLabel: TextLabel
 local messageLabel: TextLabel
 local eventLabel: TextLabel
 local recordLabel: TextLabel
+local mapBar: Frame
 local mapPlayerMarker: Frame
+-- Gli avversari sulla mappa, per id del giocatore.
+local opponentMarkers: { [number]: ImageLabel } = {}
 local mapRecordMarker: Frame
 local trafficLight: Frame
 local yellowLights: { Frame } = {}
@@ -94,6 +107,7 @@ local standingsFrame: Frame
 local watchChoiceFrame: Frame
 local keepWatchingButton: TextButton
 local queueFrame: Frame
+local queueLabel: TextLabel
 local leaveQueueHandler: (() -> ())? = nil
 local lobbyView: Frame
 local lobbyMessageLabel: TextLabel
@@ -269,7 +283,7 @@ end
 
 -- Barra verticale a sinistra: il via in basso, la fine della strada in alto.
 local function createMapBar(parent: Instance)
-	local mapBar = Instance.new("Frame")
+	mapBar = Instance.new("Frame")
 	mapBar.Name = "MapBar"
 	mapBar.Position = UDim2.fromScale(0.035, 0.16)
 	mapBar.Size = UDim2.fromScale(0.016, 0.76)
@@ -317,7 +331,8 @@ local function createMapBar(parent: Instance)
 
 	mapPlayerMarker = Instance.new("Frame")
 	mapPlayerMarker.Name = "Player"
-	mapPlayerMarker.ZIndex = 3
+	-- Sopra gli avversari.
+	mapPlayerMarker.ZIndex = 4
 	mapPlayerMarker.AnchorPoint = Vector2.new(0.5, 0.5)
 	mapPlayerMarker.Size = UDim2.fromScale(1.3, 1.3)
 	mapPlayerMarker.SizeConstraint = Enum.SizeConstraint.RelativeXX
@@ -411,7 +426,7 @@ end
 local function createResultView(parent: Instance)
 	resultView = createView(parent, "ResultView")
 	resultTitleLabel =
-		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.8, 0.09))
+		createLabel(resultView, "Title", UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.56, 0.09))
 	resultDistanceLabel =
 		createLabel(resultView, "Distance", UDim2.fromScale(0.5, 0.14), UDim2.fromScale(0.8, 0.2))
 	resultRarityLabel =
@@ -523,7 +538,7 @@ local function createComingSoonButton(index: number, name: string, text: string)
 	end)
 end
 
--- In alto al centro, finché non si trova un avversario.
+-- In alto al centro, finché la gara non parte.
 local function createQueuePanel(parent: Instance)
 	queueFrame = Instance.new("Frame")
 	queueFrame.Name = "Queue"
@@ -534,9 +549,8 @@ local function createQueuePanel(parent: Instance)
 	queueFrame.Visible = false
 	queueFrame.Parent = parent
 	UIElements.addCorner(queueFrame, 0.25)
-	local label =
+	queueLabel =
 		createLabel(queueFrame, "Text", UDim2.fromScale(0.36, 0.2), UDim2.fromScale(0.64, 0.6))
-	label.Text = Texts.QUEUE_SEARCHING
 	UIElements.createButton(
 		queueFrame,
 		"Leave",
@@ -595,6 +609,52 @@ function UIController.setDistance(distance: number)
 	distanceLabel.Text = Texts.formatDistance(distance)
 	zoneLabel.Text = Texts.ZONE_NAMES[ZoneConfig.getZoneAt(distance).id]
 	mapPlayerMarker.Position = getMapBarPosition(distance)
+end
+
+-- Toglie dalla mappa un avversario uscito.
+function UIController.removeOpponent(userId: number)
+	local marker = opponentMarkers[userId]
+	if marker then
+		marker:Destroy()
+		opponentMarkers[userId] = nil
+	end
+end
+
+-- Mette sulla mappa il viso di ogni avversario.
+function UIController.setOpponents(userIds: { number })
+	for userId in table.clone(opponentMarkers) do
+		UIController.removeOpponent(userId)
+	end
+	for index, userId in userIds do
+		local color = OPPONENT_COLORS[(index - 1) % #OPPONENT_COLORS + 1]
+		local marker = Instance.new("ImageLabel")
+		marker.Name = "Opponent"
+		marker.ZIndex = 3
+		marker.AnchorPoint = Vector2.new(0.5, 0.5)
+		marker.Position = UDim2.fromScale(
+			OPPONENT_OFFSETS[(index - 1) % #OPPONENT_OFFSETS + 1],
+			getMapBarPosition(0).Y.Scale
+		)
+		marker.Size = UDim2.fromScale(1, 1)
+		marker.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		marker.BackgroundColor3 = color
+		marker.Image = `rbxthumb://type=AvatarHeadShot&id={userId}&w=48&h=48`
+		marker.Parent = mapBar
+		UIElements.addCorner(marker, 0.5)
+		local stroke = Instance.new("UIStroke")
+		stroke.Thickness = 3
+		stroke.Color = color
+		stroke.Parent = marker
+		opponentMarkers[userId] = marker
+	end
+end
+
+function UIController.setOpponentDistance(userId: number, distance: number)
+	local marker = opponentMarkers[userId]
+	if marker then
+		marker.Position =
+			UDim2.fromScale(marker.Position.X.Scale, getMapBarPosition(distance).Y.Scale)
+	end
 end
 
 -- Il record sulla mappa, in metri; con 0 non c'è ancora.
@@ -856,7 +916,8 @@ end
 function UIController.showRankedResult(
 	results: { Types.RacerResult },
 	ownResult: Types.RacerResult,
-	names: { [number]: string }
+	names: { [number]: string },
+	mode: Types.RaceMode
 )
 	UIController.showResult("", ownResult)
 	local title, color = Texts.LOSS, FAILED_COLOR
@@ -864,14 +925,19 @@ function UIController.showRankedResult(
 		title, color = Texts.DRAW, TEXT_COLOR
 	elseif ownResult.place == 1 then
 		title, color = Texts.WIN, RECORD_COLOR
+	elseif mode == "Multiplayer" then
+		title, color = Texts.formatPlace(ownResult.place), TEXT_COLOR
 	end
 	-- Un nuovo record si annuncia accanto all'esito, non al suo posto.
 	resultTitleLabel.Text = if ownResult.newRecord then `{title} {resultTitleLabel.Text}` else title
 	resultTitleLabel.TextColor3 = color
 	local reward = ownResult.reward
-	if ownResult.place > 1 and (not reward or RewardConfig.getTotalCoins(reward) == 0) then
+	local paidPlaces = if mode == "Multiplayer" then RewardConfig.getPaidPlaces(#results) else 1
+	if ownResult.place > paidPlaces and (not reward or RewardConfig.getTotalCoins(reward) == 0) then
 		resultCoinsLabel.Text = ""
-		resultDetailLabel.Text = Texts.LOSS_NO_COINS
+		resultDetailLabel.Text = if mode == "Multiplayer"
+			then Texts.formatPaidPlaces(paidPlaces)
+			else Texts.LOSS_NO_COINS
 	end
 	showStandings(results, ownResult.userId, names)
 end
@@ -882,9 +948,13 @@ function UIController.showWatchChoice()
 	selectForGamepad(keepWatchingButton)
 end
 
--- Il pannello di chi aspetta un avversario; si vede solo in lobby.
+-- Il pannello di chi aspetta una gara; si vede solo in lobby.
 function UIController.setQueueVisible(isVisible: boolean)
 	queueFrame.Visible = isVisible
+end
+
+function UIController.setQueueText(text: string)
+	queueLabel.Text = text
 end
 
 function UIController.showLobby()

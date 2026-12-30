@@ -186,7 +186,6 @@ local Texts = {
 	CAR_NAMES = CAR_NAMES,
 	CAR_IN_USE = "IN USO",
 	CAR_OWNED = "TUA",
-	COMING_SOON = "PRESTO",
 	DRAW = "PAREGGIO!",
 	KEEP_WATCHING = "CONTINUA A GUARDARE",
 	LEAVE_QUEUE = "ESCI",
@@ -238,7 +237,7 @@ function Texts.getCarName(carId: string): string
 	return CAR_NAMES[carId] or carId
 end
 
--- Per un arco o una schermata che non c'è ancora.
+-- Per una schermata che non c'è ancora.
 function Texts.formatComingSoon(name: string): string
 	return `{name}: arriva presto!`
 end
@@ -252,6 +251,25 @@ function Texts.formatStanding(
 ): string
 	local score = if hasLeft then Texts.PLAYER_LEFT else Texts.formatDistance(distance)
 	return `{place}. {name}  {score}`
+end
+
+-- Il posto in classifica nel Multiplayer, dal secondo in giù.
+function Texts.formatPlace(place: number): string
+	return `{place}° POSTO!`
+end
+
+function Texts.formatPaidPlaces(paidPlaces: number): string
+	return `Monete solo ai primi {paidPlaces}`
+end
+
+-- In coda per il Multiplayer, finché non si raggiunge il minimo.
+function Texts.formatWaitingRacers(racerCount: number, minRacers: number): string
+	return `Aspetto altri piloti: {racerCount} su {minRacers}`
+end
+
+-- In coda per il Multiplayer, quando il gruppo sta per partire.
+function Texts.formatGroupStart(secondsLeft: number, racerCount: number, maxRacers: number): string
+	return `Si parte tra {secondsLeft}! Piloti: {racerCount} su {maxRacers}`
 end
 
 function Texts.formatWatching(name: string): string

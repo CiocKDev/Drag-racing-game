@@ -249,6 +249,35 @@ export type Prediction = {
 	run: Run,
 }
 
+-- Un'ombra: la corsa di un giocatore, registrata per farla correre contro altri. Tempi dal verde.
+export type GhostClick = {
+	-- 0 per la partenza, come nel remote ClickResult.
+	number: number,
+	clickSeconds: number,
+	-- Quando il server l'ha comunicato: agli altri arriva sempre un po' in ritardo.
+	sentSeconds: number,
+	rarity: number,
+}
+
+export type GhostRun = {
+	userId: number,
+	name: string,
+	carId: string,
+	upgrades: CarUpgrades,
+	paintId: string,
+	clicks: { GhostClick },
+	luckResult: LuckResult,
+	luckSeconds: number,
+	-- os.time() della corsa.
+	recordedAt: number,
+}
+
+-- L'avversario cercato: quanti metri fa e quanto è forte la sua auto.
+export type GhostTarget = {
+	distance: number,
+	potential: number,
+}
+
 export type RaceMode = "Solo" | "Duel" | "Multiplayer"
 
 -- Normal: corse senza eventi rari. Lucky: tutte le altre.
@@ -344,6 +373,11 @@ export type PlayerData = {
 	worldEndCount: number,
 	wins: number,
 	races: number,
+	-- Gare contro altri, e quante di fila andate bene (positivo) o male (negativo).
+	rankedRaces: number,
+	rankedStreak: number,
+	-- Quanto va lontano di solito, in potenziali dell'auto usata; 0 se non si sa ancora.
+	averageShare: number,
 	-- Zone di cui si è già avuto il premio: i loro numeri, nell'ordine di ZoneConfig.
 	zonesDiscovered: { number },
 	tutorialDone: boolean,

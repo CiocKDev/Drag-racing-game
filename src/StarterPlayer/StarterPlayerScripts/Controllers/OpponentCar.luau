@@ -18,6 +18,8 @@ local CORRECTION_SECONDS = 0.25 -- provvisorio
 
 export type Opponent = {
 	userId: number,
+	-- nil se non è in questo server.
+	player: Player?,
 	name: string,
 	carData: Types.CarData,
 	car: Model,
@@ -37,9 +39,12 @@ function OpponentCar.create(setup: Types.RacerSetup): Opponent
 	local player = Players:GetPlayerByUserId(setup.userId)
 	if player then
 		CarRenderer.addDriver(car, player)
+	else
+		CarRenderer.addAbsentDriver(car, setup.userId)
 	end
 	return {
 		userId = setup.userId,
+		player = player,
 		name = setup.name,
 		carData = carData,
 		car = car,

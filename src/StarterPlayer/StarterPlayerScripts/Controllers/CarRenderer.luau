@@ -2,6 +2,7 @@
 -- Disegna l'auto: un modello ancorato, senza fisica, spostato via CFrame.
 
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CarMotion = require(ReplicatedStorage.Shared.CarMotion)
@@ -316,6 +317,37 @@ function CarRenderer.destroy(car: Model)
 	car:Destroy()
 end
 
+-- L'auto può essere già stata tolta, se il personaggio ci ha messo tanto.
+local function seatDriver(car: Model, character: Model)
+	local seat = car:FindFirstChild("DriverSeat", true)
+	if not raceCars[car] or not seat or not seat:IsA("Attachment") then
+		return
+	end
+	local driver = DriverModel.create(character, seat.WorldCFrame)
+	if driver then
+		driver.Parent = car
+	end
+end
+
+-- Mette al volante l'avatar di chi non è in questo server.
+function CarRenderer.addAbsentDriver(car: Model, userId: number)
+	task.spawn(function()
+		-- any: se fallisce, al posto del modello c'è l'errore.
+		local ok, result: any = pcall(function(): any
+			return Players:CreateHumanoidModelFromUserId(userId)
+		end)
+		if not ok then
+			warn(`Avatar di {userId} non caricato: {result}`)
+			result = Players:CreateHumanoidModelFromDescription(
+				Instance.new("HumanoidDescription"),
+				Enum.HumanoidRigType.R15
+			)
+		end
+		seatDriver(car, result)
+		result:Destroy()
+	end)
+end
+
 -- Mette al volante l'avatar del giocatore. Se sta ancora comparendo ci sale appena è pronto.
 function CarRenderer.addDriver(car: Model, player: Player)
 	task.spawn(function()
@@ -323,14 +355,7 @@ function CarRenderer.addDriver(car: Model, player: Player)
 		local character = player.Character or player.CharacterAdded:Wait()
 		character:WaitForChild("HumanoidRootPart", CHARACTER_WAIT_SECONDS)
 		character:WaitForChild("Head", CHARACTER_WAIT_SECONDS)
-		local seat = car:FindFirstChild("DriverSeat", true)
-		if not raceCars[car] or not seat or not seat:IsA("Attachment") then
-			return
-		end
-		local driver = DriverModel.create(character, seat.WorldCFrame)
-		if driver then
-			driver.Parent = car
-		end
+		seatDriver(car, character)
 	end)
 end
 

@@ -24,6 +24,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **Pilota automatico per provare molte corse in Studio.** In una copia temporanea del progetto, fuori dalla repo: una funzione in `InputController` che chiama `pressHandler` e un Controller in più che parte, clicca al momento giusto, preme RIGIOCA e scrive l'esito con `print`. Si preme Play una volta e si legge tutto nei log; circa 25 secondi a corsa. Anche la lobby si prova così: `Humanoid:MoveTo` verso gli archi. Play non si può premere in secondo piano: serve lo schermo intero solo per quel click.
 - (2026-12-28) **Schermate da vedere senza giocare.** In una copia temporanea del progetto (con `rokit.toml`, altrimenti `rojo` non parte) si cambiano i valori iniziali in `PlayerData.new` e si aggiunge un Controller che dopo qualche secondo apre il pannello o chiama `UIController.showResult` con un risultato finto.
 - (2026-12-29) **Provare una gara tra due giocatori da soli:** in Studio, menu Test in alto a sinistra → Server & Clients, 2 giocatori, Play. Con il pilota automatico qui sopra in una copia temporanea, ogni finestra scrive il suo file di log: si confrontano posizioni e classifica. Dal terminale (`-task StartServer`) non parte.
+- (2026-12-30) **Se in lobby lo schermo è tutto giallo, rosso o blu non è un difetto della luce:** il personaggio è fermo appena oltre un arco e la telecamera guarda attraverso il suo velo colorato. File: src/Workspace/Lobby/Plaza.model.json
 
 ## Luau e API di Roblox
 
@@ -42,6 +43,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-28) **Il server non deve portare avanti la corsa a ogni istante.** Un click arriva in ritardo: se il server avesse già fatto il cambio automatico, lo rifiuterebbe. `RaceRules` avanza solo fino all'istante scritto nel click, o alla fine. File: src/ReplicatedStorage/Shared/RaceRules.luau
 - (2026-12-28) **Client e server danno gli stessi metri solo rifacendo gli stessi passi.** Alla risposta del server `RacePrediction` ricalcola la corsa dall'inizio con le rarità ufficiali; correggere solo la rarità attuale non basta. Se i metri differiscono, a fine corsa compare un `warn`. File: src/ReplicatedStorage/Shared/RacePrediction.luau
 - (2026-12-28) **La fortuna si decide in due momenti diversi.** Se l'ultimo cambio è un click il server la estrae subito; se è automatico deve aspettare `MAX_CLICK_DELAY_SECONDS`, perché un click potrebbe ancora arrivare. Per questo `suspenseSeconds` di ogni evento è più lungo di quel ritardo: l'accelerazione parte allo stesso istante su client e server. File: src/ReplicatedStorage/Shared/RaceRules.luau
+
+- (2026-12-30) **Un'ombra è una corsa vera rimandata con gli stessi tempi:** i client non lo sanno e la rifanno dai messaggi. Se cambia `RaceMath` le corse vecchie si scartano da sole (`GhostRun.isValid`); se cambia la forma di `Types.GhostRun` va cambiato `STORE_NAME`. File: src/ServerScriptService/Services/GhostService.luau
 
 ## Mappa, modelli e prestazioni
 

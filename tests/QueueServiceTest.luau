@@ -4,6 +4,8 @@ local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
+local GhostConfig = require("../src/ReplicatedStorage/Shared/GhostConfig")
+local GhostRun = require("../src/ReplicatedStorage/Shared/GhostRun")
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local NextGoal = require("../src/ReplicatedStorage/Shared/NextGoal")
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
@@ -33,6 +35,15 @@ local function newSignal()
 	}
 end
 
+-- Numeri casuali sempre uguali.
+local function newRandom(seed: number): () -> number
+	local value = seed
+	return function(): number
+		value = (value * 16807) % 2147483647
+		return value / 2147483647
+	end
+end
+
 local function newServer()
 	-- messages: ciò che ogni giocatore riceve, in ordine.
 	local server = { now = 1000, messages = {}, hasData = true }
@@ -41,7 +52,9 @@ local function newServer()
 	for _, name in { "JoinQueue", "LeaveQueue", "RaceReady", "Click", "ForceEvent" } do
 		remotes[name] = { OnServerEvent = newSignal() }
 	end
-	for _, name in { "RaceSetup", "RaceStart", "ClickResult", "LuckReveal", "RaceResult" } do
+	for _, name in
+		{ "QueueUpdate", "RaceSetup", "RaceStart", "ClickResult", "LuckReveal", "RaceResult" }
+	do
 		remotes[name] = {
 			FireClient = function(_, player, ...)
 				table.insert(server.messages[player], { name = name, arguments = { ... } })
@@ -49,9 +62,16 @@ local function newServer()
 		}
 	end
 	remotes.SelectPaint = {}
-	local players = { PlayerRemoving = newSignal() }
+	local present = {}
+	local players = {
+		PlayerRemoving = newSignal(),
+		GetPlayers = function()
+			return present
+		end,
+	}
 	local services = {
 		Players = players,
+		DataStoreService = {},
 		RunService = {
 			IsStudio = function()
 				return false
@@ -60,6 +80,9 @@ local function newServer()
 		ReplicatedStorage = {
 			Remotes = remotes,
 			Shared = {
+				CarConfig = CarConfig,
+				GhostConfig = GhostConfig,
+				GhostRun = GhostRun,
 				LuckConfig = LuckConfig,
 				NextGoal = NextGoal,
 				PlayerData = PlayerData,
@@ -117,6 +140,9 @@ local function newServer()
 					NextNumber = function()
 						return 0.5
 					end,
+					NextInteger = function(_, minimum)
+						return minimum
+					end,
 				}
 			end,
 		},
@@ -136,7 +162,7 @@ local function newServer()
 			return module
 		end,
 	}
-	for _, name in { "AlbumService", "RaceService", "QueueService" } do
+	for _, name in { "AlbumService", "GhostService", "RaceService", "QueueService" } do
 		local source = fs.readFile(`{SERVICES_PATH}/{name}.luau`)
 		modules[name] = luau.load(source, { debugName = name, environment = environment })()
 		if modules[name].init then
@@ -164,6 +190,7 @@ local function newServer()
 	function server.join(userId)
 		local player = { UserId = userId, DisplayName = `Pilota{userId}`, data = PlayerData.new() }
 		server.messages[player] = {}
+		table.insert(present, player)
 		return player
 	end
 
@@ -178,6 +205,7 @@ local function newServer()
 
 	function server.leave(player)
 		players.PlayerRemoving.fire(player)
+		table.remove(present, table.find(present, player))
 	end
 
 	-- L'ultimo messaggio di questo tipo ricevuto dal giocatore.
@@ -201,6 +229,22 @@ local function newServer()
 		return count
 	end
 
+	-- Mette tra le ombre count corse di altri giocatori, con id da 1001 in su.
+	function server.addGhosts(count)
+		local ghostRandom = newRandom(7)
+		local ghosts = {}
+		while #ghosts < count do
+			local id = 1001 + #ghosts
+			local ghost = GhostRun.simulate(id, `Ombra{id}`, "Rusty", 0.1, ghostRandom)
+			if ghost then
+				ghost.recordedAt = os.time()
+				modules.GhostService.addRun(ghost)
+				table.insert(ghosts, ghost)
+			end
+		end
+		return ghosts
+	end
+
 	return server
 end
 
@@ -222,6 +266,27 @@ local function startDuel(server, first, second): (number, number)
 	server.send("RaceReady", first, raceId)
 	server.send("RaceReady", second, raceId)
 	local greenAt = server.getLast(first, "RaceStart")[2]
+	server.advance(greenAt - server.now)
+	return raceId, greenAt
+end
+
+-- Mette in coda per il Multiplayer count giocatori nuovi, con id da firstId in su.
+local function joinGroup(server, firstId: number, count: number)
+	local players = {}
+	for index = 1, count do
+		players[index] = server.join(firstId + index - 1)
+		server.send("JoinQueue", players[index], "Multiplayer")
+	end
+	return players
+end
+
+-- Tutti hanno caricato: porta la gara fino al verde. Restituisce id e istante del verde.
+local function startGroup(server, players): (number, number)
+	local raceId = server.getLast(players[1], "RaceSetup")[1]
+	for _, player in players do
+		server.send("RaceReady", player, raceId)
+	end
+	local greenAt = server.getLast(players[1], "RaceStart")[2]
 	server.advance(greenAt - server.now)
 	return raceId, greenAt
 end
@@ -494,6 +559,311 @@ return {
 		end
 	end,
 
+	["Multiplayer: con il minimo parte un conto alla rovescia, che tutti vedono"] = function()
+		local server = newServer()
+		local minRacers = RaceConfig.MULTIPLAYER_MIN_RACERS
+		local players = joinGroup(server, 1, minRacers - 1)
+		server.advance(100)
+		local update = server.getLast(players[1], "QueueUpdate")
+		assert(update[1] == minRacers - 1 and update[2] == nil)
+		local last = joinGroup(server, minRacers, 1)[1]
+		table.insert(players, last)
+		for _, player in players do
+			update = server.getLast(player, "QueueUpdate")
+			assert(update[1] == minRacers)
+			assert(update[2] == server.now + RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS)
+		end
+		server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS - 0.1)
+		assert(server.count(last, "RaceSetup") == 0, "Partita prima del tempo")
+		server.advance(0.1)
+		for _, player in players do
+			local setup = server.getLast(player, "RaceSetup")
+			assert(#setup[2] == minRacers and setup[3] == "Multiplayer")
+		end
+		server.advance(60)
+		assert(server.count(last, "RaceResult") == 1)
+		assert(server.count(last, "RaceSetup") == 1)
+	end,
+
+	["Multiplayer: a gruppo pieno si parte subito, in corsie diverse; chi avanza aspetta"] = function()
+		local server = newServer()
+		local maxRacers = RaceConfig.MULTIPLAYER_MAX_RACERS
+		local players = joinGroup(server, 1, maxRacers)
+		local lanes = {}
+		for _, setup in server.getLast(players[1], "RaceSetup")[2] do
+			assert(setup.lane >= 1 and setup.lane <= RaceConfig.LANE_COUNT)
+			assert(not lanes[setup.lane], "Stessa corsia")
+			lanes[setup.lane] = true
+		end
+		local late = joinGroup(server, maxRacers + 1, 1)[1]
+		assert(server.getLast(late, "QueueUpdate")[1] == 1)
+		server.advance(60)
+		assert(server.count(late, "RaceSetup") == 0, "Il vecchio conto è rimasto attivo")
+		for _, player in players do
+			assert(
+				server.count(player, "RaceSetup") == 1 and server.count(player, "RaceResult") == 1
+			)
+		end
+	end,
+
+	["Multiplayer: chi esce dalla coda ferma il conto, che poi riparte da capo"] = function()
+		local server = newServer()
+		local players = joinGroup(server, 1, RaceConfig.MULTIPLAYER_MIN_RACERS)
+		server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS - 1)
+		server.send("LeaveQueue", players[2])
+		local update = server.getLast(players[1], "QueueUpdate")
+		assert(update[1] == #players - 1 and update[2] == nil, "Il conto continua")
+		server.send("JoinQueue", players[2], "Multiplayer")
+		server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS - 0.1)
+		assert(server.count(players[1], "RaceSetup") == 0, "È valso il conto annullato")
+		server.leave(players[3])
+		server.advance(60)
+		assert(server.count(players[1], "RaceSetup") == 0, "Partita sotto il minimo")
+		server.send("JoinQueue", players[1], "Solo")
+		assert(#server.getLast(players[1], "RaceSetup")[2] == 1)
+		assert(server.getLast(players[2], "QueueUpdate")[1] == 1)
+	end,
+
+	["Multiplayer: stessa classifica e stessi metri per tutti, e pagano i primi 3 su 5"] = function()
+		local server = newServer()
+		local players = joinGroup(server, 1, RaceConfig.MULTIPLAYER_MAX_RACERS)
+		local raceId, greenAt = startGroup(server, players)
+		-- Tutti con la stessa partenza: la distanza la decide quanto è preciso il primo cambio.
+		for _, player in players do
+			pressStart(server, player, raceId, greenAt, 0)
+		end
+		local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
+		local idealSeconds = car.gearSeconds[1] - RaceConfig.SHIFT_IDEAL_BEFORE_LIMIT_SECONDS
+		for index = #players, 1, -1 do
+			local errorSeconds = (index - 1) * 0.03
+			shiftAt(server, players[index], raceId, greenAt, 1, idealSeconds - errorSeconds)
+		end
+		server.advance(60)
+		local results = server.getLast(players[1], "RaceResult")[2]
+		assert(#results == #players)
+		for place, result in results do
+			assert(result.userId == place and result.place == place, `{place}: {result.userId}`)
+			assert((result.reward.distanceCoins > 0) == (place <= 3), `Posto {place}`)
+			assert(players[place].data.wins == (if place == 1 then 1 else 0))
+		end
+		for _, viewer in players do
+			assert(server.getLast(viewer, "RaceResult")[2] == results, "Classifiche diverse")
+			for _, result in results do
+				local distance = replayDistance(server, viewer, result.userId)
+				assert(math.abs(distance - result.distance) < 0.01)
+			end
+		end
+	end,
+
+	["Multiplayer: più uscite, in momenti diversi, non bloccano la gara"] = function()
+		local server = newServer()
+		local players = joinGroup(server, 1, RaceConfig.MULTIPLAYER_MAX_RACERS)
+		local raceId = server.getLast(players[1], "RaceSetup")[1]
+		-- Uno mentre si carica: gli altri partono senza aspettarlo.
+		for index = 1, 4 do
+			server.send("RaceReady", players[index], raceId)
+		end
+		assert(server.count(players[1], "RaceStart") == 0)
+		server.leave(players[5])
+		local greenAt = server.getLast(players[1], "RaceStart")[2]
+		-- Uno al semaforo, uno in corsa e uno dopo il tempo degli altri cambi.
+		server.leave(players[4])
+		server.advance(greenAt - server.now)
+		for index = 1, 3 do
+			pressStart(server, players[index], raceId, greenAt, 0)
+		end
+		server.advance(3)
+		server.leave(players[3])
+		server.advance(9)
+		server.leave(players[2])
+		server.advance(60)
+		assert(server.count(players[1], "RaceResult") == 1, "Gara bloccata")
+		local results = server.getLast(players[1], "RaceResult")[2]
+		assert(results[1].userId == 1 and not results[1].isTied)
+		assert(results[1].reward.distanceCoins > 0 and players[1].data.wins == 1)
+		for index = 2, 5 do
+			assert(results[index].hasLeft and results[index].reward == nil)
+			assert(players[index].data.coins == 0)
+		end
+	end,
+
+	["Multiplayer: se escono tutti il server resta pronto per altre gare"] = function()
+		local server = newServer()
+		local players = joinGroup(server, 1, RaceConfig.MULTIPLAYER_MAX_RACERS)
+		for _, player in players do
+			server.leave(player)
+		end
+		server.advance(60)
+		local others = joinGroup(server, 11, RaceConfig.MULTIPLAYER_MAX_RACERS)
+		server.advance(60)
+		assert(server.count(others[1], "RaceResult") == 1)
+	end,
+
+	["gare contemporanee di ogni modalità non si vedono e non si disturbano"] = function()
+		local function runGroup(hasOthers: boolean): number
+			local server = newServer()
+			local groups = { joinGroup(server, 1, RaceConfig.MULTIPLAYER_MAX_RACERS) }
+			if hasOthers then
+				table.insert(groups, joinGroup(server, 11, RaceConfig.MULTIPLAYER_MAX_RACERS))
+				local duelists = { server.join(21), server.join(22) }
+				for _, player in duelists do
+					server.send("JoinQueue", player, "Duel")
+				end
+				table.insert(groups, duelists)
+			end
+			local raceId, greenAt = startGroup(server, groups[1])
+			pressStart(server, groups[1][1], raceId, greenAt, 0)
+			server.advance(5)
+			if hasOthers then
+				-- Un click con l'id della gara di un altro non fa nulla, e nemmeno chi esce.
+				server.send("Click", groups[2][1], raceId, 1, server.now)
+				server.leave(groups[2][2])
+			end
+			server.advance(60)
+			local raceIds = {}
+			for _, group in groups do
+				local groupRaceId = server.getLast(group[1], "RaceSetup")[1]
+				assert(not raceIds[groupRaceId], "Due gruppi nella stessa gara")
+				raceIds[groupRaceId] = true
+				for _, player in group do
+					for _, message in server.messages[player] do
+						assert(
+							message.name == "QueueUpdate" or message.arguments[1] == groupRaceId,
+							"È arrivato un messaggio di un'altra gara"
+						)
+					end
+				end
+				assert(server.count(group[1], "RaceResult") == 1)
+			end
+			return server.getLast(groups[1][1], "RaceResult")[2][1].distance
+		end
+		assert(runGroup(false) == runGroup(true))
+	end,
+
+	["1v1: se non arriva nessuno l'avversario è un'ombra, che il client rifà metro per metro"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		local ghosts = server.addGhosts(8)
+		server.send("JoinQueue", racer, "Duel")
+		server.advance(GhostConfig.WAIT_SECONDS - 0.1)
+		assert(server.count(racer, "RaceSetup") == 0, "Non ha aspettato un giocatore vero")
+		server.advance(0.1)
+		local setups = server.getLast(racer, "RaceSetup")[2]
+		assert(#setups == 2 and setups[1].lane ~= setups[2].lane)
+		assert(setups[2].userId > 1000 and setups[2].name == `Ombra{setups[2].userId}`)
+		local raceId = server.getLast(racer, "RaceSetup")[1]
+		server.send("RaceReady", racer, raceId)
+		local greenAt = server.getLast(racer, "RaceStart")[2]
+		server.advance(greenAt - server.now)
+		pressStart(server, racer, raceId, greenAt, 0)
+		assert(server.count(racer, "LuckReveal") == 0, "Si saprebbe già come va a finire")
+		server.advance(60)
+		local results = server.getLast(racer, "RaceResult")[2]
+		assert(#results == 2 and server.count(racer, "RaceResult") == 1)
+		for _, result in results do
+			local distance = replayDistance(server, racer, result.userId)
+			assert(math.abs(distance - result.distance) < 0.01, `{distance}, {result.distance}`)
+		end
+		local ghost = ghosts[setups[2].userId - 1000]
+		local ghostResult = if results[1].userId == 1 then results[2] else results[1]
+		assert(ghostResult.distance == ghost.luckResult.distance)
+		assert(ghostResult.reward == nil and racer.data.rankedRaces == 1)
+		assert(math.abs(racer.data.rankedStreak) == 1)
+	end,
+
+	["1v1: un giocatore vero che arriva in tempo prende il posto dell'ombra"] = function()
+		local server = newServer()
+		local first, second = server.join(1), server.join(2)
+		server.addGhosts(8)
+		server.send("JoinQueue", first, "Duel")
+		server.advance(GhostConfig.WAIT_SECONDS - 1)
+		server.send("JoinQueue", second, "Duel")
+		server.advance(60)
+		assert(server.count(first, "RaceSetup") == 1 and server.count(second, "RaceSetup") == 1)
+		assert(server.getLast(first, "RaceSetup")[2][2].userId == 2)
+	end,
+
+	["1v1: chi esce dalla coda o ci rientra non parte con l'attesa di prima"] = function()
+		local server = newServer()
+		local racer = server.join(1)
+		server.addGhosts(8)
+		server.send("JoinQueue", racer, "Duel")
+		server.advance(GhostConfig.WAIT_SECONDS - 1)
+		server.send("LeaveQueue", racer)
+		server.advance(0.5)
+		server.send("JoinQueue", racer, "Duel")
+		server.advance(1)
+		assert(server.count(racer, "RaceSetup") == 0)
+		server.send("LeaveQueue", racer)
+		server.advance(60)
+		assert(server.count(racer, "RaceSetup") == 0, "Partito fuori dalla coda")
+	end,
+
+	["Multiplayer: le ombre riempiono i posti vuoti, tutte di giocatori diversi"] = function()
+		for playerCount = 1, RaceConfig.MULTIPLAYER_MAX_RACERS - 1 do
+			local server = newServer()
+			server.addGhosts(20)
+			local players = joinGroup(server, 1, playerCount)
+			local update = server.getLast(players[1], "QueueUpdate")
+			assert(update[1] == playerCount and update[2], "Il conto non è partito")
+			server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS)
+			local setups = server.getLast(players[1], "RaceSetup")[2]
+			assert(#setups == RaceConfig.MULTIPLAYER_MAX_RACERS, `{#setups}`)
+			local userIds, lanes = {}, {}
+			for _, setup in setups do
+				assert(not userIds[setup.userId] and not lanes[setup.lane])
+				userIds[setup.userId], lanes[setup.lane] = true, true
+			end
+			local raceId, greenAt = startGroup(server, players)
+			pressStart(server, players[1], raceId, greenAt, 0)
+			server.advance(60)
+			local results = server.getLast(players[1], "RaceResult")[2]
+			assert(#results == RaceConfig.MULTIPLAYER_MAX_RACERS)
+			for index = 2, #results do
+				assert(results[index].distance <= results[index - 1].distance)
+			end
+			for _, result in results do
+				if result.userId == 1 then
+					assert((result.reward.distanceCoins > 0) == (result.place <= 3))
+				end
+			end
+		end
+	end,
+
+	["con le ombre: se i giocatori escono tutti la gara finisce, e chi non parte può rigiocare"] = function()
+		local server = newServer()
+		server.addGhosts(20)
+		local leaver, idle = server.join(1), server.join(2)
+		server.send("JoinQueue", leaver, "Multiplayer")
+		server.advance(RaceConfig.MULTIPLAYER_COUNTDOWN_SECONDS)
+		assert(server.count(leaver, "RaceSetup") == 1)
+		server.leave(leaver)
+		server.send("JoinQueue", idle, "Duel")
+		server.advance(60)
+		assert(server.count(idle, "RaceResult") == 1)
+		assert(idle.data.coins == 0 and idle.data.rankedRaces == 0)
+		server.send("JoinQueue", idle, "Solo")
+		assert(server.count(idle, "RaceSetup") == 2)
+	end,
+
+	["una corsa finita diventa un'ombra per gli altri, mai per chi è nello stesso server"] = function()
+		local server = newServer()
+		local owner, rival = server.join(1), server.join(2)
+		startRace(server, owner)
+		server.advance(60)
+		local distance = server.getLast(owner, "RaceResult")[2][1].distance
+		server.send("JoinQueue", rival, "Duel")
+		server.advance(60)
+		assert(server.count(rival, "RaceSetup") == 0, "Vede in gara chi è in lobby con lui")
+		server.leave(owner)
+		server.advance(60)
+		assert(server.getLast(rival, "RaceSetup")[2][2].userId == 1)
+		for _, result in server.getLast(rival, "RaceResult")[2] do
+			assert(result.userId ~= 1 or result.distance == distance)
+		end
+		assert(owner.data.races == 1 and owner.data.wins == 0, "L'ombra ha cambiato i suoi dati")
+	end,
+
 	["l'arco SOLO fa partire una corsa, e chi resta in lobby non ne riceve nulla"] = function()
 		local server = newServer()
 		local racer, visitor = server.join(1), server.join(2)
@@ -655,12 +1025,13 @@ return {
 	["modalità chiuse o inventate e dati mancanti non fanno partire nulla"] = function()
 		local server = newServer()
 		local racer = server.join(1)
-		for _, mode in { "Multiplayer", "solo", 1, {} } do
+		for _, mode in { "multiplayer", "solo", 1, {} } do
 			server.send("JoinQueue", racer, mode)
 		end
 		server.send("JoinQueue", racer, nil)
 		server.hasData = false
 		server.send("JoinQueue", racer, "Solo")
+		server.send("JoinQueue", racer, "Multiplayer")
 		server.advance(60)
 		assert(#server.messages[racer] == 0, "È partita una corsa")
 	end,
