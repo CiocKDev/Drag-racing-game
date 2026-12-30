@@ -172,11 +172,11 @@ local function buildBlocks(carData: Types.CarData): Model
 		point.WorldPosition = position
 	end
 	local tailZ = blocks.length / 2
-	local exhaustX = blocks.width * 0.28
+	local exhaustX = blocks.width * 0.2
 	createPoint("ExhaustLeft", Vector3.new(-exhaustX, wheelRadius, tailZ))
 	createPoint("ExhaustRight", Vector3.new(exhaustX, wheelRadius, tailZ))
-	createPoint("TrailLeft", Vector3.new(-blocks.width * 0.4, rootHeight, tailZ))
-	createPoint("TrailRight", Vector3.new(blocks.width * 0.4, rootHeight, tailZ))
+	createPoint("TrailLeft", Vector3.new(-blocks.width * 0.42, rootHeight, tailZ))
+	createPoint("TrailRight", Vector3.new(blocks.width * 0.42, rootHeight, tailZ))
 	-- Sul tetto: i blocchi sono pieni e dentro non si vedrebbe nessuno.
 	createPoint("DriverSeat", Vector3.new(0, roofHeight + blocks.cabinHeight, blocks.cabinOffset))
 	return car

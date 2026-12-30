@@ -14,9 +14,9 @@ local SHIFT_KICKS: { [Types.ClickQuality]: Types.ShiftKick } = {
 -- La scia cresce con la rarità.
 local TRAIL_STAGES: { Types.TrailStage } = {
 	{ minRarity = 2, look = "Line", widthStuds = 0.5, maxStuds = 110 }, -- provvisorio
-	{ minRarity = 100, look = "Double", widthStuds = 0.7, maxStuds = 150 }, -- provvisorio
-	{ minRarity = 10000, look = "Flame", widthStuds = 1.2, maxStuds = 190 }, -- provvisorio
-	{ minRarity = 1000000, look = "Rainbow", widthStuds = 1.6, maxStuds = 240 }, -- provvisorio
+	{ minRarity = 100, look = "Double", widthStuds = 0.65, maxStuds = 150 }, -- provvisorio
+	{ minRarity = 10000, look = "Flame", widthStuds = 0.9, maxStuds = 190 }, -- provvisorio
+	{ minRarity = 1000000, look = "Rainbow", widthStuds = 1.2, maxStuds = 240 }, -- provvisorio
 }
 
 local FeedbackConfig = {

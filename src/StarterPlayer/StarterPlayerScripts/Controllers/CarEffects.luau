@@ -44,8 +44,17 @@ local GEAR_HOLE_COLOR = Color3.fromRGB(45, 45, 50)
 
 -- La durata è fissa: più l'auto è veloce, più la scia è lunga.
 local TRAIL_SECONDS = 0.6 -- provvisorio
--- Spazio tra la prima linea e la seconda, che sta più in fuori.
-local TRAIL_GAP = 0.6 -- provvisorio
+-- Le linee nascono poco dentro il modello, strette, e si allargano uscendo: sembrano attaccate all'auto.
+local TRAIL_TUCK_STUDS = 0.7 -- provvisorio
+-- Gli scarichi stanno in basso: la linea parte più avanti, così la nasconde il paraurti.
+local EXHAUST_TRAIL_TUCK_STUDS = 2.5 -- provvisorio
+local TRAIL_WIDTH_SCALE = NumberSequence.new({
+	NumberSequenceKeypoint.new(0, 0.3),
+	NumberSequenceKeypoint.new(0.05, 1),
+	NumberSequenceKeypoint.new(1, 0),
+})
+-- Quelle degli scarichi sono più sottili di quelle dei fanali.
+local EXHAUST_TRAIL_SHARE = 0.6 -- provvisorio
 -- Sotto questa velocità, in metri al secondo, la scia di fuoco si spegne.
 local FIRE_MIN_SPEED = 10 -- provvisorio
 
@@ -62,11 +71,10 @@ type CarTrail = {
 	trail: Trail,
 	top: Attachment,
 	bottom: Attachment,
-	-- Dove sta la prima linea, e da che parte si apre la seconda: -1 a sinistra, 1 a destra.
+	-- Il centro della linea.
 	origin: CFrame,
-	side: number,
-	-- La seconda linea, che si vede dal secondo gradino in poi.
-	isSecond: boolean,
+	-- true se esce dallo scarico: si vede dal secondo gradino in poi. L'altra esce dal fanale.
+	isExhaust: boolean,
 }
 
 export type Effects = {
@@ -135,6 +143,15 @@ local function createFire(parent: Instance, name: string): ParticleEmitter
 	return fire
 end
 
+-- Una fiamma nasce stretta come lo scarico, si gonfia e si spegne.
+local function getFlameSize(studs: number): NumberSequence
+	return NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(0.4, studs),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+end
+
 local function createGearPart(gear: Model, shape: Enum.PartType, size: Vector3, color: Color3): Part
 	local part = Instance.new("Part")
 	part.Anchored = true
@@ -175,19 +192,16 @@ local function createGear(): Model
 	return gear
 end
 
-local function createTrail(
-	root: BasePart,
-	position: Vector3,
-	side: number,
-	isSecond: boolean
-): CarTrail
-	local top = createPoint(root, "TrailTop", position, 0)
-	local bottom = createPoint(root, "TrailBottom", position, 0)
+local function createTrail(root: BasePart, position: Vector3, isExhaust: boolean): CarTrail
+	local tuckStuds = if isExhaust then EXHAUST_TRAIL_TUCK_STUDS else TRAIL_TUCK_STUDS
+	local start = position - Vector3.new(0, 0, tuckStuds)
+	local top = createPoint(root, "TrailTop", start, 0)
+	local bottom = createPoint(root, "TrailBottom", start, 0)
 	local trail = Instance.new("Trail")
 	trail.Attachment0 = top
 	trail.Attachment1 = bottom
 	trail.Transparency = NumberSequence.new(0.15, 1)
-	trail.WidthScale = NumberSequence.new(1, 0)
+	trail.WidthScale = TRAIL_WIDTH_SCALE
 	trail.Lifetime = TRAIL_SECONDS
 	trail.FaceCamera = true
 	trail.LightEmission = 0.6
@@ -198,23 +212,22 @@ local function createTrail(
 		top = top,
 		bottom = bottom,
 		origin = top.CFrame,
-		side = side,
-		isSecond = isSecond,
+		isExhaust = isExhaust,
 	}
 end
 
 local function applyTrailStage(effects: Effects)
 	local stage = FeedbackConfig.TRAIL_STAGES[effects.trailStage]
 	for _, carTrail in effects.trails do
-		-- Nella scia di fuoco la linea esterna tiene il colore dell'auto: resta riconoscibile.
-		carTrail.trail.Color = if stage.look == "Flame" and not carTrail.isSecond
+		-- Nella scia di fuoco i fanali tengono il colore dell'auto: resta riconoscibile.
+		carTrail.trail.Color = if stage.look == "Flame" and carTrail.isExhaust
 			then FIRE_TRAIL
 			else ColorSequence.new(effects.trailColor)
 		carTrail.trail.MaxLength = stage.maxStuds
-		carTrail.trail.Enabled = not carTrail.isSecond or stage.look ~= "Line"
-		local offset = if carTrail.isSecond then stage.widthStuds + TRAIL_GAP else 0
-		carTrail.top.CFrame = carTrail.origin * CFrame.new(carTrail.side * offset, 0, 0)
-		carTrail.bottom.CFrame = carTrail.top.CFrame * CFrame.new(0, -stage.widthStuds, 0)
+		carTrail.trail.Enabled = not carTrail.isExhaust or stage.look ~= "Line"
+		local width = stage.widthStuds * (if carTrail.isExhaust then EXHAUST_TRAIL_SHARE else 1)
+		carTrail.top.CFrame = carTrail.origin * CFrame.new(0, width / 2, 0)
+		carTrail.bottom.CFrame = carTrail.origin * CFrame.new(0, -width / 2, 0)
 	end
 end
 
@@ -335,16 +348,16 @@ function CarEffects.create(car: Model, carData: Types.CarData): Effects
 			"Trail" .. sideName,
 			Vector3.new(side * halfWidth * 0.8, root.Position.Y, halfLength)
 		)
-		local fire = createFire(createPoint(root, "FireEffects", trailPosition, 90), "Fire")
+		local fire = createFire(exhaust, "Fire")
 		fire.Color = ORANGE_FLAME
-		fire.Size = NumberSequence.new(2.2, 0)
+		fire.Size = getFlameSize(1.7)
 		fire.Lifetime = NumberRange.new(0.15, 0.4)
 		fire.Speed = NumberRange.new(12, 24)
 		fire.Rate = 32
 		table.insert(effects.fires, fire)
 
-		table.insert(effects.trails, createTrail(root, trailPosition, side, false))
-		table.insert(effects.trails, createTrail(root, trailPosition, side, true))
+		table.insert(effects.trails, createTrail(root, trailPosition, false))
+		table.insert(effects.trails, createTrail(root, exhaustPosition, true))
 	end
 	for index = 1, CarMotion.GEAR_COUNT do
 		effects.gears[index] = createGear()
@@ -371,7 +384,7 @@ end
 local function emitFlames(effects: Effects, scale: number, color: ColorSequence)
 	for _, flame in effects.flames do
 		flame.Color = color
-		flame.Size = NumberSequence.new(FLAME_STUDS * scale, 0)
+		flame.Size = getFlameSize(FLAME_STUDS * scale)
 		flame.Speed = NumberRange.new(10 * scale, 26 * scale)
 		flame:Emit(math.ceil(FLAME_COUNT * math.max(scale, 0.6)))
 	end
