@@ -51,6 +51,10 @@ local STANDING_HEIGHT = 0.18
 -- vicino in classifica finirebbe sotto il segno del giocatore.
 local OPPONENT_OFFSETS = { -0.6, 1.6, -1.65, 2.65 }
 -- I loro bordi, uno a testa.
+-- Quanto si ingrandiscono i metri allo scadere, e in quanto tempo.
+local FINISH_DISTANCE_SCALE = 1.7 -- provvisorio
+local FINISH_GROW_SECONDS = 0.35 -- provvisorio
+
 local OPPONENT_COLORS = {
 	Color3.fromRGB(255, 75, 70),
 	Color3.fromRGB(70, 160, 255),
@@ -869,8 +873,8 @@ end
 local function drawZoneName()
 	local scale, opacity = ZoneTransition.getNamePose(zoneNameSeconds)
 	zoneNameLabel.Visible = opacity > 0
-	-- Lo stesso nome in piccolo, subito sopra, sarebbe un doppione.
-	zoneLabel.Visible = opacity <= 0
+	-- Lo stesso nome in piccolo, subito sopra, sarebbe un doppione; all'arrivo lo coprono i metri giganti.
+	zoneLabel.Visible = opacity <= 0 and finishSeconds == math.huge
 	zoneNameScale.Scale = scale
 	zoneNameLabel.TextTransparency = 1 - opacity
 	local stroke = zoneNameLabel:FindFirstChildOfClass("UIStroke")
@@ -1059,7 +1063,12 @@ function UIController.updateBounces(frameSeconds: number)
 		overtake.seconds += frameSeconds
 	end
 	drawOvertakes()
+	-- Al traguardo i metri diventano giganti e restano così. A corsa in corso finishSeconds è infinito.
+	local growth = if finishSeconds == math.huge
+		then 0
+		else math.min(finishSeconds / FINISH_GROW_SECONDS, 1)
 	distanceScale.Scale = FeedbackMath.getBounceScale(finishSeconds, false)
+		* (1 + (FINISH_DISTANCE_SCALE - 1) * growth)
 	for index, scale in lightScales do
 		lightSeconds[index] += frameSeconds
 		scale.Scale = FeedbackMath.getBounceScale(lightSeconds[index], false)

@@ -213,7 +213,7 @@ function VFXController.updateCamera(frameSeconds: number)
 	if GuiService.ReducedMotionEnabled then
 		strength = 0
 	end
-	camera.FieldOfView = FeedbackConfig.FIELD_OF_VIEW_DEGREES + zoomDegrees * strength
+	camera.FieldOfView += zoomDegrees * strength
 	if strength > 0 then
 		local degrees = shakeDegrees * strength
 		camera.CFrame *= CFrame.Angles(

@@ -446,4 +446,14 @@ export type PlayerData = {
 	settings: { music: number, sfx: number, reducedMotion: boolean, quality: string },
 }
 
+-- Dove sta la telecamera e che punto guarda, in studs.
+export type CameraShot = {
+	x: number,
+	y: number,
+	z: number,
+	lookX: number,
+	lookY: number,
+	lookZ: number,
+}
+
 return {}

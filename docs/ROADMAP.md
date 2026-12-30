@@ -192,11 +192,11 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 11.2, 2 (regola 3), 12 · **File:** `VFXController`, `Assets/VFX`, `CarRenderer`, `UIController`
 - **Dopo:** 4.2
 
-### [ ] 4.4 Telecamera da film
-- **Vedrai:** volo sulla mappa all'inizio, inquadratura bassa al semaforo, zoom out a metà corsa, e alla fine la strada intera con tutti i giocatori e il record.
-- **Da fare:** tutte le righe della tabella 11.1 tranne "Momento fortuna" ed "Evento molto raro"; `MapLOD` con una striscia colorata per zona e il suo elemento gigante.
-- **Finito quando:** nei test nessuno zoom si sovrappone a una zona verde, con qualsiasi auto; il contagiri resta fisso; in PvP si vedono tutte le auto nello zoom.
-- **GDD:** 11.1, 13.2 · **File:** `CameraController`, `Assets/MapLOD`, `MapStreamer`, `UIController`
+### [x] 4.4 Telecamera da film
+- **Vedrai:** giro attorno alle auto all'inizio, inquadratura bassa al semaforo, la telecamera che rincorre l'auto e la vista di lato all'arresto. Gli zoom out in corsa e il volo sulla mappa sono stati provati e tolti dall'autore.
+- **Da fare:** tutte le righe della tabella 11.1 tranne "Momento fortuna" ed "Evento molto raro".
+- **Finito quando:** nei test la telecamera resta dietro l'auto finché si può cliccare; il contagiri resta fisso; all'arresto un'auto accanto non copre la propria.
+- **GDD:** 11.1 · **File:** `CameraController`, `CameraMotion`, `CameraConfig`, `UIController`
 - **Dopo:** 4.3
 
 ### [ ] 4.5 Suoni e musica

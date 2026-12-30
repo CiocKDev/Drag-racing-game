@@ -400,21 +400,19 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, IMPOSTAZIONI). 
 ## 11. Telecamera, animazioni e suono
 
 ### 11.1 Telecamera
-**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Zoom out per vedere la mappa.
+**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Niente zoom out in corsa e niente volo iniziale sulla mappa: provati al punto 4.4 e tolti dall'autore. La telecamera resta sempre vicino all'auto.
 
 | Momento | Inquadratura |
 |---|---|
-| Presentazione | Volo rapido lungo la mappa, poi giro attorno alle auto |
+| Presentazione | Giro attorno alle auto |
 | Semaforo | Bassa, vicino alla ruota posteriore, leggero tremolio |
 | Partenza | L'auto scatta avanti e la telecamera la rincorre |
 | Corsa | Terza persona; il campo visivo si allarga con la velocità |
-| A metà corsa, subito dopo un cambio | **Zoom out breve**: si vedono tutte le auto e la zona |
 | Momento fortuna | Primo piano sull'auto e rallentatore solo visivo |
 | Evento molto raro | **Zoom out enorme**: si vede la mappa intera e l'auto che la attraversa |
-| Ultimi secondi | **Zoom out grande**: strada a zone, segnalini dei giocatori, record |
-| Stop | Inquadratura laterale con la distanza gigante |
+| Stop | Inquadratura laterale con la distanza gigante; se un'auto è accanto, da più in alto |
 
-**Regola:** lo zoom out non deve mai disturbare un click. Quello breve parte subito dopo un cambio e finisce ben prima della zona verde successiva; quelli grandi solo quando non ci sono più click da fare. Il contagiri resta fisso sullo schermo.
+**Regola:** la telecamera non deve mai disturbare un click: finché si può cambiare marcia resta dietro l'auto. Il contagiri resta fisso sullo schermo.
 
 Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in modo fluido la posizione calcolata.
 
@@ -486,7 +484,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 - La strada è molto lunga: centrarla sull'origine del mondo per limitare gli errori di precisione. La lunghezza massima va scelta con una prova tecnica.
 - Moduli di strada in `ReplicatedStorage`, montati **dal client** con un insieme di modelli riutilizzati, davanti e poco dietro l'auto. Non affidarsi allo streaming automatico, troppo lento per queste velocità.
 - Precaricare la zona successiva prima del portale.
-- Per gli zoom out e gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
+- Per gli eventi molto rari usare una **versione semplificata** dell'intera strada: una striscia colorata per zona con il suo elemento gigante. Il dettaglio completo si carica nel punto di arrivo.
 - Obiettivo: 60 FPS su PC e almeno 30 su telefoni di fascia media. Prevedere una qualità "Bassa" con meno particelle e sfondi.
 
 ### 13.3 Struttura del progetto
@@ -508,6 +506,8 @@ ReplicatedStorage
 │   ├── PortalShape       (i pezzi dei portali, da ZoneConfig)
 │   ├── SceneryMotion     (come si muovono gli elementi ai lati della strada)
 │   ├── SpectacleMotion   (linee di velocità, cartello in pezzi, monete e vento sui pali)
+│   ├── CameraConfig      (numeri delle inquadrature, sezione 11.1)
+│   ├── CameraMotion      (dove sta la telecamera in ogni momento della corsa)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni e suoni, sezione 11.3)
 │   ├── FeedbackMath      (formule di rimbalzi, scossoni e toni)

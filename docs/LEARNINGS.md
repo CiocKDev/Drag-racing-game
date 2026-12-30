@@ -76,6 +76,7 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-30) **I colori lungo una `Trail` non si vedono:** dietro l'auto entra nello schermo solo l'inizio della scia. Un arcobaleno si fa con più linee di colore diverso che cambia nel tempo. File: src/StarterPlayer/StarterPlayerScripts/Controllers/CarEffects.luau
 - (2026-12-30) **Provare gli effetti senza giocare:** in una copia temporanea, un Controller crea cinque auto con `CarRenderer.create` e ripete un effetto diverso su ognuna: una schermata li mostra tutti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/CarRenderer.luau
 - (2026-12-30) **Provare da soli un duello intero:** nella copia temporanea uno script del server manda al client `RaceSetup`, `RaceStart`, `ClickResult` e `RaceResult` con un avversario inventato (va aggiunto a `default.project.json`), e un Controller scrive con `print` che cosa c'è sullo schermo. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
+- (2026-12-30) **Guardare un istante preciso della gara:** nella copia temporanea si sostituisce `workspace:GetServerTimeNow()` di `RaceController` e `InputController` con un orologio che si ferma qualche secondo ai momenti scelti. File: src/StarterPlayer/StarterPlayerScripts/Controllers/RaceController.luau
 - (2026-12-30) **I tempi degli effetti spenti valgono `math.huge`:** nelle formule `infinito - infinito` dà `NaN` e l'effetto resta acceso. Ogni formula va provata anche con `math.huge`. File: src/ReplicatedStorage/Shared/SpectacleMotion.luau
 
 ## Salvataggi
