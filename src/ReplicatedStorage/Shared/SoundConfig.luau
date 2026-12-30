@@ -99,10 +99,10 @@ local ENGINES: { [string]: Types.SoundAsset } = {
 -- Suoni brevi della corsa.
 local EFFECTS: { [string]: Types.SoundAsset } = {
 	-- Accelerazione che riparte a ogni marcia, sopra il motore di fondo.
-	Gear = { id = 124958986496512, title = "Engine-Accelerate", license = ROBLOX, volume = 0.13 }, -- provvisorio
-	Burned = { id = 87646813759701, title = "Engine-Stop", license = ROBLOX, volume = 0.22 }, -- provvisorio
+	Gear = { id = 124958986496512, title = "Engine-Accelerate", license = ROBLOX, volume = 0.4 }, -- provvisorio
+	Burned = { id = 87646813759701, title = "Engine-Stop", license = ROBLOX, volume = 0.6 }, -- provvisorio
 	-- Tonfo sordo.
-	Miss = { id = 17208353912, title = "Roblox GUI - Negative", license = ROBLOX, volume = 0.4 }, -- provvisorio
+	Miss = { id = 17208353912, title = "Roblox GUI - Negative", license = ROBLOX, volume = 0.7 }, -- provvisorio
 	-- Colpo caldo.
 	Hit = {
 		id = 16480567946,

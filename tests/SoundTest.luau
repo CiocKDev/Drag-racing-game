@@ -3,12 +3,19 @@
 local fs = require("@lune/fs")
 
 local CarConfig = require("../src/ReplicatedStorage/Shared/CarConfig")
+local FeedbackConfig = require("../src/ReplicatedStorage/Shared/FeedbackConfig")
 local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local MusicFade = require("../src/ReplicatedStorage/Shared/MusicFade")
 local SoundConfig = require("../src/ReplicatedStorage/Shared/SoundConfig")
 local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local FRAME_SECONDS = 1 / 60
+-- Forza degli audio originali, misurata in Studio con AudioAnalyzer: motore, musica (portati tutti alla
+-- stessa forza da SoundConfig) e il momento più forte dei due click.
+local ENGINE_LEVEL = 0.055
+local MUSIC_LEVEL = 0.6
+local HIT_LEVEL = 0.39
+local MISS_LEVEL = 0.16
 local LICENSES = { "Roblox", "APM Music", "Pro Sound Effects" }
 
 local function advance(fade: any, seconds: number)
@@ -70,6 +77,23 @@ return {
 		end
 		assert(SoundConfig.ENGINES[SoundConfig.DEFAULT_ENGINE])
 		assert(SoundConfig.MUSIC[SoundConfig.LOBBY_MUSIC])
+	end,
+
+	["il motore si sente sopra la musica e meno dei click"] = function()
+		local music = MUSIC_LEVEL * SoundConfig.MUSIC_VOLUME
+		local click = math.min(
+			HIT_LEVEL * SoundConfig.EFFECTS.Hit.volume,
+			MISS_LEVEL * SoundConfig.EFFECTS.Miss.volume
+		)
+		for _, volume in
+			{
+				FeedbackConfig.CRUISE_ENGINE_VOLUME,
+				FeedbackConfig.FINAL_ENGINE_VOLUME,
+				FeedbackConfig.CHARGED_ENGINE_VOLUME,
+			}
+		do
+			assert(volume * ENGINE_LEVEL > music and volume * ENGINE_LEVEL < click)
+		end
 	end,
 
 	["al portale le musiche si danno il cambio senza strappi"] = function()

@@ -98,15 +98,16 @@ local FeedbackConfig = {
 	MAX_CLICK_PITCH = 1.35, -- provvisorio
 
 	-- Motore. Alla partenza è protagonista: più si carica, più sale.
-	IDLE_ENGINE_VOLUME = 0.09, -- provvisorio
+	IDLE_ENGINE_VOLUME = 0.9, -- provvisorio
 	IDLE_ENGINE_PITCH = 0.8, -- provvisorio
-	CHARGED_ENGINE_VOLUME = 0.3, -- provvisorio
+	CHARGED_ENGINE_VOLUME = 2, -- provvisorio
 	CHARGED_ENGINE_PITCH = 1.55, -- provvisorio
 	-- In corsa il tono scende di colpo a ogni cambio e risale piano: così si sente ogni marcia.
-	CRUISE_ENGINE_VOLUME = 0.075, -- provvisorio
+	-- Il volume sta appena sopra la musica e sotto i click (tests/SoundTest.luau).
+	CRUISE_ENGINE_VOLUME = 1.35, -- provvisorio
 	-- Dopo l'ultimo cambio resta solo il motore di fondo: un po' più forte, per coprire l'accelerazione
 	-- che sfuma.
-	FINAL_ENGINE_VOLUME = 0.105, -- provvisorio
+	FINAL_ENGINE_VOLUME = 1.6, -- provvisorio
 	-- Tono verso cui sale fino alla fine: più alto delle altre marce, più basso della partenza.
 	FINAL_ENGINE_PITCH = 1.35, -- provvisorio
 	LOW_REVS_PITCH = 0.8, -- provvisorio
