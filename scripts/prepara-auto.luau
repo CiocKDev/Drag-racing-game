@@ -57,7 +57,12 @@ end
 
 for name, part in importedParts do
 	local partInfo = info.parts[name]
-	part.Transparency = if name == "Glass" then GLASS_TRANSPARENCY else 0
+	part.Transparency = if name == "Glass" or partInfo.isSeeThrough then GLASS_TRANSPARENCY else 0
+	-- Neon sotto la scocca e fiammelle sono luminosi su ogni auto, anche se nel file di Blender non è scritto.
+	local isUnderglow = name == "BaseSpeed4"
+	if isUnderglow or string.find(name, "^StartSpeed4") then
+		part.Material = Enum.Material.Neon
+	end
 	if name == "Body" or name == "Accent" then
 		part:SetAttribute("PaintSlot", name)
 	end
@@ -67,7 +72,7 @@ for name, part in importedParts do
 		end
 	end
 	importedModel.setPulse(part, name)
-	if partInfo.isGlowing then
+	if partInfo.isGlowing or isUnderglow then
 		-- Verso il basso: una luce in ogni direzione tingerebbe anche la carrozzeria.
 		local light = Instance.new("SurfaceLight")
 		light.Face = Enum.NormalId.Bottom

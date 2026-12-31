@@ -21,6 +21,11 @@ def get_color(material):
     return "".join(f"{round(c * 255):02X}" for c in srgb)
 
 
+def is_see_through(material):
+    shader = next(node for node in material.node_tree.nodes if node.type == "BSDF_PRINCIPLED")
+    return shader.inputs["Alpha"].default_value < 0.99
+
+
 car_id = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
 parts, points = {}, {}
 for item in bpy.data.objects:
@@ -38,6 +43,7 @@ for item in bpy.data.objects:
             "size": [b - a for a, b in zip(low, high)],
             "color": get_color(item.data.materials[0]),
             "isNeon": bool(item.get("Neon")),
+            "isSeeThrough": is_see_through(item.data.materials[0]),
             "isGlowing": bool(item.get("Glow")),
         }
         item.hide_set(False)

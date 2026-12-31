@@ -544,6 +544,7 @@ ReplicatedStorage
 │   └── Texts             (testi tradotti)
 ├── Assets
 │   ├── Cars
+│   ├── Brakes            (i modi di fermarsi, sezione 8.2)
 │   ├── ZoneModules
 │   ├── MapLOD
 │   ├── Souvenirs
