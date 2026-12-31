@@ -66,6 +66,7 @@ for name, part in importedParts do
 			part:SetAttribute("Wheel", wheelName)
 		end
 	end
+	importedModel.setPulse(part, name)
 	if partInfo.isGlowing then
 		-- Verso il basso: una luce in ogni direzione tingerebbe anche la carrozzeria.
 		local light = Instance.new("SurfaceLight")

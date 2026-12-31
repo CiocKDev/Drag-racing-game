@@ -26,6 +26,8 @@ local ACCENT_SLOT = "Accent"
 
 -- Attributo dei pezzi che girano con una ruota, come i cerchi: dice il nome della ruota.
 local WHEEL_ATTRIBUTE = "Wheel"
+-- Attributo dei pezzi che pulsano a ritmo, come le casse: dice il loro ritardo, in parti di battito.
+local PULSE_ATTRIBUTE = "Pulse"
 local WHEEL_NAMES = { "WheelFL", "WheelFR", "WheelRL", "WheelRR" }
 -- Il dettaglio che si illumina a ogni cambio azzeccato.
 local SHIFT_GLOW_DETAIL = "ShiftSpeed4"
@@ -40,7 +42,7 @@ local BLUR_MARGIN = 0.06
 
 -- Sotto questa velocità, in metri al secondo, le gomme non strisciano più.
 local SKID_MIN_SPEED = 2 -- provvisorio
--- Altezza a cui è legato il paracadute.
+-- Altezza a cui è legato l'oggetto che ferma l'auto.
 local PARACHUTE_HEIGHT = 1.8 -- provvisorio
 
 local CHARACTER_WAIT_SECONDS = 10
@@ -59,6 +61,8 @@ type StretchPart = { part: BasePart, size: Vector3, offset: CFrame }
 type WheelBlur = { part: Part, center: Vector3 }
 
 type GlowPart = { part: BasePart, color: Color3, material: Enum.Material }
+
+type PulsePart = { part: BasePart, size: Vector3, phase: number }
 
 -- Lo stato di un'auto in corsa.
 type RaceCar = {
@@ -80,9 +84,12 @@ type RaceCar = {
 	-- Secondi dall'inizio della frenata e dal giro di chi ha vinto; infinito se non ci sono stati.
 	brakeSeconds: number,
 	victorySeconds: number,
+	-- Il modo di fermarsi: il modello dell'auto in Assets/Brakes, o il paracadute se non ne ha uno.
 	parachute: Model,
-	-- Dove è legato il paracadute, rispetto all'auto.
+	-- Dove è legato, rispetto all'auto.
 	tailOffset: CFrame,
+	pulseParts: { PulsePart },
+	parachutePulseParts: { PulsePart },
 	wheelBlurs: { WheelBlur },
 	stretchParts: { StretchPart },
 	effects: CarEffects.Effects,
@@ -287,9 +294,29 @@ local function createWheelBlur(wheel: BasePart, spinningParts: { BasePart }): Wh
 	return { part = blur, center = center }
 end
 
+-- Come CarParachute.create: nasce con l'attacco sull'origine e fuori dal mondo.
+local function createParachute(carData: Types.CarData): Model
+	local asset = ReplicatedStorage.Assets.Brakes:FindFirstChild(carData.id)
+	return if asset and asset:IsA("Model")
+		then asset:Clone()
+		else CarParachute.create(Color3.fromHex(carData.trailHex))
+end
+
+local function getPulseParts(model: Model): { PulsePart }
+	local pulseParts: { PulsePart } = {}
+	for _, descendant in model:GetDescendants() do
+		local phase = descendant:GetAttribute(PULSE_ATTRIBUTE)
+		if descendant:IsA("BasePart") and type(phase) == "number" then
+			table.insert(pulseParts, { part = descendant, size = descendant.Size, phase = phase })
+		end
+	end
+	return pulseParts
+end
+
 -- L'auto è ancora con il pivot all'origine: le posizioni nel mondo sono quelle rispetto all'auto.
 local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: Vector3): RaceCar
 	local root = car.PrimaryPart :: BasePart
+	local parachute = createParachute(carData)
 	local raceCar: RaceCar = {
 		carData = carData,
 		roadPosition = roadPosition,
@@ -304,8 +331,10 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 		burnedSeconds = math.huge,
 		brakeSeconds = math.huge,
 		victorySeconds = math.huge,
-		parachute = CarParachute.create(Color3.fromHex(carData.trailHex)),
+		parachute = parachute,
 		tailOffset = CFrame.new(0, PARACHUTE_HEIGHT, root.Size.Z / 2),
+		pulseParts = getPulseParts(car),
+		parachutePulseParts = getPulseParts(parachute),
 		wheelBlurs = {},
 		stretchParts = {},
 		effects = CarEffects.create(car, carData),
@@ -476,6 +505,13 @@ local function applyStretch(car: Model, raceCar: RaceCar, body: CFrame, stretch:
 	end
 end
 
+-- scale è quella del modello a cui appartengono i pezzi.
+local function applyPulse(pulseParts: { PulsePart }, seconds: number, scale: number)
+	for _, pulsing in pulseParts do
+		pulsing.part.Size = pulsing.size * scale * CarMotion.getPulse(seconds, pulsing.phase)
+	end
+end
+
 -- Sposta l'auto lungo la sua corsia e la anima. Va chiamata a ogni fotogramma, anche da ferma.
 function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	local raceCar = raceCars[car]
@@ -533,6 +569,11 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	if wasStretched then
 		applyStretch(car, raceCar, body, stretch)
 	end
+	-- Dopo l'allungo, che rimette le misure normali. A motore spento le casse tacciono.
+	local isPulsing = raceCar.isEngineOn and not GuiService.ReducedMotionEnabled
+	if isPulsing then
+		applyPulse(raceCar.pulseParts, raceCar.seconds, 1)
+	end
 
 	local travelStuds = travelMeters * RaceMath.STUDS_PER_METER
 	for index, radius in raceCar.wheelRadii do
@@ -556,6 +597,9 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 		chassis * raceCar.tailOffset * CFrame.Angles(0, 0, math.rad(chuteDegrees)),
 		openness
 	)
+	if isPulsing and openness > 0 then
+		applyPulse(raceCar.parachutePulseParts, raceCar.seconds, raceCar.parachute:GetScale())
+	end
 	local isSkidding = victoryTurn > 0
 		or (raceCar.brakeSeconds < CarMotion.PARACHUTE_SECONDS and speed > SKID_MIN_SPEED)
 	CarEffects.setIdle(raceCar.effects, isWaiting, raceCar.engineLoad)
@@ -620,7 +664,7 @@ function CarRenderer.playShift(car: Model, quality: Types.ClickQuality, closenes
 	CarEffects.playShift(raceCar.effects, quality, closeness)
 end
 
--- Fine tempo: si apre il paracadute e le gomme strisciano. È solo aspetto: a frenare è RaceMath.
+-- Fine tempo: si apre il paracadute, o il modo di fermarsi dell'auto, e le gomme strisciano. È solo aspetto: a frenare è RaceMath.
 function CarRenderer.playFinish(car: Model)
 	raceCars[car].brakeSeconds = 0
 end
