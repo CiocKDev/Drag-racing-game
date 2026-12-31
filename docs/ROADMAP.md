@@ -291,7 +291,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 ### [ ] 5.10 Auto iniziali: Bubble e Bassline
 - **Vedrai:** una compatta tonda color gomma da masticare e una berlina con casse enormi che pulsano.
 - **Da fare in più:** il primo modo di fermarsi con un modello. Creare `Assets/Brakes` (con `init.meta.json`), lo script che prepara il modello importato e il suo test; `CarRenderer` usa il modello dell'auto se c'è, altrimenti `CarParachute`.
-- **Dopo:** 4.9, 4.10
+- **Dopo:** 4.10 · anticipato dall'autore rispetto a 4.7–4.9
 
 ### [ ] 5.11 Auto medie: Zigzag, Neon Kitsune, Frostbite
 - **Vedrai:** un coupé con fulmini, una sportiva con code di luce da volpe, un coupé di ghiaccio con scia di neve.
