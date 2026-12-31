@@ -27,6 +27,30 @@ local NEON_CITY_MODULES = {
 	"NeonCity06",
 }
 
+-- 01 segue il portale e 04 ha l'onda gigante sopra la strada: compaiono una volta sola.
+local TROPICAL_BEACH_MODULES = {
+	"TropicalBeach01",
+	"TropicalBeach02",
+	"TropicalBeach03",
+	"TropicalBeach05",
+	"TropicalBeach06",
+	"TropicalBeach07",
+	"TropicalBeach08",
+	"TropicalBeach02",
+	"TropicalBeach03",
+	"TropicalBeach04",
+	"TropicalBeach05",
+	"TropicalBeach06",
+	"TropicalBeach07",
+	"TropicalBeach08",
+	"TropicalBeach02",
+	"TropicalBeach03",
+	"TropicalBeach05",
+	"TropicalBeach06",
+	"TropicalBeach07",
+	"TropicalBeach08",
+}
+
 local NEON_CITY_LOOK: Types.ZoneLook = {
 	clockTime = 0, -- provvisorio
 	skyLowHex = "#5A2F9E", -- provvisorio
@@ -62,6 +86,7 @@ local ZONES: { Types.ZoneData } = {
 		id = "TropicalBeach",
 		length = 2000, -- provvisorio
 		colorHex = "#2EC9BE", -- provvisorio
+		modules = TROPICAL_BEACH_MODULES,
 		look = {
 			clockTime = 13, -- provvisorio
 			skyLowHex = "#FFF3C4", -- provvisorio

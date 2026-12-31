@@ -254,7 +254,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 5.1 Spiaggia Tropicale
 - **Vedrai:** sole, palme piegate, surf giganti, chioschi, onde, gabbiani e spruzzi.
-- **Dopo:** 4.9, 4.10
+- **Dopo:** 4.10 (anticipato dall'autore rispetto a 4.7–4.9)
 
 ### [ ] 5.2 Canyon del Deserto
 - **Vedrai:** tramonto, archi di roccia sopra la strada, cactus, distributori, cisterne e polvere.

@@ -1,9 +1,10 @@
--- Trasforma i modelli importati in Studio in pezzi pronti per la Città al Neon:
---   lune run scripts/prepara-zona
--- Scrive blender/<Id>.rbxm, che costruisci-citta.luau mette nei moduli, e i souvenir in
--- src/ReplicatedStorage/Assets/Souvenirs. Poi va lanciato costruisci-citta.
+-- Trasforma i modelli importati in Studio in pezzi pronti per una zona:
+--   lune run scripts/prepara-zona TropicalBeach
+-- Scrive blender/<Id>.rbxm, che costruisci-<zona>.luau mette nei moduli, e i souvenir in
+-- src/ReplicatedStorage/Assets/Souvenirs. Poi va lanciato costruisci-<zona>.
 
 local fs = require("@lune/fs")
+local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
 local importedModel = require("./modello-importato")
@@ -52,8 +53,45 @@ local MODELS = {
 			},
 		},
 	},
+	TropicalBeachWave = {
+		groups = {
+			SurfingCrab = {
+				motion = "Swing",
+				point = "CrabPoint",
+				parts = { "CrabShell", "CrabEyes", "CrabBoard" },
+			},
+		},
+	},
+	TropicalBeachCoconutBar = {
+		sign = { textId = "CoconutBar" },
+		groups = {
+			Umbrella = {
+				motion = "Spin",
+				point = "UmbrellaPoint",
+				parts = { "UmbrellaMain", "UmbrellaStripes", "UmbrellaPole" },
+			},
+		},
+	},
+	TropicalBeachSurfShop = {
+		sign = { textId = "SurfShop" },
+		groups = {
+			RoofBoard = {
+				motion = "Turn",
+				point = "RoofBoardPoint",
+				parts = { "RoofBoardMain", "RoofBoardStripes" },
+			},
+		},
+	},
+	TropicalBeachCastle = {
+		groups = {
+			CastleCrab = {
+				motion = "Bob",
+				point = "CastleCrabPoint",
+				parts = { "CastleCrabShell", "CastleCrabEyes" },
+			},
+		},
+	},
 }
-local SOUVENIR_FILE = "NeonCitySouvenirs"
 local SOUVENIR_FOLDER = "src/ReplicatedStorage/Assets/Souvenirs"
 
 local function createRoot(parent, cframe)
@@ -73,7 +111,13 @@ local function save(model, path)
 	print(path)
 end
 
+local zoneId = process.args[1]
+assert(zoneId, "Uso: lune run scripts/prepara-zona <id zona>")
+
 for modelId, setup in MODELS do
+	if string.sub(modelId, 1, #zoneId) ~= zoneId then
+		continue
+	end
 	local parts, info = importedModel.load(modelId)
 	local model = Instance.new("Model")
 	model.Name = modelId
@@ -114,7 +158,7 @@ for modelId, setup in MODELS do
 end
 
 -- Ogni souvenir è un modello a sé, con il centro sull'origine.
-local parts, info = importedModel.load(SOUVENIR_FILE)
+local parts, info = importedModel.load(`{zoneId}Souvenirs`)
 local toys = {}
 for name in parts do
 	local toyId = string.match(name, "^(%w+)_")
