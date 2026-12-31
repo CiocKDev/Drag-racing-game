@@ -139,6 +139,8 @@ local recordSeconds = math.huge
 local zoneNameSeconds = math.huge
 local finishSeconds = math.huge
 local zoneFlashSeconds = math.huge
+-- true se il lampo deve coprire tutto, per nascondere un cambio di inquadratura.
+local isFlashFull = false
 -- true se al centro c'è la rarità, e non un messaggio.
 local isRarityCentered = false
 
@@ -596,22 +598,40 @@ local function drawZoneName()
 		stroke.Transparency = 1 - opacity
 	end
 	local flashOpacity = ZoneTransition.getFlashOpacity(zoneFlashSeconds)
+	if isFlashFull then
+		flashOpacity /= FeedbackConfig.ZONE_FLASH_OPACITY
+	end
 	zoneFlash.Visible = flashOpacity > 0
 	zoneFlash.BackgroundTransparency = 1 - flashOpacity
 end
 
--- Il nome della zona in cui si è appena entrati, largo quanto lo schermo, e un lampo del suo colore.
-function UIController.showZoneName(zone: Types.ZoneData)
+-- Copre un attimo tutto lo schermo mentre la telecamera salta altrove.
+function UIController.playCut(color: Color3)
+	-- Chi ha chiesto a Roblox meno movimento non riceve lampi.
+	if GuiService.ReducedMotionEnabled then
+		return
+	end
+	zoneFlash.BackgroundColor3 = color
+	zoneFlashSeconds = 0
+	isFlashFull = true
+	drawZoneName()
+end
+
+-- Il nome della zona in cui si è appena entrati, largo quanto lo schermo, e un lampo del suo colore se
+-- hasFlash.
+function UIController.showZoneName(zone: Types.ZoneData, hasFlash: boolean)
 	local color = Color3.fromHex(if zone.portal then zone.portal.glowHex else zone.colorHex)
 	zoneNameLabel.Text = Texts.ZONE_NAMES[zone.id]
 	zoneNameSeconds = 0
 	-- Chi ha chiesto a Roblox meno movimento non riceve lampi.
 	if
-		zoneFlashSeconds >= FeedbackConfig.ZONE_FLASH_GAP_SECONDS
+		hasFlash
+		and zoneFlashSeconds >= FeedbackConfig.ZONE_FLASH_GAP_SECONDS
 		and not GuiService.ReducedMotionEnabled
 	then
 		zoneFlash.BackgroundColor3 = color
 		zoneFlashSeconds = 0
+		isFlashFull = false
 	end
 	drawZoneName()
 end

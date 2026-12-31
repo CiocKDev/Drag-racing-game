@@ -45,7 +45,8 @@ local function newRandom(seed: number): () -> number
 	end
 end
 
-local function newServer()
+-- isStudio: solo lì si può scegliere l'evento.
+local function newServer(isStudio: boolean?)
 	-- messages: ciò che ogni giocatore riceve, in ordine.
 	local server = { now = 1000, messages = {}, hasData = true }
 	local delayed = {}
@@ -86,7 +87,7 @@ local function newServer()
 		DataStoreService = {},
 		RunService = {
 			IsStudio = function()
-				return false
+				return isStudio == true
 			end,
 		},
 		ReplicatedStorage = {
@@ -468,6 +469,39 @@ return {
 			loser.data.races == 1 and results[2].souvenir,
 			"Chi perde trova comunque il souvenir"
 		)
+	end,
+
+	["1v1: con un evento molto raro i risultati aspettano la fine della scena, e i metri sono del server"] = function()
+		for _, eventId in { "CrazyRocket", "CosmicPortal" } do
+			local server = newServer(true)
+			local lucky, other = server.join(1), server.join(2)
+			local raceId, greenAt = startDuel(server, lucky, other)
+			server.send("ForceEvent", lucky, eventId)
+			pressStart(server, lucky, raceId, greenAt, 0)
+			pressStart(server, other, raceId, greenAt, 0)
+			local event = LuckConfig.getEvent(eventId)
+			while server.count(lucky, "LuckReveal") < 2 do
+				assert(server.now - greenAt < 60, "fortuna mai rivelata")
+				server.advance(0.1)
+			end
+			-- I cambi sono tutti automatici: tutti e due arrivano all'ultima marcia insieme.
+			local car = CarConfig.CARS[CarConfig.DEFAULT_CAR_ID]
+			local run = RaceMath.newRun(car, { rarity = 2, hasStarted = true, isBurned = false })
+			local startSeconds = RaceMath.getLastAutoShiftSeconds(run) + event.suspenseSeconds
+			local finishSeconds =
+				math.max(startSeconds + event.sceneSeconds, RaceConfig.DURATION_SECONDS)
+			assert(finishSeconds > RaceConfig.DURATION_SECONDS, eventId)
+			server.advance(greenAt + finishSeconds - 0.05 - server.now)
+			assert(server.count(other, "RaceResult") == 0, `{eventId}: risultati in anticipo`)
+			server.advance(10)
+			local results = server.getLast(other, "RaceResult")[2]
+			assert(results == server.getLast(lucky, "RaceResult")[2], "Classifiche diverse")
+			assert(results[1].userId == 1 and results[1].eventId == eventId)
+			for _, viewer in { lucky, other } do
+				local distance = replayDistance(server, viewer, 1)
+				assert(math.abs(distance - results[1].distance) < 0.01, eventId)
+			end
+		end
 	end,
 
 	["1v1: chi perde tiene il premio della zona nuova"] = function()

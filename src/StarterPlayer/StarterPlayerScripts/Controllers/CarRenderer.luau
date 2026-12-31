@@ -80,6 +80,8 @@ type RaceCar = {
 	-- Secondi dall'inizio della frenata e dal giro di chi ha vinto; infinito se non ci sono stati.
 	brakeSeconds: number,
 	victorySeconds: number,
+	-- Di quanto un evento molto raro la sposta dalla corsia; nil se di niente.
+	luckPose: Types.LuckPose?,
 	parachute: Model,
 	-- Dove è legato il paracadute, rispetto all'auto.
 	tailOffset: CFrame,
@@ -304,6 +306,7 @@ local function createRaceCar(car: Model, carData: Types.CarData, roadPosition: V
 		burnedSeconds = math.huge,
 		brakeSeconds = math.huge,
 		victorySeconds = math.huge,
+		luckPose = nil,
 		parachute = CarParachute.create(Color3.fromHex(carData.trailHex)),
 		tailOffset = CFrame.new(0, PARACHUTE_HEIGHT, root.Size.Z / 2),
 		wheelBlurs = {},
@@ -521,10 +524,19 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	end
 	-- L'impennata alza anche le ruote davanti; saltelli e dondolio solo la carrozzeria.
 	local chassis = CFrame.new(raceCar.roadPosition)
-		* CFrame.Angles(0, victoryTurn, 0)
-		* CFrame.new(0, 0, raceCar.rearAxleZ)
-		* CFrame.Angles(math.rad(launchDegrees), 0, 0)
-		* CFrame.new(0, 0, -raceCar.rearAxleZ)
+	local luckPose = raceCar.luckPose
+	if luckPose and not GuiService.ReducedMotionEnabled then
+		chassis *= CFrame.new(0, luckPose.height, 0) * CFrame.fromEulerAnglesYXZ(
+			math.rad(luckPose.noseDegrees),
+			math.rad(luckPose.turnDegrees),
+			math.rad(luckPose.rollDegrees)
+		)
+	end
+	chassis *= CFrame.Angles(0, victoryTurn, 0) * CFrame.new(0, 0, raceCar.rearAxleZ) * CFrame.Angles(
+		math.rad(launchDegrees),
+		0,
+		0
+	) * CFrame.new(0, 0, -raceCar.rearAxleZ)
 	local body = chassis
 		* CFrame.new(0, height, 0)
 		* CFrame.Angles(math.rad(noseDegrees), 0, math.rad(swayDegrees))
@@ -587,8 +599,13 @@ function CarRenderer.playLaunch(car: Model, quality: Types.ClickQuality)
 	CarEffects.playLaunch(raceCar.effects, quality)
 end
 
+-- Di quanto un evento molto raro sposta l'auto dalla corsia: vedi TravelMotion.getCarPose. nil per niente.
+function CarRenderer.setLuckPose(car: Model, pose: Types.LuckPose?)
+	raceCars[car].luckPose = pose
+end
+
 -- Inizia o finisce la scena di un evento fortunato: fiammata con impennata, o nitro con l'auto che si
--- allunga. La raffica e le bombole le disegna LuckShow.
+-- allunga. Raffica, bombole, razzo e portale li disegna LuckShow.
 function CarRenderer.setLuckLook(car: Model, look: Types.LuckLook?)
 	local raceCar = raceCars[car]
 	if look == "Fire" then

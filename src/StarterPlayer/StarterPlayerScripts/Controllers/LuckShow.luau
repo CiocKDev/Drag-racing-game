@@ -5,10 +5,14 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local CarRenderer = require(script.Parent.CarRenderer)
+local CosmicPortal = require(script.Parent.CosmicPortal)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local LuckMotion = require(ReplicatedStorage.Shared.LuckMotion)
 local LuckSceneConfig = require(ReplicatedStorage.Shared.LuckSceneConfig)
+local MapView = require(script.Parent.MapView)
+local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Texts = require(ReplicatedStorage.Shared.Texts)
+local TravelMotion = require(ReplicatedStorage.Shared.TravelMotion)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIController = require(script.Parent.UIController)
 local UIElements = require(script.Parent.UIElements)
@@ -43,6 +47,12 @@ local BOTTLE_FLAME = ColorSequence.new(Color3.fromRGB(150, 220, 255), Color3.fro
 -- Più piccola di così perderebbe le proporzioni.
 local MIN_SCALE = 0.1
 
+-- Il modello in Assets/VFX: pivot dove si aggancia al tetto, punta verso -Z, ugello dietro.
+local ROCKET_NAME = "CrazyRocket"
+local ROCKET_FLAME = ColorSequence.new(Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 70, 20))
+-- Dov'è la fiamma se manca il modello.
+local ROCKET_DEFAULT_NOZZLE = Vector3.new(0, 1.5, 4)
+
 type Bottle = { model: Model, side: number, flame: ParticleEmitter }
 
 export type Show = {
@@ -62,6 +72,16 @@ export type Show = {
 	hoodPosition: Vector3,
 	-- La scena accesa sull'auto; nil se nessuna.
 	look: Types.LuckLook?,
+	-- Dove si aggancia il razzo, rispetto all'auto. Il modello è nil se manca in Assets/VFX.
+	roofPosition: Vector3,
+	rocket: Model?,
+	rocketFlame: Part,
+	nozzlePosition: Vector3,
+	portal: CosmicPortal.Portal,
+	-- Dove si è aperto il portale da cui l'auto esce; nil prima dell'uscita.
+	exitCenter: CFrame?,
+	-- I metri a cui inizia il viaggio sulla mappa.
+	departureDistance: number,
 }
 
 local LuckShow = {}
@@ -119,6 +139,37 @@ local function createBottles(): { Bottle }
 	return bottles
 end
 
+local function getRocketAsset(): Model?
+	local asset = ReplicatedStorage.Assets.VFX:FindFirstChild(ROCKET_NAME)
+	return if asset and asset:IsA("Model") then asset else nil
+end
+
+-- La fiamma del razzo: un punto invisibile che la lascia dietro di sé.
+local function createRocketFlame(): Part
+	local part = createPart("RocketFlame", Vector3.one, GLOW_COLOR)
+	part.Transparency = 1
+	local flame = Instance.new("ParticleEmitter")
+	flame.Texture = "rbxasset://textures/particles/fire_main.dds"
+	flame.Color = ROCKET_FLAME
+	flame.EmissionDirection = Enum.NormalId.Back
+	flame.LockedToPart = true
+	flame.LightEmission = 1
+	flame.LightInfluence = 0
+	flame.Lifetime = NumberRange.new(0.2, 0.4)
+	flame.Rate = 90
+	flame.Speed = NumberRange.new(30, 50)
+	flame.SpreadAngle = Vector2.new(10, 10)
+	flame.Rotation = NumberRange.new(0, 360)
+	flame.Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1.5),
+		NumberSequenceKeypoint.new(0.3, 4),
+		NumberSequenceKeypoint.new(1, 0),
+	})
+	flame.Transparency = NumberSequence.new(0.1, 1)
+	flame.Parent = part
+	return part
+end
+
 -- isOwn se è l'auto di chi guarda. Va tolto con LuckShow.destroy.
 function LuckShow.create(car: Model, carData: Types.CarData, isOwn: boolean): Show
 	local root = car.PrimaryPart :: BasePart
@@ -149,6 +200,14 @@ function LuckShow.create(car: Model, carData: Types.CarData, isOwn: boolean): Sh
 		gusts[index] = createPart("Gust", size, GUST_COLOR)
 	end
 	local rootOffset = car:GetPivot():ToObjectSpace(root.CFrame)
+	local rocketAsset = getRocketAsset()
+	local rocket = if rocketAsset then rocketAsset:Clone() else nil
+	local nozzlePosition = ROCKET_DEFAULT_NOZZLE
+	if rocket then
+		rocket:PivotTo(CFrame.identity)
+		local center, size = rocket:GetBoundingBox()
+		nozzlePosition = Vector3.new(0, center.Y, center.Z + size.Z / 2)
+	end
 	return {
 		car = car,
 		isOwn = isOwn,
@@ -167,6 +226,13 @@ function LuckShow.create(car: Model, carData: Types.CarData, isOwn: boolean): Sh
 			rootOffset.Z - root.Size.Z / 2 + BOTTLE_BACK_STUDS
 		),
 		look = nil,
+		roofPosition = Vector3.new(0, rootOffset.Y + root.Size.Y / 2, rootOffset.Z),
+		rocket = rocket,
+		rocketFlame = createRocketFlame(),
+		nozzlePosition = nozzlePosition,
+		portal = CosmicPortal.create(),
+		exitCenter = nil,
+		departureDistance = 0,
 	}
 end
 
@@ -179,6 +245,17 @@ function LuckShow.destroy(show: Show)
 	for _, bottle in show.bottles do
 		bottle.model:Destroy()
 	end
+	if show.rocket then
+		show.rocket:Destroy()
+	end
+	show.rocketFlame:Destroy()
+	show.portal.model:Destroy()
+end
+
+-- Prepara la copia dell'auto per la mappa in miniatura.
+function LuckShow.prepareMap(show: Show, timeline: Types.LuckTimeline)
+	local rocket = if timeline.look == "Rocket" then getRocketAsset() else nil
+	MapView.prepare(show.car, timeline.look, rocket, show.roofPosition)
 end
 
 local function setShown(show: Show, instance: Instance, isShown: boolean)
@@ -295,6 +372,55 @@ local function updateNitro(show: Show, road: CFrame, seconds: number, sceneSecon
 	end
 end
 
+-- Fuori dall'auto: dentro, finirebbero anche nella sua copia sulla mappa in miniatura.
+local function setInWorld(instance: Instance, isShown: boolean)
+	if (instance.Parent ~= nil) ~= isShown then
+		instance.Parent = if isShown then workspace else nil
+	end
+end
+
+local function updateRocket(show: Show, timeline: Types.LuckTimeline?, elapsedSeconds: number)
+	local height, z, rollDegrees = TravelMotion.getRocketPose(timeline, elapsedSeconds)
+	setInWorld(show.rocketFlame, height ~= nil)
+	if show.rocket then
+		setInWorld(show.rocket, height ~= nil)
+	end
+	if not height then
+		return
+	end
+	local rocketFrame = show.car:GetPivot()
+		* CFrame.new(show.roofPosition + Vector3.new(0, height, z))
+		* CFrame.Angles(0, 0, math.rad(rollDegrees))
+	show.rocketFlame.CFrame = rocketFrame * CFrame.new(show.nozzlePosition)
+	if show.rocket then
+		show.rocket:PivotTo(rocketFrame)
+	end
+end
+
+local function updatePortal(
+	show: Show,
+	timeline: Types.LuckTimeline?,
+	road: CFrame,
+	elapsedSeconds: number
+)
+	local openness, z = TravelMotion.getPortalPose(timeline, elapsedSeconds)
+	local center = road * CFrame.new(0, LuckSceneConfig.PORTAL_CENTER_HEIGHT, z)
+	if openness > 0 and timeline and elapsedSeconds >= timeline.travelEndSeconds then
+		center = show.exitCenter or center
+		show.exitCenter = center
+	else
+		show.exitCenter = nil
+	end
+	CosmicPortal.update(
+		show.portal,
+		workspace,
+		center,
+		LuckSceneConfig.PORTAL_RADIUS,
+		openness,
+		elapsedSeconds
+	)
+end
+
 -- Va chiamata a ogni fotogramma dopo aver spostato l'auto. timeline è nil se non è il momento fortuna.
 function LuckShow.update(
 	show: Show,
@@ -318,6 +444,18 @@ function LuckShow.update(
 	local road = CFrame.new(CarRenderer.getRoadPosition(show.car))
 	updateGusts(show, road, seconds, sceneSeconds)
 	updateNitro(show, road, seconds, sceneSeconds)
+	updateRocket(show, timeline, elapsedSeconds)
+	updatePortal(show, timeline, road, elapsedSeconds)
+	if timeline and elapsedSeconds < timeline.travelStartSeconds then
+		show.departureDistance = RaceMath.getRoadDistance(road.Position.Z)
+	end
+	-- Vale dal prossimo fotogramma: l'auto è già stata spostata.
+	CarRenderer.setLuckPose(
+		show.car,
+		if TravelMotion.hasTravel(timeline)
+			then TravelMotion.getCarPose(timeline, elapsedSeconds)
+			else nil
+	)
 end
 
 -- Quante cifre ha il numero che gira; 0 se non si vede.

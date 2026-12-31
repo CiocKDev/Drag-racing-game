@@ -515,6 +515,7 @@ ReplicatedStorage
 │   ├── CameraConfig      (numeri delle inquadrature, sezione 11.1)
 │   ├── CameraMotion      (dove sta la telecamera in ogni momento della corsa)
 │   ├── LuckMotion        (momento fortuna: rallentatore, numero che gira e pezzi delle scene; i suoi numeri sono in LuckSceneConfig)
+│   ├── TravelMotion      (Razzo Impazzito e Portale Cosmico: metri da disegnare, pose e mappa in miniatura)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni, volume e tono del motore)
 │   ├── SoundConfig       (tutti gli audio con licenza e volume, sezione 11.3)
@@ -570,6 +571,8 @@ StarterPlayer/StarterPlayerScripts
     ├── CarParachute      (il paracadute di fine corsa)
     ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
     ├── LuckShow          (numero gigante e scena fortunata sopra ogni auto)
+    ├── CosmicPortal      (il portale di luce del Portale Cosmico)
+    ├── MapView           (la mappa intera in miniatura degli eventi molto rari)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)

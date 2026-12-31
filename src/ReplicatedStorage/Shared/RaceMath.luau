@@ -462,13 +462,19 @@ function RaceMath.applyLuck(run: Types.Run, luckResult: Types.LuckResult)
 	}
 end
 
--- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.
-function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
+-- I metri fatti dal solo motore, senza la spinta dell'evento.
+function RaceMath.getMotorDistance(run: Types.Run, elapsedSeconds: number): number
 	local boost = run.luckBoost
 	local brakeSeconds = if boost
 		then boost.brakeSeconds
 		else getBrakeSeconds(run, RaceConfig.MAX_BRAKE_DISTANCE)
-	local normalDistance = getNormalDistance(run, elapsedSeconds, brakeSeconds)
+	return getNormalDistance(run, elapsedSeconds, brakeSeconds)
+end
+
+-- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.
+function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
+	local boost = run.luckBoost
+	local normalDistance = RaceMath.getMotorDistance(run, elapsedSeconds)
 	if not boost then
 		return normalDistance
 	end
@@ -496,6 +502,11 @@ end
 -- Posizione sull'asse Z: la strada è centrata sull'origine e si corre verso -Z.
 function RaceMath.getRoadZ(distance: number): number
 	return (ZoneConfig.ROAD_LENGTH / 2 - distance) * RaceMath.STUDS_PER_METER
+end
+
+-- I metri dal via di un punto sull'asse Z: l'inverso di getRoadZ.
+function RaceMath.getRoadDistance(roadZ: number): number
+	return ZoneConfig.ROAD_LENGTH / 2 - roadZ / RaceMath.STUDS_PER_METER
 end
 
 -- Posizione sull'asse X del centro di una corsia. La corsia 1 è la prima a sinistra.

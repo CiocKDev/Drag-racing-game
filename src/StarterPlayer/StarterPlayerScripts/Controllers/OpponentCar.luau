@@ -12,6 +12,7 @@ local LuckShow = require(script.Parent.LuckShow)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local RacePrediction = require(ReplicatedStorage.Shared.RacePrediction)
+local TravelMotion = require(ReplicatedStorage.Shared.TravelMotion)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UpgradeConfig = require(ReplicatedStorage.Shared.UpgradeConfig)
 
@@ -85,7 +86,8 @@ local function getDistance(opponent: Opponent, elapsedSeconds: number): number
 		return 0
 	end
 	RaceMath.advance(prediction.run, elapsedSeconds)
-	return RaceMath.getVisualDistance(prediction.run, elapsedSeconds)
+	local timeline = LuckMotion.getTimeline(prediction.run, prediction.luckResult)
+	return TravelMotion.getDistance(prediction.run, timeline, elapsedSeconds)
 end
 
 -- Il click 0 è la partenza. rarity è nil se l'auto non parte.

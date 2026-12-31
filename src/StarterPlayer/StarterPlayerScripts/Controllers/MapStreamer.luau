@@ -295,27 +295,39 @@ end
 -- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
 -- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro. Restituisce la zona in cui si è
 -- appena entrati attraversando un portale, altrimenti nil. speed, in metri al secondo, è quanto vento fa
--- l'auto.
-function MapStreamer.update(distance: number, speed: number?): Types.ZoneData?
-	local firstIndex = math.floor(distance / ZoneConfig.MODULE_LENGTH) - MODULES_BEHIND
+-- l'auto. arrivalDistance, solo mentre si guarda la mappa in miniatura, è dove si tornerà sulla strada: la si
+-- costruisce lì, un modulo per fotogramma, così all'arrivo c'è già tutto e non si vedono scatti.
+function MapStreamer.update(
+	distance: number,
+	speed: number?,
+	arrivalDistance: number?
+): Types.ZoneData?
+	local builtDistance = arrivalDistance or distance
+	local firstIndex = math.floor(builtDistance / ZoneConfig.MODULE_LENGTH) - MODULES_BEHIND
 	for index = firstIndex, firstIndex + MODULE_COUNT - 1 do
 		local roadModule = roadModules[index % MODULE_COUNT + 1]
 		if roadModule.index ~= index then
 			placeModule(roadModule, index)
+			if arrivalDistance then
+				break
+			end
 		end
 	end
 	local rush = if GuiService.ReducedMotionEnabled then 0 else FeedbackMath.getRush(speed or 0)
 	-- Il modulo dietro, quello dell'auto e il successivo: più lontano il vento non arriva.
-	for index = firstIndex, firstIndex + MODULES_BEHIND + 1 do
+	local lastWindIndex = if arrivalDistance
+		then firstIndex - 1
+		else firstIndex + MODULES_BEHIND + 1
+	for index = firstIndex, lastWindIndex do
 		local roadModule = roadModules[index % MODULE_COUNT + 1]
 		for _, windPart in roadModule.windParts do
 			local metersAhead = index * ZoneConfig.MODULE_LENGTH + windPart.meter - distance
 			bendPart(roadModule, windPart, SpectacleMotion.getWindDegrees(metersAhead, rush))
 		end
 	end
-	ZoneScenery.setDistance(distance)
+	ZoneScenery.setDistance(builtDistance)
 	RoadLandmarks.update(
-		distance,
+		builtDistance,
 		firstIndex * ZoneConfig.MODULE_LENGTH,
 		(firstIndex + MODULE_COUNT - 1) * ZoneConfig.MODULE_LENGTH
 	)
@@ -332,7 +344,9 @@ function MapStreamer.update(distance: number, speed: number?): Types.ZoneData?
 	end
 	local zone = ZoneConfig.getZoneAt(distance)
 	ZoneAtmosphere.setZone(zone, step == "Reset")
-	ZoneScenery.preload(ZoneConfig.getZoneIndexAt(distance) + 1, MODULE_COUNT)
+	if not arrivalDistance then
+		ZoneScenery.preload(ZoneConfig.getZoneIndexAt(distance) + 1, MODULE_COUNT)
+	end
 	return if step == "Enter" then zone else nil
 end
 
