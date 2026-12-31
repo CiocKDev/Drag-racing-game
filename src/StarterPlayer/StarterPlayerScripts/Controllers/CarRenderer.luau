@@ -664,7 +664,8 @@ function CarRenderer.playShift(car: Model, quality: Types.ClickQuality, closenes
 	CarEffects.playShift(raceCar.effects, quality, closeness)
 end
 
--- Fine tempo: si apre il paracadute, o il modo di fermarsi dell'auto, e le gomme strisciano. È solo aspetto: a frenare è RaceMath.
+-- Fine tempo: si apre il modo di fermarsi dell'auto e le gomme strisciano. È solo aspetto: a frenare è
+-- RaceMath.
 function CarRenderer.playFinish(car: Model)
 	raceCars[car].brakeSeconds = 0
 end
