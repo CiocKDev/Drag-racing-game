@@ -11,6 +11,8 @@ local Enum = roblox.Enum
 
 -- Studs di differenza accettati tra un pezzo importato e lo stesso pezzo in Blender.
 local TOLERANCE = 0.05
+-- Ritardo tra un'onda e la successiva, in parti di battito.
+local WAVE_DELAY = 0.2
 
 local function toVector(values)
 	return Vector3.new(values[1], values[2], values[3])
@@ -21,6 +23,17 @@ local function setUpPart(part)
 	part.CanCollide = false
 	part.CanQuery = false
 	part.CanTouch = false
+end
+
+-- Coni delle casse (SpeakerCone) e onde di bassi (Wave) pulsano a ritmo. Un'onda parte dopo l'altra: Wave2
+-- è in ritardo su Wave1.
+local function setPulse(part, name)
+	local waveNumber = string.match(name, "^Wave(%d)")
+	if waveNumber then
+		part:SetAttribute("Pulse", ((tonumber(waveNumber) - 1) * WAVE_DELAY) % 1)
+	elseif string.find(name, "SpeakerCone", 1, true) then
+		part:SetAttribute("Pulse", 0)
+	end
 end
 
 -- Restituisce i pezzi per nome, già sistemati, e info con parts e points di Blender.
@@ -95,4 +108,4 @@ local function load(modelId)
 	return importedParts, info
 end
 
-return { load = load, setUpPart = setUpPart, toVector = toVector }
+return { load = load, setPulse = setPulse, setUpPart = setUpPart, toVector = toVector }

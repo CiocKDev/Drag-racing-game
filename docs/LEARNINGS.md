@@ -64,6 +64,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 - (2026-12-30) **`Atmosphere` e `ClockTime` quasi non colorano il cielo di Roblox.** Il colore vero lo dà una `Beam` verticale larghissima oltre l'ultimo modulo (`skyLowHex`, `skyHighHex`, `skyOpacity`): si vede solo guardando verso -Z, quindi non va usata in lobby. File: src/StarterPlayer/StarterPlayerScripts/Controllers/ZoneAtmosphere.luau
 
+- (2026-12-31) **Il pilota ha bisogno di almeno 4 studs tra `DriverSeat` e il tetto:** con 3,6 i capelli spuntavano da Bassline. Nella richiesta a Vector va scritto; per abbassarlo basta spostare l'oggetto vuoto nel `.blend`, senza importare di nuovo. File: scripts/prepara-auto.luau
+
 ## Interfaccia, telecamera e suono
 
 - (2026-12-30) **Audio liberi in ogni esperienza:** musica di `APMOfficial` (7462718749), effetti di `ProSoundEffects` (7462895450), pochi di Roblox (1). Si cercano senza Studio con `https://apis.roblox.com/toolbox-service/v1/marketplace/3?creatorType=1&creatorTargetId=<id>&keyword=...` (nomi e durate da `/v1/items/details?assetIds=...`). Per scegliere senza ascoltare: `AudioPlayer` + `Wire` + `AudioAnalyzer` in un place di prova danno volume e quota di acuti; quelli acuti o puri (ping) stancano l'autore, e i volumi originali variano anche di 10 volte. File: src/ReplicatedStorage/Shared/SoundConfig.luau

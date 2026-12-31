@@ -60,6 +60,7 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 | Modelli | Script dopo l'importazione | Risultato |
 |---|---|---|
 | Auto | `lune run scripts/prepara-auto <Id>` | `Assets/Cars/<Id>.rbxm`, controllato da `tests/CarModelTest.luau` |
+| Modo di fermarsi | `lune run scripts/prepara-freno <Id auto>`, da `<Id auto>Brake` | `Assets/Brakes/<Id auto>.rbxm`, controllato da `tests/BrakeModelTest.luau` |
 | Zona e souvenir | `lune run scripts/prepara-zona <id zona>`, poi `lune run scripts/costruisci-<zona>` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
 | Effetti, come la bombola del nitro | `lune run scripts/prepara-vfx <Id>` | `Assets/VFX/<Id>.rbxm` |
 

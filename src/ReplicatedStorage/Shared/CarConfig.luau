@@ -59,7 +59,16 @@ local CAR_SPECS: { Types.CarSpec } = {
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#FF8AC4", -- provvisorio
 		trailHex = "#FF8AC4", -- provvisorio
-		motion = CarMotion.STILL,
+		-- Una pallina di gomma: rimbalza alta e lenta, e parte con due grandi balzi. provvisorio
+		motion = {
+			idleShare = 0.25,
+			hopStuds = 0.5,
+			hopsPerSecond = 2.6,
+			swayDegrees = 2.4,
+			launchDegrees = 13,
+			launchHops = 2,
+			launchSeconds = 1.3,
+		},
 		engineSound = "GoKart",
 		enginePitch = 1.05, -- provvisorio
 		engineSputter = 0,
@@ -86,7 +95,16 @@ local CAR_SPECS: { Types.CarSpec } = {
 		gearSeconds = GEAR_SECONDS,
 		colorHex = "#3E4A8C", -- provvisorio
 		trailHex = "#FFB020", -- provvisorio
-		motion = CarMotion.STILL,
+		-- Molleggia a tempo con le casse (CarMotion.PULSES_PER_SECOND), pesante, e parte con un solo colpo. provvisorio
+		motion = {
+			idleShare = 0.7,
+			hopStuds = 0.26,
+			hopsPerSecond = CarMotion.PULSES_PER_SECOND,
+			swayDegrees = 0.8,
+			launchDegrees = 7,
+			launchHops = 1,
+			launchSeconds = 0.9,
+		},
 		engineSound = "Cart",
 		enginePitch = 0.8, -- provvisorio
 		engineSputter = 0,
