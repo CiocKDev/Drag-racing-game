@@ -53,6 +53,7 @@ local SCENERY_SIGNS: { [string]: string } = {
 	Boats = "BARCHE",
 	CoconutBar = "BAR COCCO",
 	SurfShop = "SURF",
+	Tacos = "TACOS",
 }
 
 -- La chiave è l'id in CarConfig.

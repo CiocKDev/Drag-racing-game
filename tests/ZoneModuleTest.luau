@@ -15,6 +15,19 @@ local CLEAR_HALF_WIDTH = 38
 local CLEAR_HEIGHT = 40
 -- Se ne vedono 15 insieme: oltre, i telefoni non reggono.
 local MAX_PARTS = 300
+-- I soli modelli che scavalcano la strada: il loro passaggio si controlla in Blender.
+local OVER_ROAD = { NeonCityCrane = true, NeonCityGate = true, TropicalBeachWave = true }
+
+local function isOverRoadModel(part: any): boolean
+	local parent = part.Parent
+	while parent do
+		if OVER_ROAD[parent.Name] then
+			return true
+		end
+		parent = parent.Parent
+	end
+	return false
+end
 
 local function forEachModule(check: (model: any, name: string) -> ())
 	local count = 0
@@ -89,8 +102,7 @@ return {
 	["niente invade la strada o esce dal modulo"] = function()
 		forEachModule(function(model, name)
 			for _, part in model:GetDescendants() do
-				-- I modelli di Vector scavalcano la strada: il loro passaggio si controlla in Blender.
-				if part:IsA("BasePart") and part.Name ~= "Root" and not part:IsA("MeshPart") then
+				if part:IsA("BasePart") and part.Name ~= "Root" and not isOverRoadModel(part) then
 					local low, high = getBounds(part)
 					local isOverRoad = low.X < CLEAR_HALF_WIDTH and high.X > -CLEAR_HALF_WIDTH
 					assert(
@@ -98,6 +110,16 @@ return {
 						`{name}: {part.Name} sulla strada`
 					)
 					assert(low.Z > -MODULE_STUDS - 30 and high.Z < 30, `{name}: {part.Name} fuori`)
+				end
+			end
+		end)
+	end,
+
+	["i pezzi di Vector sono già caricati su Roblox"] = function()
+		forEachModule(function(model, name)
+			for _, part in model:GetDescendants() do
+				if part:IsA("MeshPart") then
+					assert(part.MeshId ~= "", `{name}: {part.Name} senza forma`)
 				end
 			end
 		end)

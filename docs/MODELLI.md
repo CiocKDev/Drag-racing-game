@@ -50,7 +50,7 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 | Zona e souvenir | `lune run scripts/prepara-zona <id zona>`, poi `lune run scripts/costruisci-<zona>` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
 | Effetti, come la bombola del nitro | `lune run scripts/prepara-vfx <Id>` | `Assets/VFX/<Id>.rbxm` |
 
-Ogni zona nuova aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`, fatto con i pezzi comuni di `blocchi-zona.luau` (l'esempio è `costruisci-spiaggia`). Finché un modello di Vector manca, il suo posto resta vuoto. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.
+Ogni zona nuova aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`, fatto con i pezzi comuni di `blocchi-zona.luau` (l'esempio è `costruisci-spiaggia`). Finché un modello di Vector manca, il suo posto resta vuoto. Tanti oggetti piccoli si chiedono a Vector in un file solo, in fila lungo X a distanza fissa e con i pezzi chiamati `<Oggetto>_<Pezzo>`: `KITS` in `prepara-zona` li divide in un `.rbxm` ciascuno. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.
 
 **Nel file Blender:** un oggetto vuoto per ogni Attachment delle auto; un oggetto vuoto `<Pezzo>Pivot` dove un pezzo si muove (lo aggiunge `modelli.sh` se il pezzo ha un'origine sua); la proprietà `Neon` sui pezzi luminosi (la mette `modelli.sh` in base al nome) e `Glow` su quelli che illuminano la strada.
 
