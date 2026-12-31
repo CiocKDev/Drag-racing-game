@@ -246,7 +246,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 
 I modelli si creano con il metodo di docs/MODELLI.md: l'autore li costruisce tutti insieme e poi li importa tutti insieme.
 
-**Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2.
+**Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2. Gli oggetti secondari si ricavano prima dai modelli delle altre zone, trasformati in modo che non si riconoscano (docs/MODELLI.md).
 
 **Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage; i 12 piccoli dettagli dei potenziamenti (GDD 8.1); il suo **modo di fermarsi** (GDD 8.2), costruito da Vector insieme all'auto. **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
 
@@ -254,7 +254,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 5.1 Spiaggia Tropicale
 - **Vedrai:** sole, palme piegate, surf giganti, chioschi, onde, gabbiani e spruzzi.
-- **Dopo:** 4.9, 4.10
+- **Dopo:** 4.10 (anticipato dall'autore rispetto a 4.7–4.9)
 
 ### [ ] 5.2 Canyon del Deserto
 - **Vedrai:** tramonto, archi di roccia sopra la strada, cactus, distributori, cisterne e polvere.

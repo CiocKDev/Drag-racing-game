@@ -28,6 +28,17 @@ local REV_SECONDS = 1.8 -- provvisorio
 local REV_RISE_SHARE = 0.75 -- provvisorio
 local BOB_STUDS = 2 -- provvisorio
 local BOB_SECONDS = 3 -- provvisorio
+-- Le onde: vanno verso riva, tornano indietro e intanto si abbassano.
+local SURGE_STUDS = 9 -- provvisorio
+local SURGE_DROP_STUDS = 4 -- provvisorio
+local SURGE_SECONDS = 4.5 -- provvisorio
+-- Gli spruzzi: un salto, poi restano sott'acqua fino al prossimo.
+local SPLASH_STUDS = 14 -- provvisorio
+local SPLASH_SECONDS = 2.8 -- provvisorio
+local SPLASH_JUMP_SHARE = 0.55 -- provvisorio
+-- I gabbiani in cerchio.
+local SOAR_STUDS = 5 -- provvisorio
+local SOAR_SECONDS = 11 -- provvisorio
 -- Le insegne che lampeggiano: quanto dura un giro e per quale parte del giro sono spente.
 local BLINK_SECONDS = 1.6 -- provvisorio
 local BLINK_OFF_SHARE = 0.3 -- provvisorio
@@ -62,6 +73,22 @@ local POSES: { [string]: (seconds: number, phase: number) -> Pose } = {
 	Bob = function(seconds, phase)
 		local height = (getWave(seconds / BOB_SECONDS + phase) + 1) / 2 * BOB_STUDS
 		return { x = 0, y = height, turnDegrees = 0, tiltDegrees = 0 }
+	end,
+	Surge = function(seconds, phase)
+		local turns = seconds / SURGE_SECONDS + phase
+		local drop = (getWave(turns + 0.25) - 1) / 2 * SURGE_DROP_STUDS
+		return { x = getWave(turns) * SURGE_STUDS, y = drop, turnDegrees = 0, tiltDegrees = 0 }
+	end,
+	Splash = function(seconds, phase)
+		local jump = math.min((seconds / SPLASH_SECONDS + phase) % 1 / SPLASH_JUMP_SHARE, 1)
+		local height = 4 * jump * (1 - jump) * SPLASH_STUDS
+		return { x = 0, y = height, turnDegrees = 0, tiltDegrees = 0 }
+	end,
+	Soar = function(seconds, phase)
+		local turns = seconds / SOAR_SECONDS + phase
+		-- Due saliscendi per giro.
+		local height = getWave(turns * 2) * SOAR_STUDS
+		return { x = 0, y = height, turnDegrees = turns % 1 * 360, tiltDegrees = 0 }
 	end,
 	-- Ciò che è appeso.
 	Swing = function(seconds, phase)

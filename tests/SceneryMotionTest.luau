@@ -26,7 +26,9 @@ return {
 	end,
 
 	["nessun movimento ha uno strappo, a parte il treno che ricomincia"] = function()
-		for _, motion in { "Hop", "Spin", "Swing", "Turn", "Roll", "Rev", "Bob" } do
+		for _, motion in
+			{ "Hop", "Spin", "Swing", "Turn", "Roll", "Rev", "Bob", "Surge", "Splash", "Soar" }
+		do
 			local previous = SceneryMotion.getPose(motion, 0, 0.4)
 			for step = 1, 4000 do
 				local pose = SceneryMotion.getPose(motion, step / 200, 0.4)
@@ -40,6 +42,27 @@ return {
 				previous = pose
 			end
 		end
+	end,
+
+	["gli spruzzi saltano, poi restano giù più di un secondo, senza mai affondare"] = function()
+		local highest, restingSteps = 0, 0
+		for step = 0, 279 do
+			local y = SceneryMotion.getPose("Splash", step / 100, 0).y
+			assert(y >= 0, `{y}`)
+			highest = math.max(highest, y)
+			restingSteps += if y < 0.01 then 1 else 0
+		end
+		assert(highest > 10 and restingSteps > 100, `{highest}, {restingSteps}`)
+	end,
+
+	["le onde vanno e vengono attorno al loro posto e non si alzano mai sopra il modello"] = function()
+		local lowest, highest = 0, 0
+		for step = 0, 900 do
+			local pose = SceneryMotion.getPose("Surge", step / 100, 0)
+			lowest, highest = math.min(lowest, pose.x), math.max(highest, pose.x)
+			assert(pose.y <= 0, `{pose.y}`)
+		end
+		assert(highest > 5 and math.abs(highest + lowest) < 0.1, `{lowest}, {highest}`)
 	end,
 
 	["il treno compare e sparisce lontano dalla strada"] = function()

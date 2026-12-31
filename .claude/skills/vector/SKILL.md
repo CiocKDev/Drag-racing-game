@@ -39,7 +39,7 @@ I pulsanti di Studio non funzionano in secondo piano: `app_release`, poi `reques
 
 1. **Home → Import**. Clic su "Nome file", `ctrl+a`, percorso completo di `<Id>.glb`, *Apri*.
 2. Nell'anteprima controlla forma e pezzi. *Creator* deve essere l'account o il gruppo che pubblica il gioco: se non lo sai, chiedi. Lascia tutto il resto com'è e premi **Import**. Se compare un errore di caricamento, fermati.
-3. In Explorer clic sul modello nuovo dentro Workspace, poi clic destro → **Save / Export → Save to File…**; `ctrl+a`, percorso completo di `<Id>-studio.rbxm`, *Salva*. Non usare *File → Save to File*: salva tutto il place.
+3. In Explorer clic sul modello nuovo dentro Workspace, aspetta un secondo, poi clic destro (subito dopo il primo clic il menu non si apre) → **Save / Export → Save to File…**; `ctrl+a`, percorso completo di `<Id>-studio.rbxm`, *Salva*. Non usare *File → Save to File*: salva tutto il place. I file con molti pezzi impiegano anche 30 secondi: guarda che il sottomenu sia aperto prima di scrivere il percorso, altrimenti il testo finisce in Explorer.
 4. Cancella il modello dal place vuoto e passa al prossimo.
 
 Alla fine chiudi solo la finestra che hai aperto tu, `release_full_control` e `app_release`.
