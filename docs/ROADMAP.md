@@ -370,16 +370,16 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 Casse da trasporto che contengono un'auto intera. "Container" è un nome provvisorio: il Box è già il posto delle auto esposte (6.4).
 
 ### [ ] 7.1 I container a monete
-- **Vedrai:** in lobby una fila di container. Ti avvicini a uno e, prima di pagare, leggi quali auto può contenere e la percentuale di ognuna. Lo compri con le monete e ricevi un'auto; se l'avevi già, diventa un potenziamento.
+- **Vedrai:** in lobby una fila di container. Ti avvicini a uno e, prima di pagare, leggi quali auto può contenere e la percentuale di ognuna. Lo compri con le monete e ricevi un'auto; se l'avevi già, ricevi monete.
 - **Da fare:** `ContainerConfig` con prezzo, auto e probabilità di ogni container; `ContainerService` che controlla, paga, estrae e salva in un colpo solo; schermata con auto, percentuali e auto già possedute; doppioni secondo il GDD 9.4; remote `OpenContainer`, da aggiungere al GDD 13.5; acquisto tenendo premuto.
 - **Finito quando:** le percentuali mostrate sono quelle usate dal server e sommano a 100; nei test ottenere un'auto precisa da un container costa in media più che comprarla nel garage, e nessun doppione rende quanto il container; due richieste rapide pagano e aprono una volta sola; un container si aggiunge solo da configurazione.
 - **GDD:** 8, 9, 9.4, 13.6, 13.7 · **File:** `Shared/ContainerConfig`, `Services/ContainerService`, `Controllers/ContainerController`, `Texts`, `Workspace/Lobby`, `tests/ContainerTest`
 - **Dopo:** 6.8
-- **Serve l'autore:** confermare come si gestiscono i doppioni e quali auto vanno in quali container.
+- **Serve l'autore:** decidere quali auto vanno in quali container.
 
 ### [ ] 7.2 L'apertura
 - **Vedrai:** il container trema, la luce che esce dalle fessure prende il colore della fascia, le porte si spalancano e tra fumo e riflettori appare la nuova auto con il suo nome.
-- **Da fare:** scena di apertura con telecamera, suoni ed effetti, più ricca per le fasce alte; finale diverso per il doppione, che mostra il potenziamento o le monete ricevute; pulsanti USA SUBITO e CONTINUA; un click salta la scena.
+- **Da fare:** scena di apertura con telecamera, suoni ed effetti, più ricca per le fasce alte; finale diverso per il doppione, che mostra le monete ricevute; pulsanti USA SUBITO e CONTINUA; un click salta la scena.
 - **Finito quando:** l'auto mostrata è sempre quella data dal server; uscire a metà scena non fa perdere né l'auto né il doppione; ogni fascia si riconosce anche senza colori; la scena regge gli FPS su telefono.
 - **GDD:** 9.4, 11.1, 11.2, 11.3 · **File:** `ContainerController`, `CameraController`, `VFXController`, `SoundController`, `Assets/VFX`
 - **Dopo:** 7.1

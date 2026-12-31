@@ -371,7 +371,7 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 - **[R]** Un'animazione di apertura svela l'auto.
 - **[P]** Il nome "container" è provvisorio; "Box" indica già il posto delle auto esposte (sezione 9.2).
 - **[P]** Contiene solo auto che si comprano anche nel garage: così nessuna dipende dal caso o dai Robux. Il container è una scommessa: può dare presto un'auto rara, ma ottenere un'auto precisa costa in media più che comprarla.
-- **[P] Doppioni:** un'auto già posseduta diventa un **livello di potenziamento gratis** per quell'auto, sulla statistica più bassa (a parità: velocità base, partenza, cambio marcia). Se è già al massimo diventa monete, sempre meno del prezzo del container. Nessuna apertura è inutile e aprire container non fa guadagnare.
+- **[R] Doppioni:** un'auto già posseduta diventa **monete**. **[P]** Quante dipende dal prezzo dell'auto trovata, ma sono sempre meno del prezzo del container: aprire container non fa guadagnare.
 - Il server estrae e salva il risultato prima dell'animazione: chi esce a metà non perde nulla.
 - **Robux:** valgono le [regole di Roblox sugli oggetti casuali a pagamento](https://create.roblox.com/docs/production/monetization/paid-random-items.md). Chi ha `ArePaidRandomItemsRestricted` non può comprarli in Robux. Le monete non si vendono in Robux: altrimenti le stesse regole varrebbero anche per i container a monete.
 
@@ -749,7 +749,7 @@ Si corregge prima il punto in cui escono più giocatori, poi si aggiungono conte
 | Si può potenziare un'auto? | No, si comprano solo auto nuove |
 | Lingua | Italiano, poi inglese |
 | Acquisti in Robux | Solo i container (sezione 9.4) |
-| Doppioni dei container | Un livello di potenziamento gratis, poi monete; da confermare |
+| Doppioni dei container | Monete, sempre meno del prezzo del container |
 | Auto esclusive dei container | Nessuna; da confermare |
 | Nomi definitivi | Da scegliere tutti insieme nel punto 8.5 della ROADMAP |
 | Souvenir, Box, missioni, eventi del server **[N]** | Inclusi, da confermare |
