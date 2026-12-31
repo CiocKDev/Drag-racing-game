@@ -123,7 +123,7 @@ return RaceService
 
 ## Spazio e modelli
 
-**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. **Per ogni modello importante** (auto, modo di fermarsi, oggetto grande o in primo piano, souvenir, effetto) **Claude chiede sempre prima se farlo con Vector**, anche fuori da `/punto`: una domanda sola per tutti i modelli. Se l'autore dice sì, Claude usa la skill `vector` e fa tutto lui sul computer dell'autore, che approva solo lo stile. Senza un sì non ne fa una sua versione, salvo che l'autore gliela chieda. Gli sfondi delle zone li fa Claude, senza chiedere. `punto.sh` mostra già il metodo quando serve.
+**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. **Per ogni modello importante** (auto, modo di fermarsi, oggetto grande o in primo piano, souvenir, effetto) **Claude chiede sempre prima se farlo con Vector**, anche fuori da `/punto`: una domanda sola per tutti i modelli. Se l'autore dice sì, Claude usa la skill `vector` e fa tutto lui sul computer dell'autore, che approva solo lo stile. Senza un sì non ne fa una sua versione, salvo che l'autore gliela chieda. Gli sfondi delle zone li fa Claude, senza chiedere. **[R] Prima si riusano i modelli già fatti**, trasformati in modo che non si riconoscano (regole in `docs/MODELLI.md`): a Vector si chiede solo ciò che manca. `punto.sh` mostra già il metodo quando serve.
 
 Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 
