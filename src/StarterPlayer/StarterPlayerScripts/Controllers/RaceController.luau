@@ -1027,6 +1027,12 @@ local function goToLobby()
 	LobbyController.enter()
 end
 
+-- Da fine corsa si va in lobby e si apre subito la scelta degli amici.
+local function inviteFromResult()
+	goToLobby()
+	UIController.openMenu("Friends")
+end
+
 -- In Solo si riparte subito; contro altri si aspetta in lobby un nuovo avversario.
 local function replay()
 	if lastMode ~= "Solo" then
@@ -1108,6 +1114,7 @@ function RaceController.start()
 	UIController.setReplayHandler(replay)
 	UIController.setLeaveQueueHandler(leaveQueue)
 	UIController.setLobbyHandler(goToLobby)
+	UIController.setInviteHandler(inviteFromResult)
 	FriendsController.setHandlers(joinPrivateRace, startPrivateRace, leaveQueue, createPrivateRace)
 	LobbyController.setPlayHandler(requestRace)
 	goToLobby()
