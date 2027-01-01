@@ -101,6 +101,8 @@ local coinsConnection: RBXScriptConnection? = nil
 local replayButton: TextButton
 local replayHandler: (() -> ())? = nil
 local lobbyHandler: (() -> ())? = nil
+-- Da fine corsa: va in lobby e apre la scelta degli amici.
+local inviteHandler: (() -> ())? = nil
 -- Gli ultimi dati arrivati dal server; nil finché non arrivano.
 local playerData: Types.PlayerData? = nil
 local dataHandlers: { (data: Types.PlayerData) -> () } = {}
@@ -237,6 +239,14 @@ local function onLobbyActivated()
 	GuiService.SelectedObject = nil
 	if lobbyHandler then
 		lobbyHandler()
+	end
+end
+
+local function onInviteActivated()
+	resultView.Visible = false
+	GuiService.SelectedObject = nil
+	if inviteHandler then
+		inviteHandler()
 	end
 end
 
@@ -427,6 +437,17 @@ local function createResultView(parent: Instance)
 		"Body"
 	)
 	lobbyButton.Activated:Connect(onLobbyActivated)
+	local inviteButton = UIElements.createButton(
+		resultView,
+		"Invite",
+		UDim2.fromScale(0.885, 0.83),
+		UDim2.fromScale(0.2, 0.09),
+		COLORS.Friends,
+		Texts.PRIVATE_INVITE,
+		"Outline",
+		"Body"
+	)
+	inviteButton.Activated:Connect(onInviteActivated)
 
 	createStandings(resultView)
 
@@ -1032,6 +1053,18 @@ end
 
 function UIController.setReplayHandler(onReplay: () -> ())
 	replayHandler = onReplay
+end
+
+function UIController.setInviteHandler(onInvite: () -> ())
+	inviteHandler = onInvite
+end
+
+-- Apre un pannello della lobby come se si premesse il suo pulsante. Va chiamata dopo essere in lobby.
+function UIController.openMenu(name: MenuName)
+	local onPressed = menuButtons[name].onPressed
+	if onPressed then
+		onPressed()
+	end
 end
 
 function UIController.setLobbyHandler(onLobby: () -> ())
