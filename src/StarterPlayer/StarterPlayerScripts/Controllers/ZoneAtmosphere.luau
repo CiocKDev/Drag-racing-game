@@ -45,6 +45,9 @@ local bloom: BloomEffect
 local motePart: Part
 local skyPart: Part
 local skyBeam: Beam
+local skyBottom: Attachment
+local skyTop: Attachment
+local skyDistance = SKY_DISTANCE
 -- Per id della zona. Si creano una volta sola: al portale si accendono e si spengono.
 local moteEmitters: { [string]: { ParticleEmitter } } = {}
 
@@ -139,6 +142,15 @@ local function createMotes(look: Types.ZoneLook): { ParticleEmitter }
 	return emitters
 end
 
+-- Il fondale deve stare oltre lo sfondo lontano della zona: più distante, è anche più grande.
+local function setSkyScale(scale: number)
+	skyDistance = SKY_DISTANCE * scale
+	skyBottom.Position = Vector3.new(0, SKY_BOTTOM * scale, 0)
+	skyTop.Position = Vector3.new(0, SKY_TOP * scale, 0)
+	skyBeam.Width0 = SKY_WIDTH * scale
+	skyBeam.Width1 = SKY_WIDTH * scale
+end
+
 -- Va chiamata quando la zona cambia. isInstant senza sfumatura: nuova corsa o ritorno in lobby.
 function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
 	if isInstant then
@@ -160,6 +172,7 @@ function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
 		end
 		currentZoneId = zone.id
 		Lighting.ClockTime = zone.look.clockTime
+		setSkyScale(if zone.horizon then zone.horizon.skyScale else 1)
 		SoundController.setZoneMusic(zone.look.music)
 		toMood = createMood(zone.look)
 		fromMood = shownMood
@@ -189,7 +202,7 @@ local function onFrame(frameSeconds: number)
 	if camera then
 		motePart.CFrame = camera.CFrame * MOTE_OFFSET
 		local position = camera.CFrame.Position
-		skyPart.CFrame = CFrame.new(position.X, 0, position.Z - SKY_DISTANCE)
+		skyPart.CFrame = CFrame.new(position.X, 0, position.Z - skyDistance)
 	end
 	if blendSeconds then
 		local seconds = blendSeconds + frameSeconds
@@ -214,17 +227,13 @@ end
 
 -- Una striscia verticale larghissima, dall'orizzonte in su.
 local function createSky(): Beam
-	local bottom = Instance.new("Attachment")
-	bottom.Position = Vector3.new(0, SKY_BOTTOM, 0)
-	bottom.Parent = skyPart
-	local top = Instance.new("Attachment")
-	top.Position = Vector3.new(0, SKY_TOP, 0)
-	top.Parent = skyPart
+	skyBottom = Instance.new("Attachment")
+	skyBottom.Parent = skyPart
+	skyTop = Instance.new("Attachment")
+	skyTop.Parent = skyPart
 	local beam = Instance.new("Beam")
-	beam.Attachment0 = bottom
-	beam.Attachment1 = top
-	beam.Width0 = SKY_WIDTH
-	beam.Width1 = SKY_WIDTH
+	beam.Attachment0 = skyBottom
+	beam.Attachment1 = skyTop
 	beam.CurveSize0 = 0
 	beam.CurveSize1 = 0
 	beam.FaceCamera = true
@@ -245,6 +254,7 @@ function ZoneAtmosphere.init()
 	motePart = createHiddenPart("Motes", MOTE_AREA)
 	skyPart = createHiddenPart("ZoneSky", Vector3.one)
 	skyBeam = createSky()
+	setSkyScale(1)
 
 	for _, zone in ZoneConfig.ZONES do
 		moteEmitters[zone.id] = createMotes(zone.look)

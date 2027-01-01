@@ -17,6 +17,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 local UIElements = require(script.Parent.UIElements)
 local ZoneAtmosphere = require(script.Parent.ZoneAtmosphere)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local ZoneHorizon = require(script.Parent.ZoneHorizon)
 local ZoneScenery = require(script.Parent.ZoneScenery)
 local ZoneTransition = require(ReplicatedStorage.Shared.ZoneTransition)
 
@@ -341,6 +342,7 @@ function MapStreamer.update(
 	local lastMeter = (firstIndex + MODULE_COUNT - 1) * ZoneConfig.MODULE_LENGTH
 	RoadLandmarks.update(builtDistance, firstMeter, lastMeter)
 	ArrivalBoards.update(firstMeter, lastMeter)
+	ZoneHorizon.update(builtDistance, lastMeter)
 
 	local step: ZoneTransition.Step = "Reset"
 	local state = transition

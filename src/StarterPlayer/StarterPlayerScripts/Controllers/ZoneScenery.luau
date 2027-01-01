@@ -15,7 +15,7 @@ local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 -- Più lontano i movimenti non si notano.
 local ANIMATED_MODULES_AHEAD = 5
 
-type AnimatedElement = {
+export type AnimatedElement = {
 	instance: PVInstance,
 	motion: string,
 	phase: number,
@@ -41,13 +41,8 @@ local currentIndex = 0
 
 local ZoneScenery = {}
 
-local function createScenery(moduleId: string): Scenery?
-	local template = ReplicatedStorage.Assets.ZoneModules:FindFirstChild(moduleId)
-	if not template or not template:IsA("Model") then
-		warn(`Manca il modello {moduleId} in Assets/ZoneModules`)
-		return nil
-	end
-	local model = template:Clone()
+-- I pezzi di un modello con l'attributo Motion, con il loro posto rispetto al pivot.
+function ZoneScenery.collectAnimated(model: Model): { AnimatedElement }
 	local modulePivot = model:GetPivot()
 	local animatedElements: { AnimatedElement } = {}
 	for _, instance in model:GetDescendants() do
@@ -60,6 +55,19 @@ local function createScenery(moduleId: string): Scenery?
 				offset = modulePivot:ToObjectSpace(instance:GetPivot()),
 			})
 		end
+	end
+	return animatedElements
+end
+
+local function createScenery(moduleId: string): Scenery?
+	local template = ReplicatedStorage.Assets.ZoneModules:FindFirstChild(moduleId)
+	if not template or not template:IsA("Model") then
+		warn(`Manca il modello {moduleId} in Assets/ZoneModules`)
+		return nil
+	end
+	local model = template:Clone()
+	local animatedElements = ZoneScenery.collectAnimated(model)
+	for _, instance in model:GetDescendants() do
 		local signText = instance:GetAttribute("SignText")
 		if typeof(signText) == "string" and instance:IsA("BasePart") then
 			-- Verso chi arriva.
@@ -147,15 +155,19 @@ local function animateElement(element: AnimatedElement, modulePivot: CFrame, sec
 	)
 end
 
+function ZoneScenery.animateElements(elements: { AnimatedElement }, pivot: CFrame, seconds: number)
+	for _, element in elements do
+		animateElement(element, pivot, seconds)
+	end
+end
+
 local function animate()
 	local seconds = os.clock()
 	for moduleIndex = currentIndex, currentIndex + ANIMATED_MODULES_AHEAD do
 		local scenery = shownSceneries[moduleIndex]
 		if scenery then
 			local modulePivot = scenery.model:GetPivot()
-			for _, element in scenery.animatedElements do
-				animateElement(element, modulePivot, seconds)
-			end
+			ZoneScenery.animateElements(scenery.animatedElements, modulePivot, seconds)
 		end
 	end
 end

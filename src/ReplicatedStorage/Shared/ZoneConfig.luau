@@ -411,24 +411,36 @@ local ZONES: { Types.ZoneData } = {
 		length = RAINBOW_VOID_MODULE_COUNT * MODULE_LENGTH,
 		colorHex = "#FFF0B8", -- provvisorio
 		modules = RAINBOW_VOID_MODULES,
+		horizon = {
+			modules = {
+				"RainbowVoidFar01",
+				"RainbowVoidFar02",
+				"RainbowVoidFar03",
+				"RainbowVoidFar04",
+				"RainbowVoidFar05",
+				"RainbowVoidFar06",
+			},
+			goal = "RainbowVoidGoal",
+			skyScale = 2.6, -- provvisorio
+		},
 		look = {
 			clockTime = 12, -- provvisorio
-			skyLowHex = "#FFFFFF", -- provvisorio
-			skyHighHex = "#FFB8F0", -- provvisorio
+			skyLowHex = "#FFE3F6", -- provvisorio
+			skyHighHex = "#8E7BFF", -- provvisorio
 			skyOpacity = 0.95, -- provvisorio
 			brightness = 1.7, -- provvisorio
 			ambientHex = "#9C94B4", -- provvisorio
-			fogDensity = 0.28, -- provvisorio
-			fogHaze = 1.6, -- provvisorio
-			fogHex = "#FFFFFF", -- provvisorio
-			fogDecayHex = "#FFE6F5", -- provvisorio
+			fogDensity = 0.14, -- provvisorio
+			fogHaze = 0.8, -- provvisorio
+			fogHex = "#FBE6FF", -- provvisorio
+			fogDecayHex = "#D9C2FF", -- provvisorio
 			bloomIntensity = 0.12, -- provvisorio
 			moteHexes = { "#FF5A6A", "#FFD84A", "#5AE08A", "#5AB8FF", "#C87AFF" }, -- provvisorio
 			moteSizeStuds = 0.9, -- provvisorio
 			moteFall = 0, -- provvisorio
 			music = "RainbowVoid",
 			roadHex = "#8A84A0", -- provvisorio
-			groundHex = "#F5F0FF", -- provvisorio
+			groundHex = "#DCD0FA", -- provvisorio
 			lineHex = "#FF7AD0", -- provvisorio
 			lineHexes = {
 				"#FF5A6A", -- provvisorio

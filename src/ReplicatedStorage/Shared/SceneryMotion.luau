@@ -39,6 +39,10 @@ local SPLASH_JUMP_SHARE = 0.55 -- provvisorio
 -- I gabbiani in cerchio.
 local SOAR_STUDS = 5 -- provvisorio
 local SOAR_SECONDS = 11 -- provvisorio
+-- I giganti che nuotano nel cielo lontano: lenti e larghi, altrimenti da laggiù sembrano fermi.
+local DRIFT_STUDS = 70 -- provvisorio
+local DRIFT_DEGREES = 5 -- provvisorio
+local DRIFT_SECONDS = 9 -- provvisorio
 -- Le insegne che lampeggiano: quanto dura un giro e per quale parte del giro sono spente.
 local BLINK_SECONDS = 1.6 -- provvisorio
 local BLINK_OFF_SHARE = 0.3 -- provvisorio
@@ -94,6 +98,16 @@ local POSES: { [string]: (seconds: number, phase: number) -> Pose } = {
 	Swing = function(seconds, phase)
 		local tiltDegrees = getWave(seconds / SWING_SECONDS + phase) * SWING_DEGREES
 		return { x = 0, y = 0, turnDegrees = 0, tiltDegrees = tiltDegrees }
+	end,
+	Drift = function(seconds, phase)
+		local turns = seconds / DRIFT_SECONDS + phase
+		local tiltDegrees = getWave(turns + 0.25) * DRIFT_DEGREES
+		return {
+			x = 0,
+			y = getWave(turns) * DRIFT_STUDS,
+			turnDegrees = 0,
+			tiltDegrees = tiltDegrees,
+		}
 	end,
 	-- I bracci delle gru.
 	Turn = function(seconds, phase)

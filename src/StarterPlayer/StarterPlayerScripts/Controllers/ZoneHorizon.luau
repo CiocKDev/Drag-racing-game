@@ -1,0 +1,156 @@
+--!strict
+-- Lo sfondo lontano delle zone che ne hanno uno (horizon in ZoneConfig): pochi tratti lunghi e larghissimi,
+-- da Assets/ZoneHorizons, e il traguardo in fondo alla strada, visibile da tutta la zona.
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local HorizonMath = require(ReplicatedStorage.Shared.HorizonMath)
+local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
+local Types = require(ReplicatedStorage.Shared.Types)
+local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
+local ZoneScenery = require(script.Parent.ZoneScenery)
+
+-- Nel modello del traguardo, la parte che nell'ultimo modulo di strada c'è già davvero.
+local GOAL_COPY_NAME = "GoalCopy"
+
+type Chunk = {
+	index: number?,
+	sunkStuds: number,
+	model: Model,
+	animatedElements: { ZoneScenery.AnimatedElement },
+}
+
+type Horizon = {
+	-- Un tratto per posto: ogni modello torna davanti quando l'auto lo ha superato.
+	chunks: { Chunk },
+	goal: Model,
+	goalCopy: Instance?,
+}
+
+local folder: Folder
+-- Per numero della zona. Si creano una volta sola.
+local horizons: { [number]: Horizon } = {}
+local shownZoneIndex: number? = nil
+
+local ZoneHorizon = {}
+
+local function cloneModel(name: string): Model?
+	local template = ReplicatedStorage.Assets.ZoneHorizons:FindFirstChild(name)
+	if not template or not template:IsA("Model") then
+		warn(`Manca il modello {name} in Assets/ZoneHorizons`)
+		return nil
+	end
+	return template:Clone()
+end
+
+local function createHorizon(config: Types.ZoneHorizon): Horizon?
+	local goal = cloneModel(config.goal)
+	if not goal then
+		return nil
+	end
+	local chunks: { Chunk } = {}
+	for place = 1, HorizonMath.CHUNK_COUNT do
+		local model = cloneModel(config.modules[(place - 1) % #config.modules + 1])
+		if not model then
+			return nil
+		end
+		local animatedElements = ZoneScenery.collectAnimated(model)
+		table.insert(chunks, {
+			index = nil,
+			sunkStuds = 0,
+			model = model,
+			animatedElements = animatedElements,
+		})
+	end
+	return { chunks = chunks, goal = goal, goalCopy = goal:FindFirstChild(GOAL_COPY_NAME) }
+end
+
+local function hide()
+	local horizon = shownZoneIndex and horizons[shownZoneIndex]
+	shownZoneIndex = nil
+	if not horizon then
+		return
+	end
+	for _, chunk in horizon.chunks do
+		chunk.index = nil
+		chunk.model.Parent = nil
+	end
+	horizon.goal.Parent = nil
+end
+
+local function placeChunks(horizon: Horizon, zoneIndex: number, distance: number)
+	local firstIndex = HorizonMath.getChunkIndex(zoneIndex, distance)
+	for index = firstIndex, firstIndex + HorizonMath.CHUNK_COUNT - 1 do
+		local chunk = horizon.chunks[index % HorizonMath.CHUNK_COUNT + 1]
+		local startMeter = HorizonMath.getChunkStart(zoneIndex, index)
+		local sunkStuds = HorizonMath.getSunkStuds(startMeter - distance)
+		if chunk.index ~= index or chunk.sunkStuds ~= sunkStuds then
+			chunk.index = index
+			chunk.sunkStuds = sunkStuds
+			chunk.model:PivotTo(CFrame.new(0, -sunkStuds, RaceMath.getRoadZ(startMeter)))
+			chunk.model.Parent = folder
+		end
+	end
+end
+
+-- Va chiamata a ogni fotogramma. lastMeter è dove inizia l'ultimo modulo di strada costruito.
+function ZoneHorizon.update(distance: number, lastMeter: number)
+	local zoneIndex = ZoneConfig.getZoneIndexAt(distance)
+	local config = ZoneConfig.ZONES[zoneIndex].horizon
+	if shownZoneIndex and shownZoneIndex ~= zoneIndex then
+		hide()
+	end
+	if not config then
+		return
+	end
+	local horizon = horizons[zoneIndex]
+	if not horizon then
+		return
+	end
+	shownZoneIndex = zoneIndex
+	placeChunks(horizon, zoneIndex, distance)
+
+	local goalMeter = ZoneConfig.LAST_STOP_METER
+	local realStuds = (goalMeter - distance) * RaceMath.STUDS_PER_METER
+	local farthestStuds = (goalMeter - ZoneConfig.getZoneStart(zoneIndex))
+		* RaceMath.STUDS_PER_METER
+	local goalStuds = HorizonMath.getGoalStuds(realStuds, farthestStuds)
+	horizon.goal:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(distance) - goalStuds))
+	horizon.goal.Parent = folder
+	local goalCopy = horizon.goalCopy
+	if goalCopy then
+		goalCopy.Parent = if lastMeter >= goalMeter then nil else horizon.goal
+	end
+end
+
+local function animate()
+	local horizon = shownZoneIndex and horizons[shownZoneIndex]
+	if not horizon then
+		return
+	end
+	local seconds = os.clock()
+	for _, chunk in horizon.chunks do
+		ZoneScenery.animateElements(chunk.animatedElements, chunk.model:GetPivot(), seconds)
+	end
+end
+
+function ZoneHorizon.init()
+	folder = Instance.new("Folder")
+	folder.Name = "Horizon"
+	folder.Parent = workspace
+end
+
+function ZoneHorizon.start()
+	for zoneIndex, zone in ZoneConfig.ZONES do
+		if zone.horizon then
+			local horizon = createHorizon(zone.horizon)
+			if horizon then
+				horizons[zoneIndex] = horizon
+			end
+		end
+	end
+	RunService.PreRender:Connect(animate)
+end
+
+return ZoneHorizon

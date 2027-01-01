@@ -91,6 +91,17 @@ local MODELS = {
 			},
 		},
 	},
+	RainbowVoidGuardian = { groups = {} },
+	RainbowVoidIsland = { groups = {} },
+	RainbowVoidWhale = {
+		groups = {
+			SkyWhale = {
+				motion = "Drift",
+				point = "WhalePoint",
+				parts = { "Body", "Belly", "Fins", "Eyes", "StripesNeon", "Saddle", "StarsNeon" },
+			},
+		},
+	},
 	RainbowVoidPrism = {
 		groups = {
 			PrismOrbit = { motion = "Spin", point = "OrbitPoint", parts = { "OrbitShapes" } },
@@ -110,6 +121,7 @@ local MODELS = {
 -- <Oggetto>_<Pezzo> e ogni oggetto diventa blender/<id zona><Oggetto>.rbxm, con la base sull'origine.
 -- signs: il testo del pezzo <Oggetto>_SignPanel. groups: i pezzi che si muovono attorno al loro centro.
 local KITS = {
+	RainbowVoidProps = { spacing = 40 },
 	TropicalBeachPlants = { spacing = 60 },
 	TropicalBeachKiosks = {
 		spacing = 60,

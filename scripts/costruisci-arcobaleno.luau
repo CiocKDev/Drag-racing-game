@@ -2,8 +2,9 @@
 --   lune run scripts/costruisci-arcobaleno
 -- Scrive src/ReplicatedStorage/Assets/ZoneModules/RainbowVoid<NN>.rbxm e la versione semplificata
 -- Assets/MapLOD/RainbowVoid.rbxm. Solo forme geometriche sospese nel bianco: da 01 a 08 si ripetono, da 09
--- a 12 tutto si scompone mentre la strada si dissolve, 13 è il monumento. I modelli di Vector arrivano da
--- prepara-zona: finché mancano il loro posto resta vuoto. Misure: AGENTS.md.
+-- a 12 tutto si scompone mentre la strada si dissolve, 13 è il monumento. In Assets/ZoneHorizons vanno lo
+-- sfondo lontano, RainbowVoidFar<NN>, e il traguardo che si vede da tutta la zona, RainbowVoidGoal. I
+-- modelli di Vector arrivano da prepara-zona: finché mancano il loro posto resta vuoto. Misure: AGENTS.md.
 
 local roblox = require("@lune/roblox")
 
@@ -20,7 +21,7 @@ local LENGTH = 300
 local MODULE_COUNT = 134
 -- Distanze dal centro della strada.
 local WALK_START, WALK_WIDTH = 41, 20
-local FRONT, MIDDLE, FAR = 86, 205, 400
+local FRONT, MIDDLE = 86, 205
 
 local RAINBOW = { "#FF5A6A", "#FF9F3F", "#FFD84A", "#5AE08A", "#4AD8E8", "#5A9BFF", "#C87AFF" }
 local PASTEL = { "#FFC9D0", "#FFE0BD", "#FFF2BF", "#C9F5DA", "#C6F2F8", "#CBDFFF", "#E8CFFF" }
@@ -52,9 +53,9 @@ local function addGem(parent, x, y, z, size, index)
 end
 
 -- Arcobaleno in piedi, visto di fronte da chi arriva: sette fasce, ognuna di pochi tratti dritti.
-local function addRainbowArch(parent, x, z, radius, turn)
-	local origin = CFrame.new(x, 0, z) * rotate(0, turn, 0)
-	local segments = 8
+local function addRainbowArch(parent, x, z, radius, turn, y, segmentCount)
+	local origin = CFrame.new(x, y or 0, z) * rotate(0, turn, 0)
+	local segments = segmentCount or 8
 	local thickness = radius * 0.075
 	for band, colorHex in RAINBOW do
 		local bandRadius = radius - (band - 0.5) * thickness
@@ -221,45 +222,6 @@ local function addRing(parent, x, y, z, radius, index)
 	end
 end
 
--- Forme enormi e chiare all'orizzonte: danno profondità senza coprire i colori vicini.
-local function addHorizon(parent, seedIndex)
-	for side = -1, 1, 2 do
-		for slot = 1, 3 do
-			local z = -LENGTH * (slot - 0.5) / 3
-			local x = side * (FAR + random(-50, 60))
-			local height = random(210, 330)
-			local colorHex = getColor(PASTEL, seedIndex + slot * 2 + (if side > 0 then 1 else 0))
-			local shape = (seedIndex + slot + (if side > 0 then 1 else 0)) % 3
-			if shape == 0 then
-				addPole(parent, "FarColumn", 74, height, CFrame.new(x, height / 2, z), colorHex)
-			elseif shape == 1 then
-				local size = math.min(height * 0.62, 150)
-				addBlob(
-					parent,
-					"FarBall",
-					Vector3.new(size, size, size),
-					CFrame.new(x, height - size / 2, z),
-					colorHex
-				)
-			else
-				for half = -1, 1, 2 do
-					addPart(
-						parent,
-						"FarPyramid",
-						Vector3.new(60, height, 70),
-						CFrame.new(x, height / 2, z)
-							* rotate(0, half * 90, 0)
-							* CFrame.new(0, 0, -35),
-						colorHex,
-						false,
-						"WedgePart"
-					)
-				end
-			end
-		end
-	end
-end
-
 -- Il bordo strada è una tastiera di tasti colorati: passandoci sopra si sente la velocità.
 local function addKeys(parent, shift)
 	local count = 14
@@ -315,7 +277,7 @@ local function addGiant(parent, id, side, x, z)
 	)
 end
 
--- Per ogni modulo ciò che ha di diverso: bordo strada e orizzonte li hanno tutti.
+-- Per ogni modulo ciò che ha di diverso: il bordo strada lo hanno tutti.
 local MODULES = {
 	RainbowVoid01 = function(model)
 		for side = -1, 1, 2 do
@@ -420,12 +382,26 @@ local function addShards(model, startIndex)
 	end
 end
 
+-- Le statue che fanno la guardia all'ultimo tratto, una davanti all'altra.
+local function addGuardians(model, z)
+	for side = -1, 1, 2 do
+		blocks.addVectorModel(
+			model,
+			"RainbowVoidGuardian",
+			CFrame.new(side * 150, -6, z) * rotate(0, 180 - side * 28, 0)
+		)
+	end
+end
+
 for index = 9, 12 do
 	MODULES[`RainbowVoid{if index < 10 then "0" else ""}{index}`] = function(model)
 		addShards(model, index)
 		local side = if index % 2 == 0 then 1 else -1
 		addGem(model, side * 100, 62, -90, 26, index)
-		addRing(model, -side * 190, 120, -190, 52, index)
+		addRing(model, -side * 260, 150, -190, 60, index)
+		if index % 2 == 1 then
+			addGuardians(model, -140)
+		end
 	end
 end
 
@@ -433,6 +409,134 @@ end
 MODULES.RainbowVoid13 = function(model)
 	addShards(model, 3)
 	blocks.addVectorModel(model, "RainbowVoidMonument", CFrame.new(0, 0, -170) * rotate(0, 180, 0))
+end
+
+-- Gli oggetti di Vector da primo piano, a turno lungo il bordo strada.
+local PROPS = { "Crystals", "Signal", "Flower", "Trophy", "Lantern", "Flags" }
+local function addProps(model, startIndex)
+	for side = -1, 1, 2 do
+		for place = 1, 4 do
+			local id = getColor(PROPS, startIndex + place * 2 + (if side > 0 then 1 else 0))
+			blocks.addVectorModel(
+				model,
+				ZONE_ID .. id,
+				CFrame.new(side * random(70, 78), 0, 20 - place * 72)
+					* rotate(0, 180 - side * random(15, 50), 0),
+				random(0.9, 1.35)
+			)
+		end
+	end
+end
+
+-- Cristalli che escono da terra, inclinati a ventaglio.
+local function addCrystalCluster(parent, x, y, z, height, index)
+	for spike = -1, 1 do
+		local length = height * (if spike == 0 then 1 else 0.62)
+		local base = CFrame.new(x, y, z) * rotate(0, index * 37, spike * -24)
+		local width = height * 0.2
+		addPart(
+			parent,
+			"Crystal",
+			Vector3.new(width, length, width),
+			base * CFrame.new(0, length / 2, 0) * rotate(0, 45, 0),
+			getColor(RAINBOW, index + spike),
+			spike == 0
+		)
+	end
+end
+
+local function addCloud(parent, x, y, z, size, colorHex)
+	for puff = -1, 1 do
+		local scale = if puff == 0 then 1 else random(0.55, 0.75)
+		addBlob(
+			parent,
+			"Cloud",
+			Vector3.new(size * scale, size * 0.5 * scale, size * 0.7 * scale),
+			CFrame.new(x + puff * size * 0.5, y - size * 0.06 * math.abs(puff), z + puff * size * 0.1),
+			colorHex or WHITE
+		)
+	end
+end
+
+-- Pianeta con l'anello: l'anello è un disco più largo della sfera.
+local function addPlanet(parent, x, y, z, size, index)
+	local center = CFrame.new(x, y, z) * rotate(18, 0, (index % 2 * 2 - 1) * 22)
+	addBlob(parent, "Planet", Vector3.new(size, size, size), center, getColor(RAINBOW, index))
+	addPole(parent, "PlanetRing", size * 1.9, size * 0.03, center, getColor(PASTEL, index + 3))
+	addPole(parent, "PlanetRing", size * 1.5, size * 0.05, center, getColor(RAINBOW, index + 2))
+end
+
+-- Lastre sospese a scala, come pezzi di strada perduti.
+local function addSteps(parent, x, y, z, side, index)
+	for step = 1, 5 do
+		local slab = addPart(
+			parent,
+			"LostSlab",
+			Vector3.new(15, 1.6, 10),
+			CFrame.new(x + side * step * 11, y + step * 6, z - step * 9) * rotate(0, side * 20, 0),
+			getColor(RAINBOW, index + step)
+		)
+		setMotion(slab, "Bob", step / 5)
+	end
+end
+
+local function addLitTower(parent, x, z, height, index)
+	local width = height * 0.2
+	for floor = 1, 4 do
+		local size = width * (1.25 - floor * 0.2)
+		addPart(
+			parent,
+			"Tower",
+			Vector3.new(size, height / 4, size),
+			CFrame.new(x, (floor - 0.5) * height / 4, z) * rotate(0, floor * 22, 0),
+			getColor(PASTEL, index + floor)
+		)
+		addPart(
+			parent,
+			"TowerLight",
+			Vector3.new(size * 1.12, 2.4, size * 1.12),
+			CFrame.new(x, floor * height / 4, z) * rotate(0, floor * 22, 0),
+			getColor(RAINBOW, index + floor),
+			true
+		)
+	end
+end
+
+local function getPartCount(model)
+	local count = 0
+	for _, instance in model:GetDescendants() do
+		if instance:IsA("BasePart") then
+			count += 1
+		end
+	end
+	return count
+end
+
+-- Riempie gli spazi tra gli oggetti grandi fino a partLimit pezzi. Restano bassi: più alti nasconderebbero
+-- lo sfondo lontano, che è ciò che fa sembrare enorme la zona.
+local function addDetails(model, partLimit, startIndex, hasGround)
+	local turn = startIndex
+	while getPartCount(model) < partLimit do
+		turn += 1
+		local side = if turn % 2 == 0 then 1 else -1
+		local z = -random(20, LENGTH - 20)
+		local kind = turn % 7
+		if kind == 0 then
+			addCloud(model, side * random(150, 440), random(60, 240), z, random(26, 56))
+		elseif kind == 1 then
+			addSteps(model, side * random(112, 150), random(22, 90), math.max(z, 65 - LENGTH), side, turn)
+		elseif kind == 2 and hasGround then
+			addLitTower(model, side * random(150, 330), z, random(46, 84), turn)
+		elseif kind == 3 and hasGround then
+			addCrystalCluster(model, side * random(118, 170), -2, z, random(18, 36), turn)
+		elseif kind == 4 then
+			addPlanet(model, side * random(180, 440), random(90, 210), z, random(12, 28), turn)
+		elseif kind == 5 and hasGround then
+			addCrystalCluster(model, side * random(200, 440), -4, z, random(34, 64), turn)
+		else
+			addGem(model, side * random(118, 340), random(60, 190), z, random(8, 16), turn)
+		end
+	end
 end
 
 local names = {}
@@ -447,11 +551,168 @@ for index, name in names do
 		addKeys(model, index * 2)
 		addSmallShapes(model, -1, index)
 		addSmallShapes(model, 1, index + 3)
-		addHorizon(model, index)
 	end
 	MODULES[name](model)
+	if index <= 12 then
+		addProps(model, index)
+	end
+	addDetails(model, if index <= 8 then 275 elseif index <= 12 then 220 else 150, index * 3, index <= 8)
 	blocks.save(model, `{FOLDER}/ZoneModules/{name}.rbxm`)
 end
+
+-- Lo sfondo lontano: tratti lunghi 1500 studs, larghi 12000, su un mare di nuvole molto più in basso della
+-- strada. Dal bordo della terra, a 500 studs, fino all'orizzonte.
+local FAR_LENGTH, FAR_COUNT = 1500, 6
+local SEA_Y = -90
+local SEA_HEXES = { "#B9A8F2", "#AFB4F7", "#C4A6EE" }
+
+local function addFarPeak(parent, x, z, height, index)
+	local width = height * random(0.5, 0.7)
+	for half = -1, 1, 2 do
+		addPart(
+			parent,
+			"Peak",
+			Vector3.new(width, height, width * 0.6),
+			CFrame.new(x, SEA_Y + height / 2, z)
+				* rotate(0, half * 90 + index * 9, 0)
+				* CFrame.new(0, 0, -width * 0.3),
+			getColor(PASTEL, if half > 0 then index else index + 1),
+			false,
+			"WedgePart"
+		)
+	end
+	local glow = width * 0.16
+	addPart(
+		parent,
+		"PeakGlow",
+		Vector3.new(glow, glow, glow),
+		CFrame.new(x, SEA_Y + height + glow * 1.3, z) * rotate(35.26, 0, 45),
+		getColor(RAINBOW, index),
+		true
+	)
+end
+
+local function addFarIsland(parent, x, y, z, size, index)
+	addPole(parent, "IsleTop", size, size * 0.12, CFrame.new(x, y, z), getColor(PASTEL, index + 3))
+	addBlob(
+		parent,
+		"IsleRock",
+		Vector3.new(size * 0.92, size * 0.9, size * 0.92),
+		CFrame.new(x, y - size * 0.1, z),
+		"#8F7BD6"
+	)
+	addCrystalCluster(parent, x, y, z, size * 0.7, index)
+	addPart(
+		parent,
+		"IsleFall",
+		Vector3.new(size * 0.14, size * 1.1, 4),
+		CFrame.new(x, y - size * 0.55, z + size * 0.5),
+		getColor(RAINBOW, index + 1),
+		true
+	).Transparency =
+		0.3
+end
+
+local function buildFar(index)
+	local name = `{ZONE_ID}Far0{index}`
+	blocks.setSeed(7919 * index)
+	local model = blocks.createModel(name, FAR_LENGTH)
+	for column = -3, 2 do
+		addPart(
+			model,
+			"Sea",
+			Vector3.new(2000, 4, FAR_LENGTH),
+			CFrame.new((column + 0.5) * 2000, SEA_Y - 2, -FAR_LENGTH / 2),
+			getColor(SEA_HEXES, index)
+		)
+	end
+	for side = -1, 1, 2 do
+		local shift = index * 2 + (if side > 0 then 1 else 0)
+		-- Il bordo della terra si perde tra le nuvole.
+		for cloud = 1, 5 do
+			local z = -(cloud - 0.5) * FAR_LENGTH / 5
+			addCloud(model, side * random(720, 900), SEA_Y + 50, z, random(150, 240))
+			addCloud(
+				model,
+				side * random(1300, 4200),
+				SEA_Y + 30,
+				z + random(-90, 90),
+				random(300, 620),
+				getColor(PASTEL, cloud + index)
+			)
+		end
+		for isle = 1, 3 do
+			addFarIsland(
+				model,
+				side * random(680, 1900),
+				random(120, 760),
+				-(isle - 0.3) * FAR_LENGTH / 3.4,
+				random(110, 260),
+				shift + isle * 2
+			)
+		end
+		for peak = 1, 5 do
+			local x = random(1700, 4800)
+			-- Più lontano è, più è alto: dalla strada si vedono tutte le file.
+			addFarPeak(
+				model,
+				side * x,
+				-(peak - 0.5) * FAR_LENGTH / 5,
+				math.min(420 + x * random(0.28, 0.46), 2000),
+				shift + peak
+			)
+		end
+		addPlanet(
+			model,
+			side * random(1800, 4400),
+			random(1000, 1900),
+			-random(200, 1300),
+			random(260, 620),
+			shift + 1
+		)
+	end
+	local side = if index % 2 == 0 then 1 else -1
+	addRainbowArch(model, side * random(1300, 1900), -400, random(520, 820), 0, SEA_Y, 10)
+	blocks.addVectorModel(
+		model,
+		"RainbowVoidIsland",
+		CFrame.new(-side * random(1000, 1450), random(160, 420), -900) * rotate(0, 180 + side * 24, 0),
+		random(1.3, 2)
+	)
+	if index % 2 == 1 then
+		blocks.addVectorModel(
+			model,
+			"RainbowVoidWhale",
+			CFrame.new(side * 820, random(330, 430), -1150) * rotate(0, side * 62, 0),
+			1.5
+		)
+	end
+	blocks.save(model, `{FOLDER}/ZoneHorizons/{name}.rbxm`)
+end
+for index = 1, FAR_COUNT do
+	buildFar(index)
+end
+
+-- Il traguardo: un arcobaleno che riempie l'orizzonte, una colonna di luce e, finché quello vero è troppo
+-- lontano, una copia del monumento. Parte dove inizia l'ultimo modulo.
+blocks.setSeed(1618)
+local goal = blocks.createModel(`{ZONE_ID}Goal`, LENGTH)
+addRainbowArch(goal, 0, -900, 1250, 0, SEA_Y, 20)
+for ring, width in { 60, 150 } do
+	local column =
+		addPole(goal, "GoalLight", width, 2000, CFrame.new(0, 900, -700 - ring * 40), WHITE, true)
+	column.Transparency = 0.35 + ring * 0.2
+end
+for side = -1, 1, 2 do
+	for cloud = 1, 5 do
+		addCloud(goal, side * cloud * 260, SEA_Y + 70, -820 + cloud * 30, 420 - cloud * 30)
+	end
+end
+local goalCopy = roblox.Instance.new("Model")
+goalCopy.Name = "GoalCopy"
+goalCopy.Parent = goal
+blocks.addVectorModel(goalCopy, "RainbowVoidMonument", CFrame.new(0, 0, -170) * rotate(0, 180, 0))
+blocks.save(goal, `{FOLDER}/ZoneHorizons/{ZONE_ID}Goal.rbxm`)
 
 -- La zona intera, semplificata, per le viste dall'alto: strisce arcobaleno e archi enormi. Parte
 -- dall'origine e si estende verso -Z come i moduli.
