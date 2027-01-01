@@ -327,7 +327,7 @@ return {
 		local lastZone = ZoneConfig.ZONES[#ZoneConfig.ZONES]
 		local worst = finishShifts(firstCar, RaceConfig.MIN_RARITY, false)
 		local worldEnd = RaceRules.decideLuck(worst, 0, 0)
-		assert(worldEnd.eventId == WORLD_END.id and worldEnd.distance >= ROAD_LENGTH * 0.95)
+		assert(worldEnd.eventId == WORLD_END.id and worldEnd.distance >= ROAD_LENGTH * 0.98)
 		local best = finishShifts(firstCar, RaceConfig.MAX_CLICK_RARITY, false)
 		local distance = RaceRules.decideLuck(best, LuckConfig.WORLD_END_CHANCE, 0.99).distance
 		assert(ZoneConfig.getZoneAt(distance) ~= lastZone, `arriva a {distance}`)
@@ -380,7 +380,10 @@ return {
 						previousDistance, previousSpeed = distance, speed
 						topSpeed = math.max(topSpeed, speed)
 					end
-					assert(previousDistance < ROAD_LENGTH, `{label}: esce dalla strada`)
+					assert(
+						previousDistance <= ZoneConfig.LAST_STOP_METER,
+						`{label}: esce dalla strada`
+					)
 					local official = RaceMath.getVisualDistance(run, RaceMath.getFinishSeconds(run))
 					assert(math.abs(official - luckResult.distance) < 1e-6, label)
 				end

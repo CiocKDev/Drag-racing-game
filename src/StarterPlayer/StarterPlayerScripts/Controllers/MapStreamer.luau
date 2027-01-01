@@ -1,8 +1,9 @@
 --!strict
 -- La strada: pochi moduli creati una volta sola, che da dietro l'auto tornano davanti e prendono i
 -- colori della zona in cui finiscono. Ai lati ci pensa ZoneScenery, a portali e archi RoadLandmarks.
--- Sopra, il cartello del record.
+-- Sopra, il cartello del record. In fondo la strada si dissolve, sotto i nomi di ArrivalBoards.
 
+local ArrivalBoards = require(script.Parent.ArrivalBoards)
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -34,6 +35,11 @@ local POSTS_PER_MODULE = 2
 local ROAD_COLOR = Color3.fromRGB(80, 80, 85)
 local LIGHT_COLOR = Color3.fromRGB(235, 235, 235)
 local SIGN_COLOR = UIElements.COLORS.Base
+
+-- La strada che si dissolve: diventa di luce, e la terra sparisce prima dell'asfalto.
+local DISSOLVED_COLOR = Color3.fromRGB(255, 255, 255)
+local GROUND_DISSOLVE_SPEED = 2
+local MAX_ROAD_TRANSPARENCY = 0.85
 
 local RECORD_COLOR = UIElements.COLORS.Coins
 -- Appena sopra la telecamera, che ci passa sotto: più in alto lo coprirebbe il nome della zona.
@@ -273,9 +279,14 @@ local function placeModule(roadModule: RoadModule, index: number)
 	end
 
 	local look = ZoneConfig.getZoneAt(startMeter).look
-	roadModule.road.Color = Color3.fromHex(look.roadHex)
+	local dissolveShare = ZoneConfig.getDissolveShare(startMeter)
+	roadModule.road.Color = Color3.fromHex(look.roadHex):Lerp(DISSOLVED_COLOR, dissolveShare)
+	roadModule.road.Transparency = dissolveShare * MAX_ROAD_TRANSPARENCY
 	roadModule.ground.Color = Color3.fromHex(look.groundHex)
-	local dividerColor = Color3.fromHex(look.lineHex)
+	roadModule.ground.Transparency = math.min(dissolveShare * GROUND_DISSOLVE_SPEED, 1)
+	-- Oltre la fine non c'è più niente.
+	roadModule.model.Parent = if dissolveShare < 1 then road else nil
+	local dividerColor = Color3.fromHex(ZoneConfig.getLineHex(index))
 	for _, part in roadModule.coloredParts do
 		part.Color = dividerColor
 	end
@@ -326,11 +337,10 @@ function MapStreamer.update(
 		end
 	end
 	ZoneScenery.setDistance(builtDistance)
-	RoadLandmarks.update(
-		builtDistance,
-		firstIndex * ZoneConfig.MODULE_LENGTH,
-		(firstIndex + MODULE_COUNT - 1) * ZoneConfig.MODULE_LENGTH
-	)
+	local firstMeter = firstIndex * ZoneConfig.MODULE_LENGTH
+	local lastMeter = (firstIndex + MODULE_COUNT - 1) * ZoneConfig.MODULE_LENGTH
+	RoadLandmarks.update(builtDistance, firstMeter, lastMeter)
+	ArrivalBoards.update(firstMeter, lastMeter)
 
 	local step: ZoneTransition.Step = "Reset"
 	local state = transition

@@ -16,7 +16,13 @@ local CLEAR_HEIGHT = 40
 -- Se ne vedono 15 insieme: oltre, i telefoni non reggono.
 local MAX_PARTS = 300
 -- I soli modelli che scavalcano la strada: il loro passaggio si controlla in Blender.
-local OVER_ROAD = { NeonCityCrane = true, NeonCityGate = true, TropicalBeachWave = true }
+local OVER_ROAD = {
+	NeonCityCrane = true,
+	NeonCityGate = true,
+	TropicalBeachWave = true,
+	-- Sta nell'ultimo modulo, dove nessuna auto entra.
+	RainbowVoidMonument = true,
+}
 
 local function isOverRoadModel(part: any): boolean
 	local parent = part.Parent

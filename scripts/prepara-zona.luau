@@ -82,6 +82,20 @@ local MODELS = {
 			},
 		},
 	},
+	RainbowVoidMonument = {
+		groups = {
+			MonumentStar = {
+				motion = "Spin",
+				point = "StarPoint",
+				parts = { "StarBody", "StarCore" },
+			},
+		},
+	},
+	RainbowVoidPrism = {
+		groups = {
+			PrismOrbit = { motion = "Spin", point = "OrbitPoint", parts = { "OrbitShapes" } },
+		},
+	},
 	TropicalBeachCastle = {
 		groups = {
 			CastleCrab = {

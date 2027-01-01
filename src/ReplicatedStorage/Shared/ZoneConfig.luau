@@ -51,6 +51,32 @@ local TROPICAL_BEACH_MODULES = {
 	"TropicalBeach08",
 }
 
+-- Da 01 a 08 si ripetono per tutta la zona. Poi la strada si dissolve, da 09 a 12, fino al monumento
+-- di 13, l'ultimo modulo della mappa.
+local RAINBOW_VOID_MODULE_COUNT = 134 -- provvisorio
+local RAINBOW_VOID_END_MODULES = {
+	"RainbowVoid09",
+	"RainbowVoid10",
+	"RainbowVoid11",
+	"RainbowVoid12",
+	"RainbowVoid09",
+	"RainbowVoid10",
+	"RainbowVoid11",
+	"RainbowVoid12",
+	"RainbowVoid09",
+	"RainbowVoid10",
+	"RainbowVoid11",
+	"RainbowVoid12",
+	"RainbowVoid13",
+}
+local RAINBOW_VOID_MODULES: { string } = {}
+for place = 1, RAINBOW_VOID_MODULE_COUNT - #RAINBOW_VOID_END_MODULES do
+	table.insert(RAINBOW_VOID_MODULES, `RainbowVoid0{(place - 1) % 8 + 1}`)
+end
+for _, moduleId in RAINBOW_VOID_END_MODULES do
+	table.insert(RAINBOW_VOID_MODULES, moduleId)
+end
+
 local NEON_CITY_LOOK: Types.ZoneLook = {
 	clockTime = 0, -- provvisorio
 	skyLowHex = "#5A2F9E", -- provvisorio
@@ -382,8 +408,9 @@ local ZONES: { Types.ZoneData } = {
 	},
 	{
 		id = "RainbowVoid",
-		length = 13400, -- provvisorio
+		length = RAINBOW_VOID_MODULE_COUNT * MODULE_LENGTH,
 		colorHex = "#FFF0B8", -- provvisorio
+		modules = RAINBOW_VOID_MODULES,
 		look = {
 			clockTime = 12, -- provvisorio
 			skyLowHex = "#FFFFFF", -- provvisorio
@@ -391,8 +418,8 @@ local ZONES: { Types.ZoneData } = {
 			skyOpacity = 0.95, -- provvisorio
 			brightness = 2.8, -- provvisorio
 			ambientHex = "#E8E0F0", -- provvisorio
-			fogDensity = 0.4, -- provvisorio
-			fogHaze = 2.8, -- provvisorio
+			fogDensity = 0.28, -- provvisorio
+			fogHaze = 1.6, -- provvisorio
 			fogHex = "#FFFFFF", -- provvisorio
 			fogDecayHex = "#FFE6F5", -- provvisorio
 			bloomIntensity = 0.3, -- provvisorio
@@ -403,6 +430,15 @@ local ZONES: { Types.ZoneData } = {
 			roadHex = "#8A84A0", -- provvisorio
 			groundHex = "#F5F0FF", -- provvisorio
 			lineHex = "#FF7AD0", -- provvisorio
+			lineHexes = {
+				"#FF5A6A", -- provvisorio
+				"#FF9F3F", -- provvisorio
+				"#FFD84A", -- provvisorio
+				"#5AE08A", -- provvisorio
+				"#4AD8E8", -- provvisorio
+				"#5A9BFF", -- provvisorio
+				"#C87AFF", -- provvisorio
+			},
 		},
 		portal = {
 			sides = 8, -- provvisorio
@@ -435,7 +471,14 @@ local PORTAL = {
 -- Metri importanti, segnati da un arco su tutta la strada. Mai vicini a un portale.
 local ARCH_METERS = { 500, 1000, 2500, 5000, 7500, 10000, 15000, 20000, 30000, 40000, 50000, 60000 } -- provvisorio
 
+-- L'ultimo modulo è del monumento: nessuna auto ci entra, nemmeno frenando.
+local LAST_STOP_METER = roadLength - MODULE_LENGTH
+-- Da qui alla fine la strada si dissolve nella luce.
+local DISSOLVE_START_METER = roadLength - #RAINBOW_VOID_END_MODULES * MODULE_LENGTH
+
 local ZoneConfig = {
+	LAST_STOP_METER = LAST_STOP_METER,
+	DISSOLVE_START_METER = DISSOLVE_START_METER,
 	ARCH_METERS = ARCH_METERS,
 	PORTAL = PORTAL,
 	MODULE_LENGTH = MODULE_LENGTH,
@@ -458,6 +501,23 @@ function ZoneConfig.getZoneIndexAt(distance: number): number
 		end
 	end
 	return #ZONES
+end
+
+-- Quanto è dissolta la strada, da 0 (intera) a 1 (sparita, dalla fine in poi).
+function ZoneConfig.getDissolveShare(meter: number): number
+	return math.clamp((meter - DISSOLVE_START_METER) / (roadLength - DISSOLVE_START_METER), 0, 1)
+end
+
+-- Il colore delle linee luminose di un modulo di strada.
+function ZoneConfig.getLineHex(moduleIndex: number): string
+	local look = ZoneConfig.getZoneAt(moduleIndex * MODULE_LENGTH).look
+	local lineHexes = look.lineHexes
+	return if lineHexes then lineHexes[moduleIndex % #lineHexes + 1] else look.lineHex
+end
+
+-- true se questi metri sono nell'ultima zona: chi si ferma qui entra nell'elenco in fondo alla strada.
+function ZoneConfig.isLastZone(distance: number): boolean
+	return ZoneConfig.getZoneIndexAt(distance) == #ZONES
 end
 
 -- I metri a cui inizia una zona.

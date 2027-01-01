@@ -125,6 +125,8 @@ export type ZoneLook = {
 	groundHex: string,
 	-- Spartitraffico e paletti, luminosi.
 	lineHex: string,
+	-- Se ci sono, un colore per modulo di strada, a turno, al posto di lineHex.
+	lineHexes: { string }?,
 }
 
 -- Il portale da cui si entra in una zona. Le misure, uguali per tutti, sono in ZoneConfig.PORTAL.

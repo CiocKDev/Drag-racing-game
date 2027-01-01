@@ -81,6 +81,16 @@ local function runWithFrames(startResult, getFrameSeconds: () -> number): number
 end
 
 return {
+	["nemmeno una corsa impossibile supera la fine della strada"] = function()
+		local car = CarConfig.CAR_LIST[#CarConfig.CAR_LIST]
+		local lastStop = ZoneConfig.LAST_STOP_METER
+		for _, event in { LuckConfig.WORLD_END, LuckConfig.EVENTS[1], LuckConfig.EVENTS[6] } do
+			local farthest = RaceMath.getEventDistance(event, car, 1e15, 1e9, 0.999)
+			assert(event == LuckConfig.WORLD_END or farthest == lastStop, event.id)
+			assert(farthest <= lastStop, event.id)
+		end
+	end,
+
 	["ogni auto ha id uguale alla chiave e potenziale positivo"] = function()
 		assert(car, "manca l'auto iniziale")
 		for id, data in CarConfig.CARS do
