@@ -87,7 +87,7 @@ local MODELS = {
 			MonumentStar = {
 				motion = "Spin",
 				point = "StarPoint",
-				parts = { "StarBody", "StarCore" },
+				parts = { "StarBody", "StarCoreNeon" },
 			},
 		},
 	},

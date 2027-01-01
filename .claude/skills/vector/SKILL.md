@@ -12,7 +12,7 @@ Un solo messaggio, con le richieste per Vector già scritte. Chiedi se farli con
 
 ## 2. Preparazione
 
-- Carica gli strumenti con `ToolSearch` "computer-use" (max 50), poi `request_access` per `Vector` e `Roblox Studio`. Vector gira da `...\Vector\app-<versione>\Vector.exe`: se la finestra non si trova, chiedi l'accesso anche a `vector.exe`. Se il controllo del computer manca o è rifiutato, dillo e passa ai passi manuali.
+- Carica gli strumenti con `ToolSearch` "computer-use" (max 50), poi `request_access` per `Vector` e `Roblox Studio`. Vector gira da `...\Vector\app-<versione>\Vector.exe`: se la finestra non si trova, apri prima `Vector` con `open_application`, poi chiedi l’accesso anche a `vector.exe`. Se il controllo del computer manca o è rifiutato, dillo e passa ai passi manuali.
 - Una sola chat per volta usa Vector, Blender e lo schermo. Se Blender è aperto, l'autore deve prima dirti che non ha lavoro non salvato.
 - `bash scripts/scambio-vector.sh cartella` stampa la **cartella fissa**, `<copia principale>/build/ModelliVector`. In tutte le finestre di file usa solo quella: gli strumenti rifiutano ciò che sta sotto `.claude/`, copie di lavoro comprese. Se rifiutano un'altra cosa, non aggirarli: chiedi all'autore.
 
@@ -39,7 +39,7 @@ I pulsanti di Studio non funzionano in secondo piano: `app_release`, poi `reques
 
 1. **Home → Import**. Clic su "Nome file", `ctrl+a`, percorso completo di `<Id>.glb`, *Apri*.
 2. Nell'anteprima controlla forma e pezzi. *Creator* deve essere l'account che pubblica il gioco, id `12319541247`. «Me» non basta: è l'account con cui Studio è entrato, e con un altro i modelli poi non si scaricano. Prima di importare cerca `AssetImporterConfigs/<id>` o `userId=` nel log più recente in `%LOCALAPPDATA%/Roblox/logs`; se è diverso, fermati e chiedi all'autore di cambiare account. Lascia tutto il resto com'è e premi **Import**. Se compare un errore di caricamento, fermati.
-3. In Explorer clic sul modello nuovo dentro Workspace, aspetta un secondo, poi clic destro (subito dopo il primo clic il menu non si apre) → **Save / Export → Save to File…**; `ctrl+a`, percorso completo di `<Id>-studio.rbxm`, *Salva*. Non usare *File → Save to File*: salva tutto il place. I file con molti pezzi impiegano anche 30 secondi: guarda che il sottomenu sia aperto prima di scrivere il percorso, altrimenti il testo finisce in Explorer.
+3. In Explorer clic sul modello nuovo dentro Workspace, aspetta un secondo, poi clic destro (subito dopo il primo clic il menu non si apre: se manca, ripeti il clic destro) → **Save / Export → Save to File…**; `ctrl+a`, percorso completo di `<Id>-studio.rbxm`, *Salva*. Non usare *File → Save to File*: salva tutto il place. I file con molti pezzi impiegano anche 30 secondi: guarda che il sottomenu sia aperto prima di scrivere il percorso, altrimenti il testo finisce in Explorer.
 4. Cancella il modello dal place vuoto e passa al prossimo: clic sul modello nella vista 3D, poi `Delete`. Un secondo clic in Explorer apre la rinomina e `Delete` cancella solo il nome.
 
 Alla fine chiudi solo la finestra che hai aperto tu, `release_full_control` e `app_release`.
