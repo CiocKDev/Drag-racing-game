@@ -58,8 +58,10 @@ return {
 				end
 			end
 		end
-		for _, souvenir in SouvenirConfig.SOUVENIRS.NeonCity do
-			assert(fs.isFile(`{folder}/{souvenir.id}.rbxm`), `manca {souvenir.id}`)
+		for _, zoneId in { "NeonCity", "TropicalBeach" } do
+			for _, souvenir in SouvenirConfig.SOUVENIRS[zoneId] do
+				assert(fs.isFile(`{folder}/{souvenir.id}.rbxm`), `manca {souvenir.id}`)
+			end
 		end
 	end,
 

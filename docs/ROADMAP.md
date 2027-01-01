@@ -246,7 +246,7 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 
 I modelli si creano con il metodo di docs/MODELLI.md: l'autore li costruisce tutti insieme e poi li importa tutti insieme.
 
-**Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2.
+**Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2. Gli oggetti secondari si ricavano prima dai modelli delle altre zone, trasformati in modo che non si riconoscano (docs/MODELLI.md).
 
 **Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage; i 12 piccoli dettagli dei potenziamenti (GDD 8.1); il suo **modo di fermarsi** (GDD 8.2), costruito da Vector insieme all'auto. **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
 
@@ -254,7 +254,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 
 ### [ ] 5.1 Spiaggia Tropicale
 - **Vedrai:** sole, palme piegate, surf giganti, chioschi, onde, gabbiani e spruzzi.
-- **Dopo:** 4.9, 4.10
+- **Dopo:** 4.10 (anticipato dall'autore rispetto a 4.7–4.9)
 
 ### [ ] 5.2 Canyon del Deserto
 - **Vedrai:** tramonto, archi di roccia sopra la strada, cactus, distributori, cisterne e polvere.
@@ -288,10 +288,10 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 - **Vedrai:** strada trasparente tra pianeti vicini, asteroidi, astronavi e stazioni.
 - **Dopo:** 5.8
 
-### [ ] 5.10 Auto iniziali: Bubble e Bassline
+### [x] 5.10 Auto iniziali: Bubble e Bassline
 - **Vedrai:** una compatta tonda color gomma da masticare e una berlina con casse enormi che pulsano.
 - **Da fare in più:** il primo modo di fermarsi con un modello. Creare `Assets/Brakes` (con `init.meta.json`), lo script che prepara il modello importato e il suo test; `CarRenderer` usa il modello dell'auto se c'è, altrimenti `CarParachute`.
-- **Dopo:** 4.9, 4.10
+- **Dopo:** 4.10 · anticipato dall'autore rispetto a 4.7–4.9
 
 ### [ ] 5.11 Auto medie: Zigzag, Neon Kitsune, Frostbite
 - **Vedrai:** un coupé con fulmini, una sportiva con code di luce da volpe, un coupé di ghiaccio con scia di neve.
@@ -365,70 +365,105 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 - **GDD:** 10 (primo accesso, primi minuti) · **File:** `RaceService`, `DataService`, `RaceController`, `UIController`
 - **Dopo:** 6.7
 
-## Fase 7: Pubblicazione
+## Fase 7: Container
 
-### [ ] 7.1 Impostazioni e accessibilità
+Casse da trasporto che contengono un'auto intera. "Container" è un nome provvisorio: il Box è già il posto delle auto esposte (6.4).
+
+### [ ] 7.1 I container a monete
+- **Vedrai:** in lobby una fila di container. Ti avvicini a uno e, prima di pagare, leggi quali auto può contenere e la percentuale di ognuna. Lo compri con le monete e ricevi un'auto; se l'avevi già, ricevi monete.
+- **Da fare:** `ContainerConfig` con prezzo, auto e probabilità di ogni container; `ContainerService` che controlla, paga, estrae e salva in un colpo solo; schermata con auto, percentuali e auto già possedute; doppioni secondo il GDD 9.4; remote `OpenContainer`, da aggiungere al GDD 13.5; acquisto tenendo premuto.
+- **Finito quando:** le percentuali mostrate sono quelle usate dal server e sommano a 100; nei test ottenere un'auto precisa da un container costa in media più che comprarla nel garage, e nessun doppione rende quanto il container; due richieste rapide pagano e aprono una volta sola; un container si aggiunge solo da configurazione.
+- **GDD:** 8, 9, 9.4, 13.6, 13.7 · **File:** `Shared/ContainerConfig`, `Services/ContainerService`, `Controllers/ContainerController`, `Texts`, `Workspace/Lobby`, `tests/ContainerTest`
+- **Dopo:** 6.8
+- **Serve l'autore:** decidere quali auto vanno in quali container.
+
+### [ ] 7.2 L'apertura
+- **Vedrai:** il container trema, la luce che esce dalle fessure prende il colore della fascia, le porte si spalancano e tra fumo e riflettori appare la nuova auto con il suo nome.
+- **Da fare:** scena di apertura con telecamera, suoni ed effetti, più ricca per le fasce alte; finale diverso per il doppione, che mostra le monete ricevute; pulsanti USA SUBITO e CONTINUA; un click salta la scena.
+- **Finito quando:** l'auto mostrata è sempre quella data dal server; uscire a metà scena non fa perdere né l'auto né il doppione; ogni fascia si riconosce anche senza colori; la scena regge gli FPS su telefono.
+- **GDD:** 9.4, 11.1, 11.2, 11.3 · **File:** `ContainerController`, `CameraController`, `VFXController`, `SoundController`, `Assets/VFX`
+- **Dopo:** 7.1
+
+### [ ] 7.3 I container in Robux
+- **Vedrai:** gli stessi container si possono comprare anche in Robux, con il prezzo scritto accanto a quello in monete. Dove la legge non lo permette, il pulsante Robux non c'è.
+- **Da fare:** un prodotto Roblox per container, consegna dal server con ricevuta salvata, prezzo letto da Roblox; regole Roblox sugli oggetti casuali a pagamento, da rileggere all'inizio perché cambiano: auto e percentuali visibili prima dell'acquisto, pulsante nascosto e richiesta rifiutata a chi ha `ArePaidRandomItemsRestricted`.
+- **Finito quando:** nelle prove un acquisto dà un solo container anche se la ricevuta arriva due volte o il giocatore esce subito; un acquisto non salvato viene consegnato al rientro; un giocatore con restrizioni non può comprarlo in Robux, ma può usare le monete.
+- **GDD:** 9.4, 13.6, 13.7, 14 · **File:** `ContainerService`, `ContainerConfig`, `DataService`, `PlayerData`, `ContainerController`
+- **Dopo:** 7.2
+- **Serve l'autore:** creare i prodotti nella pagina Creator di Roblox e decidere i prezzi in Robux.
+
+## Fase 8: Pubblicazione
+
+### [ ] 8.1 Impostazioni e accessibilità
 - **Vedrai:** IMPOSTAZIONI con volume di musica ed effetti, riduzione di tremolio, lampi e zoom, e qualità grafica.
 - **Da fare:** scelte salvate e applicate subito; remote per salvarle, da aggiungere al GDD 13.5; qualità Auto, Alta e Bassa.
 - **Finito quando:** ogni opzione ha effetto senza riavvio e resta salvata; con il movimento ridotto tutte le scene si capiscono ancora; le rarità si riconoscono senza colori.
 - **GDD:** 12, 13.7 · **File:** `UIController`, `SoundController`, `CameraController`, `VFXController`, `DataService`
-- **Dopo:** 6.8
+- **Dopo:** 7.3
 
-### [ ] 7.2 Telefono e controller
+### [ ] 8.2 Telefono e controller
 - **Vedrai:** tutto il gioco, menu compresi, si usa bene con il pollice o con il controller.
 - **Da fare:** ogni schermata dentro l'area sicura, con testi e pulsanti grandi; selezione con il controller in tutti i menu; i tocchi sui pulsanti non contano come click di gara.
 - **Finito quando:** il percorso ingresso → corsa → acquisto → Album → PvP è completato su telefono piccolo, tablet e solo controller.
 - **GDD:** 4, 12, 15 · **File:** `UIController`, `InputController`
-- **Dopo:** 7.1
+- **Dopo:** 8.1
 
-### [ ] 7.3 Gioco fluido
+### [ ] 8.3 Gioco fluido
 - **Vedrai:** corse senza scatti anche su un telefono medio e con molti giocatori.
 - **Da fare:** misurare FPS e memoria in ogni zona, negli zoom, negli eventi rari e in lobby; correggere i casi peggiori; qualità Bassa con meno particelle e sfondi.
 - **Finito quando:** 60 FPS su PC e almeno 30 su telefono medio, con misure prima e dopo in LEARNINGS; un'ora di gioco non fa crescere la memoria senza fine.
 - **GDD:** 13.2 · **File:** `MapStreamer`, `VFXController`, `CarRenderer`, `Assets`
-- **Dopo:** 7.2
+- **Dopo:** 8.2
 - **Serve l'autore:** provare su un telefono vero.
 
-### [ ] 7.4 Statistiche e protezione
+### [ ] 8.4 Statistiche e protezione
 - **Vedrai:** nella pagina Creator di Roblox i grafici di chi entra, clicca, compra e torna. Un elenco segnala i giocatori sospetti.
 - **Da fare:** `MetricsService` con tutte le misure del GDD 13.8; segnalazione di chi ha click esatti quasi identici per molte corse; prova di ogni remote con dati falsi, ripetuti e troppo frequenti.
 - **Finito quando:** ogni passaggio iniziale arriva nelle statistiche; nessun remote permette di ottenere monete, distanza, auto o premi; la segnalazione non punisce da sola nessuno.
 - **GDD:** 13.6, 13.8 · **File:** `Services/MetricsService`, tutti i Service con remote
-- **Dopo:** 7.3
+- **Dopo:** 8.3
 
-### [ ] 7.5 Gioco in inglese
+### [ ] 8.5 Nomi definitivi
+- **Vedrai:** gioco, auto, zone, souvenir, vernici, eventi, container e modalità hanno il loro nome vero, uguale in ogni schermata.
+- **Da fare:** elenco di tutti i nomi attuali con due o tre proposte ciascuno, in italiano e in inglese, da far scegliere all'autore; controllo che siano originali, facili da leggere e accettati dal filtro dei testi di Roblox; nomi scelti in `Texts` e nel GDD. Gli id si cambiano qui, con i loro modelli, o mai più: dopo la pubblicazione restano fissi.
+- **Finito quando:** l'autore ha approvato ogni nome nelle due lingue; nessun nome provvisorio resta in `Texts` o nel GDD; un test conferma che ogni auto, zona, souvenir, evento e container ha un nome.
+- **GDD:** 5.2, 6.2, 8, 9.1, 9.4, 16 · **File:** `Shared/Texts`, `docs/GDD.md`, `tests/TextsTest`; i `*Config` e gli `Assets` solo se cambia un id
+- **Dopo:** 8.4
+- **Serve l'autore:** scegliere i nomi, compreso quello del gioco.
+
+### [ ] 8.6 Gioco in inglese
 - **Vedrai:** cambi lingua dell'account e tutto il gioco è in inglese, senza parole tagliate.
-- **Da fare:** traduzione completa in `Texts`, scelta automatica della lingua, controllo di ogni schermata.
+- **Da fare:** traduzione completa in `Texts` con i nomi scelti in 8.5, scelta automatica della lingua, controllo di ogni schermata.
 - **Finito quando:** un test conferma che ogni testo esiste nelle due lingue; nessun testo per i giocatori è fuori da `Texts`; una lingua non prevista usa l'inglese.
 - **GDD:** 12 (lingua) · **File:** `Shared/Texts`, `UIController`, `tests/TextsTest`
-- **Dopo:** 7.4
+- **Dopo:** 8.5
 
-### [ ] 7.6 Bilanciamento
+### [ ] 8.7 Bilanciamento
 - **Vedrai:** la progressione scorre: prime auto subito, poi attese che crescono, e ogni auto avvicina una zona nuova.
-- **Da fare:** simulazione di giocatori scarsi, medi e bravi fino all'ultima auto; tabella con corse per auto, zone raggiunte, peso della fortuna, rarità tipiche e frequenza vera di ogni evento, resa di Solo, PvP e Box; regolazione dei `*Config`.
+- **Da fare:** simulazione di giocatori scarsi, medi e bravi fino all'ultima auto; tabella con corse per auto, zone raggiunte, peso della fortuna, rarità tipiche e frequenza vera di ogni evento, resa di Solo, PvP, Box e container; regolazione dei `*Config`.
 - **Finito quando:** le regole del GDD 5.1, 8 e 9 sono verificate dai test; l'abilità premia nel lungo periodo ma la singola gara resta incerta; l'autore approva la tabella e i valori non sono più "provvisori".
 - **GDD:** 5, 8, 9 · **File:** tutti i `*Config`, `tests/EconomyTest`
-- **Dopo:** 7.5
+- **Dopo:** 8.6
 - **Serve l'autore:** approvare i ritmi.
 
-### [ ] 7.7 Prova con giocatori veri
+### [ ] 8.8 Prova con giocatori veri
 - **Vedrai:** amici e tester giocano il gioco completo, e i problemi trovati spariscono.
 - **Da fare:** eseguire e spuntare l'intera lista del GDD 15; preparare una breve scheda di domande per i tester; correggere i bug e il punto in cui escono più persone.
 - **Finito quando:** tutte le voci del GDD 15 sono verificate con una prova indicata; nessun bug grave aperto; i tester nuovi capiscono il gioco senza spiegazioni.
 - **GDD:** 13.8, 14, 15 · **File:** dove servono le correzioni
-- **Dopo:** 7.6
+- **Dopo:** 8.7
 - **Serve l'autore:** trovare i tester e raccogliere le risposte.
 
-### [ ] 7.8 Pronto per il lancio
+### [ ] 8.9 Pronto per il lancio
 - **Vedrai:** la pagina del gioco con nome, icona, copertina e descrizione, più i primi aggiornamenti già pronti da pubblicare.
 - **Da fare:** testi della pagina in due lingue; idea chiara per icona e copertina (auto minuscola, strada infinita, fine luminosa); almeno due aggiornamenti piccoli in pull request separate; procedura di pubblicazione e di ritorno alla versione precedente.
 - **Finito quando:** nome e immagini mostrano il gioco vero; gli aggiornamenti passano i controlli e cambiano solo configurazione e modelli; l'autore ha pubblicato.
 - **GDD:** 14 · **File:** `docs/`, configurazioni e modelli degli aggiornamenti
-- **Dopo:** 7.7
-- **Serve l'autore:** nome definitivo, questionario sui contenuti di Roblox, immagini finali, pubblicazione.
+- **Dopo:** 8.8
+- **Serve l'autore:** questionario sui contenuti di Roblox, immagini finali, pubblicazione.
 
 ## Dopo il lancio
 
 Aggiornamenti piccoli e regolari, uno per pull request: un'auto, una zona, una pagina dell'Album o un meteo.
 
-Da decidere con l'autore, non iniziare senza richiesta (GDD 14 e 16): fantasmi del proprio record, avversari bot, livree, acquisti in Robux, rinascita.
+Da decidere con l'autore, non iniziare senza richiesta (GDD 14 e 16): fantasmi del proprio record, avversari bot, livree, altri acquisti in Robux, rinascita.

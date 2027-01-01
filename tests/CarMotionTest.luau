@@ -36,6 +36,24 @@ return {
 		assert(RUSTY.idleShare > 0 and RUSTY.hopStuds > 0 and RUSTY.launchDegrees > 0)
 	end,
 
+	["Bubble rimbalza più in alto di tutte e Bassline molleggia a tempo con le casse"] = function()
+		local bubble, bassline = CarConfig.CARS.Bubble.motion, CarConfig.CARS.Bassline.motion
+		assert(bubble.hopStuds > RUSTY.hopStuds and bubble.hopStuds > bassline.hopStuds)
+		assert(bassline.hopsPerSecond == CarMotion.PULSES_PER_SECOND)
+	end,
+
+	["le casse si gonfiano a ogni battito, mai oltre il massimo né sotto la loro misura"] = function()
+		local beat = 1 / CarMotion.PULSES_PER_SECOND
+		assert(CarMotion.getPulse(0, 0) == CarMotion.MAX_PULSE)
+		assert(CarMotion.getPulse(beat * 0.9, 0) < 1.01)
+		-- Un'onda in ritardo si gonfia quando tocca a lei.
+		assert(math.abs(CarMotion.getPulse(beat * 0.25, 0.25) - CarMotion.MAX_PULSE) < 1e-9)
+		for step = 0, 100 do
+			local pulse = CarMotion.getPulse(step / 37, 0.4)
+			assert(pulse >= 1 and pulse <= CarMotion.MAX_PULSE)
+		end
+	end,
+
 	["alla partenza il muso si alza, non va mai sotto e torna giù"] = function()
 		assert(CarMotion.getLaunchDegrees(RUSTY, 0) == 0)
 		assert(CarMotion.getLaunchDegrees(RUSTY, RUSTY.launchSeconds) == 0)

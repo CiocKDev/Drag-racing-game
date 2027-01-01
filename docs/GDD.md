@@ -256,7 +256,7 @@ L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che s
 
 **Numero, velocità e prezzi non sono fissati.** Valgono queste regole:
 
-- **[R]** Le auto si comprano con le monete. La prima è gratuita.
+- **[R]** Le auto si comprano con le monete o si trovano nei container (sezione 9.4). La prima è gratuita.
 - Ogni auto ha un potenziale maggiore della precedente. Il salto deve notarsi subito.
 - **[R]** La seconda si compra dopo circa 7–8 vittorie 1v1; poi l'attesa cresce. Le ultime devono essere molto difficili da sbloccare: le Leggendarie chiedono da circa 150 a oltre 400 vittorie ciascuna **[P]**.
 - Ogni nuova auto dovrebbe avvicinare o far raggiungere una zona nuova. **[P]** Ogni auto ha circa un terzo di potenziale in più della precedente.
@@ -366,6 +366,17 @@ Nei giochi "Throw a ..." la distanza non dà solo un numero: decide **che cosa s
 - **Lungo:** Album, tutte le auto, fine della mappa.
 - **Regalo giornaliero:** cresce con i giorni di gioco. Saltare un giorno non azzera i progressi.
 
+### 9.4 I container
+
+- **[R]** Un container contiene **un'auto intera**, spesso rara. Si compra con le monete o in Robux. Deve essere difficile da ottenere.
+- **[R]** Prima di comprare si vede quali auto può contenere. **[P]** Accanto a ognuna c'è la sua percentuale, che Roblox rende obbligatoria per gli acquisti in Robux.
+- **[R]** Un'animazione di apertura svela l'auto.
+- **[P]** Il nome "container" è provvisorio; "Box" indica già il posto delle auto esposte (sezione 9.2).
+- **[P]** Contiene solo auto che si comprano anche nel garage: così nessuna dipende dal caso o dai Robux. Il container è una scommessa: può dare presto un'auto rara, ma ottenere un'auto precisa costa in media più che comprarla.
+- **[R] Doppioni:** un'auto già posseduta diventa **monete**. **[P]** Quante dipende dal prezzo dell'auto trovata, ma sono sempre meno del prezzo del container: aprire container non fa guadagnare.
+- Il server estrae e salva il risultato prima dell'animazione: chi esce a metà non perde nulla.
+- **Robux:** valgono le [regole di Roblox sugli oggetti casuali a pagamento](https://create.roblox.com/docs/production/monetization/paid-random-items.md). Chi ha `ArePaidRandomItemsRestricted` non può comprarli in Robux. Le monete non si vendono in Robux: altrimenti le stesse regole varrebbero anche per i container a monete.
+
 ## 10. Lobby
 
 **[R]** È il punto iniziale, dove si sceglie la modalità e si comprano auto e potenziamenti.
@@ -443,6 +454,7 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | Fine tempo | L'auto si ferma con il suo oggetto (sezione 8.2; paracadute finché non ce l'ha), sgommata, contatore che scatta |
 | Vittoria | L'auto fa un giro su sé stessa, fuochi d'artificio, pioggia di monete |
 | Acquisto auto | Telo che vola via, riflettori, coriandoli |
+| Apertura di un container **[P]** | Il container trema, luce dalle fessure del colore della fascia, porte che si spalancano, fumo, l'auto che appare |
 
 **Scie [R]:** sempre visibili, due per auto, più lunghe con la velocità, con colore diverso per ogni auto.
 
@@ -530,10 +542,12 @@ ReplicatedStorage
 │   ├── SouvenirConfig    (souvenir e vernici, sezione 9.1) [N]
 │   ├── EventConfig       (eventi del server, sezione 10.1) [N]
 │   ├── MissionConfig     (missioni e regalo, sezione 9.3) [N]
+│   ├── ContainerConfig   (container: prezzi, auto e probabilità, sezione 9.4)
 │   ├── Types             (tipi condivisi)
 │   └── Texts             (testi tradotti)
 ├── Assets
 │   ├── Cars
+│   ├── Brakes            (i modi di fermarsi, sezione 8.2)
 │   ├── ZoneModules
 │   ├── MapLOD
 │   ├── Souvenirs
@@ -549,6 +563,7 @@ ServerScriptService
     ├── GhostService      (registra le corse e le dà come ombre)
     ├── RaceService       (stato gara, validazione, risultato)
     ├── ShopService       (acquisti e selezione auto)
+    ├── ContainerService  (acquisto ed estrazione dei container, sezione 9.4)
     ├── LeaderboardService
     ├── AlbumService      (souvenir, Album, vernici) [N]
     ├── BoxService        (monete offline, sezione 9.2) [N]
@@ -563,6 +578,7 @@ StarterPlayer/StarterPlayerScripts
     ├── LobbyController   (passaggio lobby-gara)
     ├── GarageController  (auto sulle pedane)
     ├── UpgradeController (pannello dei potenziamenti)
+    ├── ContainerController (container in lobby: contenuto, acquisto e apertura)
     ├── AlbumController   (l'Album, una pagina per zona)
     ├── MapController     (la mappa delle zone)
     ├── FriendsController (inviti e gara tra amici in lobby)
@@ -692,15 +708,16 @@ Si corregge prima il punto in cui escono più giocatori, poi si aggiungono conte
 | **3. PvP** | Code, 1v1, Multiplayer, sincronizzazione, gare tra amici e rivincita **[N]** | Tutti i giocatori vedono la stessa classifica |
 | **4. Spettacolo** | Animazioni, scie, scene degli eventi rari, suoni | Ogni evento della sezione 11.2 ha la sua animazione |
 | **5. Contenuti** | Tutte le auto e le zone scelte, classifiche, tutorial, Box, missioni, eventi del server **[N]** | Il gioco è completo su PC e mobile |
-| **6. Pubblicazione** | Prestazioni, bilanciamento, icona, copertina, traduzione, statistiche e primi aggiornamenti già pronti **[N]** | Test con giocatori veri superato |
+| **6. Container** | Container a monete e in Robux, apertura, doppioni (sezione 9.4) | Un container dà sempre qualcosa di utile e le percentuali mostrate sono vere |
+| **7. Pubblicazione** | Nomi definitivi, prestazioni, bilanciamento, icona, copertina, traduzione, statistiche e primi aggiornamenti già pronti **[N]** | Test con giocatori veri superato |
 
-**Dopo la pubblicazione, da decidere:** fantasmi del proprio record, avversari bot, livree oltre alle vernici, acquisti in Robux.
+**Dopo la pubblicazione, da decidere:** fantasmi del proprio record, avversari bot, livree oltre alle vernici, altri acquisti in Robux.
 
 **[N] Aggiornamenti regolari:** piccoli e frequenti, meglio se in un giorno fisso vicino al fine settimana. Ognuno aggiunge una cosa visibile: un'auto, una zona, una pagina dell'Album o un meteo. Per questo la regola "si aggiunge solo dalla configurazione" è essenziale.
 
 **[N] Pagina del gioco:** copertina con una sola idea chiara (l'auto minuscola, la strada infinita, la fine luminosa). Nome e immagini devono mostrare ciò che si gioca davvero, senza puntare sulle ricompense.
 
-Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere fortuna: qui pesa molto e toglierebbe equità al PvP, e gli oggetti casuali a pagamento sono soggetti a regole Roblox da verificare prima.
+**[R]** L'unico acquisto in Robux previsto è il container (sezione 9.4). Per altri, preferire l'estetica ed evitare di vendere fortuna in gara: qui pesa molto e toglierebbe equità al PvP.
 
 ## 15. Controlli finali
 
@@ -737,7 +754,10 @@ Se si aggiungono acquisti in Robux, preferire l'estetica. Evitare di vendere for
 | Numero massimo di giocatori | Piccolo gruppo, da definire |
 | Si può potenziare un'auto? | No, si comprano solo auto nuove |
 | Lingua | Italiano, poi inglese |
-| Acquisti in Robux | Nessuno all'inizio |
+| Acquisti in Robux | Solo i container (sezione 9.4) |
+| Doppioni dei container | Monete, sempre meno del prezzo del container |
+| Auto esclusive dei container | Nessuna; da confermare |
+| Nomi definitivi | Da scegliere tutti insieme nel punto 8.5 della ROADMAP |
 | Souvenir, Box, missioni, eventi del server **[N]** | Inclusi, da confermare |
 | Rinascita (ripartire da capo in cambio di un bonus) **[N]** | Esclusa; da rivalutare se i giocatori finiscono le auto |
 

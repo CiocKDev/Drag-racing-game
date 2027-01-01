@@ -20,6 +20,19 @@ Provato su Rusty (2.9) e sulla Città al Neon (2.8): se per altri modelli qualco
 
 Claude Code e Vector non modificano mai la scena nello stesso momento: Claude aspetta la risposta finale di Vector. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
 
+## Prima si riusa, senza che si capisca
+
+**[R] Prima di chiedere un modello nuovo Claude guarda quelli già fatti** (`blender/*.rbxm`) e riusa ciò che si può trasformare. Chi gioca non deve accorgersene: ogni zona deve sembrare fatta apposta. Riusare fa risparmiare lavoro e crediti di Vector, e la stessa forma si carica una volta sola.
+
+- **Si riusano** gli oggetti secondari e di sfondo: piante, folla, lampioni, casse, panchine, chioschi, scogli, case lontane.
+- **Non si riusano** in un'altra zona l'elemento gigante, i modelli che la rendono riconoscibile, le auto, i modi di fermarsi e i souvenir.
+- **Si cambiano almeno tre cose:** colori (ogni pezzo ne ha uno solo, quindi basta cambiarlo), materiale (neve, metallo, neon), misura, rotazione, pezzi tolti o aggiunti, insegna, movimento, oggetti accanto. Solo colore o solo misura non bastano.
+- **Deve avere senso nel tema:** gli scogli diventano ghiaccio o meteoriti, il chiosco dei gelati una bancarella di cioccolata calda. Se il modello resta riconoscibile o fuori posto, se ne fa uno nuovo.
+- **Lontano dall'originale:** mai lo stesso modello trasformato in due zone vicine, se è in primo piano. Dentro una zona le copie uguali non stanno affiancate: si alternano con altri oggetti e cambiano rotazione, misura o colore.
+- **Le modifiche si fanno nello script della zona**, su una copia: il `.rbxm` originale non si tocca, perché lo usa un'altra zona. Se cambia la misura, si ricontrolla lo spazio libero sopra e accanto alla strada.
+
+Nel messaggio che chiede di usare Vector, Claude scrive in una riga quali modelli riusa e come li trasforma, e chiede solo quelli che mancano davvero.
+
 ## Prima di iniziare
 
 I controlli e l'esportazione usano solo il programma Blender (`scripts/modelli.sh`). Il server MCP `blender` serve solo per guardare o correggere una scena aperta; se manca e serve, Claude dà all'autore questi passi:
@@ -38,7 +51,7 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 **[R] Si lavora a blocchi, non un modello per volta:** l'autore interviene in due momenti soli, per dire sì a Vector e per approvare lo stile di tutti i modelli. I passi 3 e 5 li fa Claude con la skill `vector` (`.claude/skills/vector/SKILL.md`); se il controllo del computer non è disponibile, o se l'autore preferisce, li fa lui a mano come scritto qui.
 
 1. **Prima tutto il resto.** Claude finisce ciò che non dipende dai modelli: codice, test, sfondi, atmosfera. Lascia liberi gli spazi per i modelli di Vector, con le misure già decise, e lo verifica.
-2. **Tutte le richieste insieme.** Un solo messaggio che chiede se farli con Vector, con una richiesta per modello, ognuna in un blocco da copiare (schema sotto), in ordine di importanza e con il nome del file da salvare. Poi Claude si ferma e aspetta il sì.
+2. **Tutte le richieste insieme**, solo per i modelli che non si possono ricavare da quelli già fatti. Un solo messaggio che chiede se farli con Vector, con una richiesta per modello, ognuna in un blocco da copiare (schema sotto), in ordine di importanza e con il nome del file da salvare. Poi Claude si ferma e aspetta il sì.
 3. **Costruzione in Vector.** Claude con la skill. A mano, l'autore per ogni richiesta: file Blender nuovo, richiesta in Vector, stile approvato, file salvato in `blender/<Id>.blend`. Avvisa quando ci sono tutti. Se ne segnala uno prima, Claude lo controlla subito ma non chiede di importarlo.
 4. **Controllo di tutti insieme.** `bash scripts/modelli.sh <Id> <Id> ...` stampa misure, triangoli e difetti, pulisce i file, scrive `build/<Id>.glb` e `.json` e una sola immagine, `build/modelli.png`. Claude confronta con le richieste. Se un file ha un altro nome ne fa una copia con quello giusto; gli originali vanno spostati in `build/`, perché contengono il percorso del computer e la repo è pubblica. I difetti piccoli li corregge da sé; per quelli grandi scrive una sola richiesta di correzione.
 5. **Importazione di tutti insieme.** Claude con la skill, dopo l'approvazione dello stile. A mano, Claude dà una tabella: `.glb` da importare → nome con cui salvarlo. L'autore apre Studio con l'account o il gruppo che pubblicherà il gioco, importa ogni `.glb` con il 3D Importer senza sistemare niente, poi click destro → *Save / Export* → *Save to File…* → `build/<Id>-studio.rbxm`. Avvisa quando ha finito.
@@ -47,10 +60,11 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 | Modelli | Script dopo l'importazione | Risultato |
 |---|---|---|
 | Auto | `lune run scripts/prepara-auto <Id>` | `Assets/Cars/<Id>.rbxm`, controllato da `tests/CarModelTest.luau` |
-| Zona e souvenir | `lune run scripts/prepara-zona`, poi `lune run scripts/costruisci-citta` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
+| Modo di fermarsi | `lune run scripts/prepara-freno <Id auto>`, da `<Id auto>Brake` | `Assets/Brakes/<Id auto>.rbxm`, controllato da `tests/BrakeModelTest.luau` |
+| Zona e souvenir | `lune run scripts/prepara-zona <id zona>`, poi `lune run scripts/costruisci-<zona>` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
 | Effetti, come la bombola del nitro | `lune run scripts/prepara-vfx <Id>` | `Assets/VFX/<Id>.rbxm` |
 
-I due script delle zone oggi valgono per la Città al Neon: la prossima zona aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.
+Ogni zona nuova aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`, fatto con i pezzi comuni di `blocchi-zona.luau` (l'esempio è `costruisci-spiaggia`). Finché un modello di Vector manca, il suo posto resta vuoto. Tanti oggetti piccoli si chiedono a Vector in un file solo, in fila lungo X a distanza fissa e con i pezzi chiamati `<Oggetto>_<Pezzo>`: `KITS` in `prepara-zona` li divide in un `.rbxm` ciascuno. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.
 
 **Nel file Blender:** un oggetto vuoto per ogni Attachment delle auto; un oggetto vuoto `<Pezzo>Pivot` dove un pezzo si muove (lo aggiunge `modelli.sh` se il pezzo ha un'origine sua); la proprietà `Neon` sui pezzi luminosi (la mette `modelli.sh` in base al nome) e `Glow` su quelli che illuminano la strada.
 

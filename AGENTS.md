@@ -123,7 +123,7 @@ return RaceService
 
 ## Spazio e modelli
 
-**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. **Per ogni modello importante** (auto, modo di fermarsi, oggetto grande o in primo piano, souvenir, effetto) **Claude chiede sempre prima se farlo con Vector**, anche fuori da `/punto`: una domanda sola per tutti i modelli. Se l'autore dice sì, Claude usa la skill `vector` e fa tutto lui sul computer dell'autore, che approva solo lo stile. Senza un sì non ne fa una sua versione, salvo che l'autore gliela chieda. Gli sfondi delle zone li fa Claude, senza chiedere. `punto.sh` mostra già il metodo quando serve.
+**[R] Ogni modello 3D nuovo o da rifare si crea seguendo [docs/MODELLI.md](docs/MODELLI.md)**, da leggere prima di iniziare. **Per ogni modello importante** (auto, modo di fermarsi, oggetto grande o in primo piano, souvenir, effetto) **Claude chiede sempre prima se farlo con Vector**, anche fuori da `/punto`: una domanda sola per tutti i modelli. Se l'autore dice sì, Claude usa la skill `vector` e fa tutto lui sul computer dell'autore, che approva solo lo stile. Senza un sì non ne fa una sua versione, salvo che l'autore gliela chieda. Gli sfondi delle zone li fa Claude, senza chiedere. **[R] Prima si riusano i modelli già fatti**, trasformati in modo che non si riconoscano (regole in `docs/MODELLI.md`): a Vector si chiede solo ciò che manca. `punto.sh` mostra già il metodo quando serve.
 
 Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 
@@ -134,6 +134,7 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 - **Bombola del Mega Nitro:** `Assets/VFX/NitroBottle`, in piedi, pivot al centro della base, ugello in alto. Larga al massimo 1,6 studs e alta 3,4. `LuckShow` ne mette due sul cofano e aggiunge le fiamme; senza modello si vedono solo quelle degli scarichi.
 - **Vernici:** le parti dell'auto che cambiano colore hanno l'attributo `PaintSlot` = `Body` (carrozzeria) o `Accent` (secondo colore); le altre non si verniciano mai.
 - **Ruote:** i pezzi che girano con una ruota, come i cerchi, hanno l'attributo `Wheel` = nome della ruota.
+- **Pezzi che pulsano a ritmo**, come le casse di Bassline: attributo `Pulse` = ritardo in parti di battito, da 0 a 1. Lo mettono gli script ai pezzi chiamati `SpeakerCone…` e `Wave1`, `Wave2`…, uno per cono: crescono attorno al loro centro.
 - **Modulo di zona:** Model con pivot all'inizio, al centro della strada, a Y = 0, che si estende verso -Z. Attributo `LengthStuds`. Nome: id zona + numero, `IceZone01`.
 - **Lati della strada** (misure della Città al Neon, valide per tutte le zone), in studs dal centro: fino a 38 niente sotto i 40 di altezza; da 41 marciapiede; da 62 modelli in primo piano, alti 28–68; da 150 sfondo medio, 120–200; da 300 sfondo lontano, 210–340. Un modulo è lungo 300 studs e ha al massimo 300 pezzi. Ordine dei moduli, cielo, luce e musica: `modules` e `look` in `ZoneConfig`. Portale d'ingresso: `portal`, sempre in `ZoneConfig`; lo costruisce `RoadLandmarks`, non serve un modello.
 - **Elementi animati:** attributo `Motion` (i nomi sono in `SceneryMotion`) e `MotionPhase` da 0 a 1. **Insegne:** attributo `SignText` sul pannello, chiave di `Texts.SCENERY_SIGNS`; la scritta va sulla faccia +Z.

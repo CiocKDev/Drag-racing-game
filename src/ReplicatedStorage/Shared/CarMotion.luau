@@ -63,6 +63,10 @@ local PARACHUTE_SWAY_DEGREES = 7 -- provvisorio
 -- Chi vince fa un giro su sé stesso.
 local VICTORY_TURN_SECONDS = 1.5 -- provvisorio
 
+-- Casse e onde di bassi: a ogni battito si gonfiano di colpo e tornano piano.
+local PULSE_SHARE = 0.16 -- provvisorio
+local PULSES_PER_SECOND = 2 -- provvisorio
+
 -- Per le auto che non ne hanno ancora uno loro.
 local STILL: Types.CarMotionStyle = {
 	idleShare = 0,
@@ -84,6 +88,8 @@ local CarMotion = {
 	BRAKE_POSE_SECONDS = BRAKE_POSE_SECONDS,
 	PARACHUTE_SECONDS = PARACHUTE_SECONDS,
 	VICTORY_TURN_SECONDS = VICTORY_TURN_SECONDS,
+	MAX_PULSE = 1 + PULSE_SHARE,
+	PULSES_PER_SECOND = PULSES_PER_SECOND,
 	GEAR_COUNT = GEAR_COUNT,
 	GEAR_SECONDS = GEAR_SECONDS,
 }
@@ -187,6 +193,13 @@ function CarMotion.getParachutePose(brakeSeconds: number): (number, number)
 		openness = (1 - progress) / PARACHUTE_CLOSE_SHARE
 	end
 	return openness, PARACHUTE_SWAY_DEGREES * math.sin(progress * 5 * math.pi)
+end
+
+-- Quante volte la sua misura è grande un pezzo che pulsa. phase è il suo ritardo in parti di battito, da
+-- 0 a 1.
+function CarMotion.getPulse(seconds: number, phase: number): number
+	local progress = (seconds * PULSES_PER_SECOND - phase) % 1
+	return 1 + PULSE_SHARE * (1 - progress) ^ 2
 end
 
 -- Radianti di cui è girata l'auto che ha vinto: un giro intero, piano all'inizio e alla fine.
