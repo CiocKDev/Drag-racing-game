@@ -5,10 +5,23 @@ local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
 
 local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
+local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local NO_COINS = { distanceCoins = 0, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
 
 return {
+	["è arrivato in fondo chi si è fermato nell'ultima zona, anche grazie a un evento"] = function()
+		local lastStart = ZoneConfig.getZoneStart(#ZoneConfig.ZONES)
+		for _, field in { "bestDistance", "bestLuckyDistance" } do
+			local data = PlayerData.new()
+			assert(not PlayerData.hasReachedEnd(data))
+			data[field] = lastStart - 0.1
+			assert(not PlayerData.hasReachedEnd(data), field)
+			data[field] = lastStart
+			assert(PlayerData.hasReachedEnd(data), field)
+		end
+	end,
+
 	["la serie conta vittorie o sconfitte di fila, e la bravura segue le corse senza eventi rari"] = function()
 		local data = PlayerData.new()
 		local car = PlayerData.getSelectedCar(data)

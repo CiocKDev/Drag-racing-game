@@ -125,6 +125,16 @@ export type ZoneLook = {
 	groundHex: string,
 	-- Spartitraffico e paletti, luminosi.
 	lineHex: string,
+	-- Se ci sono, un colore per modulo di strada, a turno, al posto di lineHex.
+	lineHexes: { string }?,
+}
+
+-- Lo sfondo lontano di una zona: modelli di Assets/ZoneHorizons, a turno, e quello del traguardo in fondo
+-- alla strada. skyScale allontana il fondale del cielo, che deve stare dietro a tutto.
+export type ZoneHorizon = {
+	modules: { string },
+	goal: string,
+	skyScale: number,
 }
 
 -- Il portale da cui si entra in una zona. Le misure, uguali per tutti, sono in ZoneConfig.PORTAL.
@@ -163,6 +173,8 @@ export type ZoneData = {
 	-- sono meno dei moduli si ricomincia dal primo.
 	modules: { string }?,
 	look: ZoneLook,
+	-- Senza, oltre i moduli di strada si vede solo il cielo.
+	horizon: ZoneHorizon?,
 	-- La prima zona non ce l'ha: si parte già dentro.
 	portal: ZonePortal?,
 }

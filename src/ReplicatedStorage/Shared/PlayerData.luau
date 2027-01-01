@@ -83,6 +83,12 @@ function PlayerData.getZoneState(data: Types.PlayerData, zoneIndex: number): Typ
 	return if zoneIndex <= ZoneConfig.getZoneIndexAt(farthestDistance) then "Seen" else "Hidden"
 end
 
+-- true se una sua corsa è finita nell'ultima zona, anche grazie a un evento: il suo nome va in fondo
+-- alla strada.
+function PlayerData.hasReachedEnd(data: Types.PlayerData): boolean
+	return ZoneConfig.isLastZone(math.max(data.bestDistance, data.bestLuckyDistance))
+end
+
 -- true se il giocatore non è mai stato in questa zona: il suo nome non va scritto da nessuna parte.
 function PlayerData.isZoneHidden(data: Types.PlayerData, zoneId: string): boolean
 	for index, zone in ZoneConfig.ZONES do

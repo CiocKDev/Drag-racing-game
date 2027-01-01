@@ -409,7 +409,7 @@ function RaceMath.getEventDistance(
 		local range = farthest - slowdownStart
 		distance = farthest - range * math.exp((slowdownStart - distance) / range)
 	end
-	return math.max(distance, normalDistance)
+	return math.min(math.max(distance, normalDistance), ZoneConfig.LAST_STOP_METER)
 end
 
 -- Quanto dura la frenata per fermarsi entro maxDistance metri. Le auto più veloci frenano prima.
@@ -451,7 +451,10 @@ function RaceMath.applyLuck(run: Types.Run, luckResult: Types.LuckResult)
 		finishedRun,
 		if coversBrake
 			then luckResult.distance - finishedRun.distance
-			else RaceConfig.MAX_BRAKE_DISTANCE
+			else math.min(
+				RaceConfig.MAX_BRAKE_DISTANCE,
+				ZoneConfig.LAST_STOP_METER - luckResult.distance
+			)
 	)
 	run.luckBoost = {
 		brakeSeconds = brakeSeconds,
@@ -476,7 +479,7 @@ function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): num
 	local boost = run.luckBoost
 	local normalDistance = RaceMath.getMotorDistance(run, elapsedSeconds)
 	if not boost then
-		return normalDistance
+		return math.min(normalDistance, ZoneConfig.LAST_STOP_METER)
 	end
 	local progress = math.clamp(
 		(elapsedSeconds - boost.startSeconds) / (boost.finishSeconds - boost.startSeconds),
@@ -484,7 +487,9 @@ function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): num
 		1
 	)
 	-- La spinta parte e finisce da zero: niente strappi.
-	return normalDistance + boost.bonusDistance * progress ^ 2 * (3 - 2 * progress)
+	local distance = normalDistance + boost.bonusDistance * progress ^ 2 * (3 - 2 * progress)
+	-- Nessuno supera la fine della strada, qualunque siano auto ed evento.
+	return math.min(distance, ZoneConfig.LAST_STOP_METER)
 end
 
 -- Istante in cui si accende la prima luce: prima, tenere premuto non carica il motore.

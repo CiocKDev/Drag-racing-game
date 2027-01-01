@@ -142,10 +142,10 @@ local LuckConfig = {
 	WORLD_END = WORLD_END,
 	-- La scintilla: probabilità vera di FINE DEL MONDO per chi azzecca tutti i cambi.
 	WORLD_END_CHANCE = 1 / 1000,
-	-- FINE DEL MONDO si ferma tra queste due quote della strada. Gli altri eventi non superano la
+	-- FINE DEL MONDO si ferma tra queste due quote della strada, da cui si vede il monumento. Gli altri eventi non superano la
 	-- prima; oltre la seconda resta lo spazio per la frenata.
-	WORLD_END_MIN_SHARE = 0.95, -- provvisorio
-	WORLD_END_MAX_SHARE = 0.97, -- provvisorio
+	WORLD_END_MIN_SHARE = 0.985, -- provvisorio
+	WORLD_END_MAX_SHARE = 0.99, -- provvisorio
 	-- Oltre questa quota della strada gli altri eventi rendono sempre meno, senza mai raggiungere
 	-- WORLD_END_MIN_SHARE: così un'auto migliore va sempre un po' più lontano.
 	SLOWDOWN_SHARE = 0.5, -- provvisorio

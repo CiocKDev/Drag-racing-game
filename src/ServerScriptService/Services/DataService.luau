@@ -30,6 +30,8 @@ local DataService = {}
 
 local function sendData(player: Player, profile: Profile)
 	Remotes.DataUpdate:FireClient(player, profile.Data)
+	-- Gli attributi arrivano da soli a tutti, anche a chi entra dopo: li legge ArrivalBoards.
+	player:SetAttribute("HasReachedEnd", PlayerData.hasReachedEnd(profile.Data))
 end
 
 local function onPlayerAdded(player: Player)

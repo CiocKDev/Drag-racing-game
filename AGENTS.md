@@ -47,7 +47,7 @@ Il percorso in `src/` è identico a quello in Studio. **La repo è la fonte di v
 |---|---|
 | Formule, configurazioni, testi, tipi condivisi | `src/ReplicatedStorage/Shared/` |
 | Remote, un file ciascuno | `src/ReplicatedStorage/Remotes/<Nome>.model.json` |
-| Modelli 3D ed effetti, un `.rbxm` ciascuno | `src/ReplicatedStorage/Assets/{Cars,Brakes,ZoneModules,MapLOD,Souvenirs,VFX}/` |
+| Modelli 3D ed effetti, un `.rbxm` ciascuno | `src/ReplicatedStorage/Assets/{Cars,Brakes,ZoneModules,ZoneHorizons,MapLOD,Souvenirs,VFX}/` |
 | Logica del server | `src/ServerScriptService/Services/<Nome>Service.luau` |
 | Librerie esterne, mai modificate | `src/ServerScriptService/Vendor/` |
 | Logica del client | `src/StarterPlayer/StarterPlayerScripts/Controllers/` |
@@ -138,6 +138,7 @@ Scelte tecniche provvisorie, valide per tutti finché non cambiano qui:
 - **Modulo di zona:** Model con pivot all'inizio, al centro della strada, a Y = 0, che si estende verso -Z. Attributo `LengthStuds`. Nome: id zona + numero, `IceZone01`.
 - **Lati della strada** (misure della Città al Neon, valide per tutte le zone), in studs dal centro: fino a 38 niente sotto i 40 di altezza; da 41 marciapiede; da 62 modelli in primo piano, alti 28–68; da 150 sfondo medio, 120–200; da 300 sfondo lontano, 210–340. Un modulo è lungo 300 studs e ha al massimo 300 pezzi. Ordine dei moduli, cielo, luce e musica: `modules` e `look` in `ZoneConfig`. Portale d'ingresso: `portal`, sempre in `ZoneConfig`; lo costruisce `RoadLandmarks`, non serve un modello.
 - **Elementi animati:** attributo `Motion` (i nomi sono in `SceneryMotion`) e `MotionPhase` da 0 a 1. **Insegne:** attributo `SignText` sul pannello, chiave di `Texts.SCENERY_SIGNS`; la scritta va sulla faccia +Z.
+- **Sfondo lontano (facoltativo):** `horizon` in `ZoneConfig` elenca i modelli di `Assets/ZoneHorizons`. Un tratto è lungo 1500 studs, largo fino a 12000, con al massimo 260 pezzi e niente entro 400 dal centro (tranne il mare di fondo); `goal` è il traguardo che si vede da tutta la zona. In queste zone i modelli dei moduli restano bassi, altrimenti lo nascondono. L'esempio è `costruisci-arcobaleno`.
 - **`MapLOD/<id zona>`:** la zona intera semplificata, stessi pivot e verso dei moduli, `LengthStuds` = lunghezza della zona. **Souvenir:** `Assets/Souvenirs/<id>`, largo al massimo 4 studs, centro sull'origine, davanti verso -Z; senza modello si vede l'emoji.
 - Tutto `Anchored = true`, `CanCollide = false`, `CanQuery = false`, `CanTouch = false` (la lobby può avere collisioni).
 - Un modello finito va salvato come `.rbxm` nella cartella giusta: se resta solo in Studio, le altre AI non lo vedono. Mai due AI sullo stesso `.rbxm`: git non può unirli.

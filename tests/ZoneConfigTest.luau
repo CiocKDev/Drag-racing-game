@@ -1,5 +1,6 @@
 -- Controlla le zone e le corsie della strada.
 
+local LuckConfig = require("../src/ReplicatedStorage/Shared/LuckConfig")
 local RaceConfig = require("../src/ReplicatedStorage/Shared/RaceConfig")
 local RaceMath = require("../src/ReplicatedStorage/Shared/RaceMath")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
@@ -110,6 +111,37 @@ return {
 				total += count
 			end
 			assert(total == if zone.modules then zone.length / ZoneConfig.MODULE_LENGTH else 0)
+		end
+	end,
+
+	["la strada si dissolve fino alla fine, e il monumento sta solo nell'ultimo modulo"] = function()
+		assert(ZoneConfig.getDissolveShare(0) == 0)
+		assert(ZoneConfig.getDissolveShare(ZoneConfig.DISSOLVE_START_METER) == 0)
+		assert(ZoneConfig.getDissolveShare(ZoneConfig.LAST_STOP_METER) < 1)
+		assert(ZoneConfig.getDissolveShare(ZoneConfig.ROAD_LENGTH) == 1)
+		assert(ZoneConfig.getDissolveShare(ZoneConfig.ROAD_LENGTH + 500) == 1)
+		local lastIndex = ZoneConfig.LAST_STOP_METER / ZoneConfig.MODULE_LENGTH
+		for index = 0, lastIndex do
+			local isMonument = ZoneConfig.getModuleId(index) == "RainbowVoid13"
+			assert(isMonument == (index == lastIndex), `modulo {index}`)
+		end
+		-- Da dove si ferma FINE DEL MONDO la strada è costruita per altri 13 moduli: il monumento si vede.
+		local worldEndMeter = ZoneConfig.ROAD_LENGTH * LuckConfig.WORLD_END_MIN_SHARE
+		assert(ZoneConfig.LAST_STOP_METER - worldEndMeter <= 13 * ZoneConfig.MODULE_LENGTH)
+		assert(worldEndMeter >= ZoneConfig.DISSOLVE_START_METER, "i nomi sono troppo lontani")
+	end,
+
+	["nell'ultima zona le linee cambiano colore a ogni modulo, nelle altre no"] = function()
+		local first = ZoneConfig.getZoneStart(#ZoneConfig.ZONES) / ZoneConfig.MODULE_LENGTH
+		for index = 0, ZoneConfig.ROAD_LENGTH / ZoneConfig.MODULE_LENGTH - 2 do
+			local colorHex = ZoneConfig.getLineHex(index)
+			assert(string.match(colorHex, "^#%x%x%x%x%x%x$"), colorHex)
+			if index >= first then
+				assert(colorHex ~= ZoneConfig.getLineHex(index + 1), `modulo {index}`)
+			else
+				local look = ZoneConfig.getZoneAt(index * ZoneConfig.MODULE_LENGTH).look
+				assert(colorHex == look.lineHex)
+			end
 		end
 	end,
 

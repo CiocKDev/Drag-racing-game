@@ -241,11 +241,18 @@ local Texts = {
 	UPGRADES = "POTENZIAMENTI",
 	ZONE_DESTINATIONS = ZONE_DESTINATIONS,
 	SCENERY_SIGNS = SCENERY_SIGNS,
+	ARRIVALS_TITLE = "ARRIVATI ALLA FINE DELLA STRADA",
+	ARRIVALS_EMPTY = "Ancora nessuno: sarai tu il primo?",
 	ZONE_DISCOVERED = "SCOPERTA!",
 	ZONE_HIDDEN = "?",
 	ZONE_HIDDEN_NAME = "ZONA MISTERIOSA",
 	ZONE_NAMES = ZONE_NAMES,
 }
+
+-- I nomi di chi è arrivato in fondo alla strada.
+function Texts.formatArrivals(names: { string }): string
+	return if #names > 0 then table.concat(names, "  ★  ") else Texts.ARRIVALS_EMPTY
+end
 
 -- Un'auto di prova può non avere ancora un nome.
 function Texts.getCarName(carId: string): string

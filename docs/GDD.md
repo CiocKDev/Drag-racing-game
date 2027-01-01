@@ -239,6 +239,10 @@ Gli oggetti vicini alla strada devono essere grandi e semplici: ad alta velocit�
 ### 6.4 La fine della mappa
 L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che si dissolve nella luce, monumento finale, nomi dei giocatori del server che ci sono arrivati. Ci si arriva con FINE DEL MONDO oppure, a fine progressione, con le auto migliori, ottimi click e un evento raro.
 
+**[P]** Nell'ultimo modulo c'è il monumento, e nessuna auto ci entra. Nei moduli prima, dove la strada si dissolve, cartelli sospesi elencano i presenti nel server che hanno finito almeno una corsa nell'ultima zona, in qualsiasi momento. FINE DEL MONDO si ferma sotto quei cartelli, con il monumento in vista.
+
+**[R]** È la zona più vasta e ricca di dettagli, con l’orizzonte più lontano: deve sembrare davvero la fine della mappa. **[P]** Il paesaggio continua oltre i lati della strada, su un mare di nuvole, con montagne, isole volanti, pianeti e creature giganti. Il traguardo, un arcobaleno enorme con il monumento, si vede dall'inizio della zona e cresce avvicinandosi.
+
 ## 7. Stile grafico
 
 - **[R]** Cartoon, ispirato al mondo dei tuner giapponesi e dell'animazione automobilistica (l'idea nasce dai tuner di *Cars*).
@@ -519,6 +523,7 @@ ReplicatedStorage
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
+│   ├── HorizonMath       (sfondo lontano e traguardo di una zona)
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── ZoneTransition    (passaggio da una zona all'altra: quando, luce, lampo e nome)
@@ -549,6 +554,7 @@ ReplicatedStorage
 │   ├── Cars
 │   ├── Brakes            (i modi di fermarsi, sezione 8.2)
 │   ├── ZoneModules
+│   ├── ZoneHorizons
 │   ├── MapLOD
 │   ├── Souvenirs
 │   └── VFX
@@ -594,7 +600,9 @@ StarterPlayer/StarterPlayerScripts
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
+    ├── ZoneHorizon       (lo sfondo lontano e il traguardo delle zone che li hanno)
     ├── RoadLandmarks     (portali tra le zone e archi nei punti importanti)
+    ├── ArrivalBoards     (nomi di chi è arrivato in fondo, dove la strada si dissolve)
     ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)
     ├── CameraController
     ├── VFXController

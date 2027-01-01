@@ -7,6 +7,7 @@ local task = require("@lune/task")
 
 local PlayerData = require("../src/ReplicatedStorage/Shared/PlayerData")
 local Texts = require("../src/ReplicatedStorage/Shared/Texts")
+local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local TIME_SCALE = 300
 local USER_ID = 7
@@ -171,7 +172,10 @@ local function newServer(cloud)
 	end)
 
 	function server.join()
-		local player = { UserId = USER_ID, Parent = players }
+		local player = { UserId = USER_ID, Parent = players, attributes = {} }
+		function player.SetAttribute(_, name, value)
+			player.attributes[name] = value
+		end
 		function player.Kick(_, message)
 			player.kickMessage = message
 			server.leave(player)
@@ -256,6 +260,24 @@ return {
 		server.close()
 		local saved = cloud.saved[KEY].Data
 		assert(saved.bestDistance == 120.5 and saved.bestLuckyDistance == 17000)
+	end,
+
+	["chi arriva in fondo alla strada è segnato per tutti, subito e quando rientra"] = function()
+		local cloud = newCloudWithCoins(120.5)
+		local server = newServer(cloud)
+		local player = server.join()
+		assert(server.dataService.waitForData(player))
+		assert(player.attributes.HasReachedEnd == false)
+		local reward = { distanceCoins = 0, eventCoins = 0, recordCoins = 0, zoneCoins = 0 }
+		assert(server.dataService.addRace(player, reward, "WorldEnd", ZoneConfig.LAST_STOP_METER))
+		assert(player.attributes.HasReachedEnd == true)
+		server.leave(player)
+		server.close()
+		local nextServer = newServer(cloud)
+		local samePlayer = nextServer.join()
+		assert(nextServer.dataService.waitForData(samePlayer))
+		assert(samePlayer.attributes.HasReachedEnd == true, "dimenticato dopo il riavvio")
+		nextServer.close()
 	end,
 
 	["la vernice sbloccata e scelta resta dopo il riavvio"] = function()
