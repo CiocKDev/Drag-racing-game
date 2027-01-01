@@ -25,8 +25,8 @@ export type RaceView = {
 	-- Il primo piano del momento fortuna: vedi LuckMotion.getCameraShares.
 	closeShare: number,
 	hoodShare: number,
-	-- Quanto si è alzata prima e dopo un viaggio: vedi TravelMotion.getRiseShare.
-	riseShare: number,
+	-- Di quanto un evento molto raro sposta l'auto: vedi TravelMotion.getCarPose.
+	pose: Types.LuckPose,
 }
 
 local CameraController = {}
@@ -108,16 +108,11 @@ function CameraController.updateRace(view: RaceView)
 	local shot = CameraMotion.getCarShot(elapsedSeconds, finishSeconds, stopSeconds, side, cover)
 	shot = CameraMotion.addLuckShot(shot, view.closeShare, view.hoodShare, side, cover)
 	show(
-		CameraMotion.mix(shot, CameraConfig.RISE, view.riseShare),
+		CameraMotion.followPose(shot, view.pose),
 		view.roadPosition,
 		FeedbackConfig.FIELD_OF_VIEW_DEGREES
 			+ FeedbackMath.getRush(view.speed) * CameraConfig.RUSH_FIELD_OF_VIEW_DEGREES
 	)
-end
-
--- La mappa in miniatura di MapView: origin è il suo centro nel mondo.
-function CameraController.showMap(shot: Types.CameraShot, origin: Vector3)
-	show(shot, origin, FeedbackConfig.FIELD_OF_VIEW_DEGREES)
 end
 
 -- Ridà la telecamera al personaggio, che cammina in lobby.

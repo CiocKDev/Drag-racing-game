@@ -13,12 +13,12 @@ local StarterGui = game:GetService("StarterGui")
 local CameraController = require(script.Parent.CameraController)
 local CarConfig = require(ReplicatedStorage.Shared.CarConfig)
 local CarRenderer = require(script.Parent.CarRenderer)
+local CosmicTunnel = require(script.Parent.CosmicTunnel)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local LobbyController = require(script.Parent.LobbyController)
 local FriendsController = require(script.Parent.FriendsController)
 local InputController = require(script.Parent.InputController)
 local MapStreamer = require(script.Parent.MapStreamer)
-local MapView = require(script.Parent.MapView)
 local OpponentCar = require(script.Parent.OpponentCar)
 local LuckConfig = require(ReplicatedStorage.Shared.LuckConfig)
 local LuckMotion = require(ReplicatedStorage.Shared.LuckMotion)
@@ -112,8 +112,11 @@ local function createRace(
 	local shownWatchedId: number? = nil
 	-- L'avversario di cui si guarda l'evento molto raro; nil se nessuno.
 	local travelOpponent: OpponentCar.Opponent? = nil
-	-- true mentre si vede la mappa in miniatura.
-	local isMapShown = false
+	-- true mentre ciò che si guarda è nel tunnel del Portale Cosmico.
+	local isInTunnel = false
+	-- Rimbalzi di cui si è già sentito il colpo, e se è già partita la seconda spinta.
+	local bounceCount = 0
+	local isTravelHeard = false
 	-- true se la telecamera è appena saltata altrove: la velocità non va misurata.
 	local hasCut = false
 	local bestDistance = setup.bestDistance
@@ -139,7 +142,7 @@ local function createRace(
 			carPositions = carPositions,
 			closeShare = closeShare,
 			hoodShare = hoodShare,
-			riseShare = TravelMotion.getRiseShare(timeline, elapsedSeconds or 0),
+			pose = TravelMotion.getCarPose(timeline, elapsedSeconds or 0),
 		}
 	end
 
@@ -309,6 +312,9 @@ local function createRace(
 			isEventStarted = true
 			SoundController.playEvent(luckResult.eventId)
 			VFXController.playLuck(luckResult.eventId)
+			if TravelMotion.hasTravel(timeline) then
+				UIController.hideRevs()
+			end
 		end
 	end
 
@@ -416,9 +422,13 @@ local function createRace(
 		if elapsedSeconds >= finishSeconds then
 			isTimeUp = true
 			InputController.setHandlers(nil, nil)
-			UIController.showMessage(Texts.RACE_FINISHED)
 			UIController.playFinish()
 			SoundController.playFinish()
+			-- Se intanto si guarda la scena di un avversario, messaggio e suono sono i suoi.
+			if not travelOpponent then
+				UIController.showMessage(Texts.RACE_FINISHED)
+				SoundController.fadeEvent()
+			end
 			SoundController.stopEngine()
 		end
 	end
@@ -446,15 +456,21 @@ local function createRace(
 	local function setTravelOpponent(opponent: OpponentCar.Opponent?)
 		travelOpponent = opponent
 		hasCut = true
-		isMapShown = false
-		MapView.hide()
+		isInTunnel = false
+		-- I rimbalzi già fatti non si sentono: dal prossimo fotogramma è il conto giusto.
+		bounceCount = math.huge
+		isTravelHeard = false
+		CosmicTunnel.hide()
 		UIController.playCut(CUT_COLOR)
 		local luckResult = opponent and opponent.prediction and opponent.prediction.luckResult
 		if opponent and luckResult then
 			UIController.showMessage(Texts.formatWatchingEvent(opponent.name, luckResult.eventId))
 			SoundController.playEvent(luckResult.eventId)
 			VFXController.playLuck(luckResult.eventId)
-		elseif not result then
+			return
+		end
+		SoundController.fadeEvent()
+		if not result then
 			shownWatchedId = nil
 			UIController.showMessage(if isTimeUp then Texts.RACE_FINISHED else "")
 		end
@@ -484,41 +500,47 @@ local function createRace(
 		end
 	end
 
-	-- La mappa in miniatura durante un viaggio. Restituisce l'inquadratura e il suo centro; nil se si resta sulla
-	-- strada, come per chi ha chiesto a Roblox meno movimento.
-	local function updateMap(
+	-- Il tunnel del Portale Cosmico attorno a ciò che si guarda, e i colpi del razzo sull'asfalto.
+	local function updateTravel(
 		timeline: Types.LuckTimeline?,
-		elapsedSeconds: number
-	): (Types.CameraShot?, Vector3)
-		local shot: Types.CameraShot? = nil
-		local origin = Vector3.zero
-		if
-			timeline
-			and TravelMotion.hasTravel(timeline)
-			and not GuiService.ReducedMotionEnabled
-		then
-			local viewed = travelOpponent or getWatchedOpponent(elapsedSeconds)
-			local show = if viewed then viewed.luckShow else luckShow
-			-- Già dall'inizio della scena: copiare l'auto durante il viaggio farebbe uno scatto.
-			if
-				elapsedSeconds >= timeline.sceneStartSeconds
-				and elapsedSeconds < timeline.travelEndSeconds
-			then
-				LuckShow.prepareMap(show, timeline)
+		elapsedSeconds: number,
+		viewPosition: Vector3,
+		viewDistance: number
+	)
+		local isTravelling = TravelMotion.isTravelling(timeline, elapsedSeconds)
+		local isNowInTunnel = false
+		if timeline and isTravelling then
+			if not isTravelHeard then
+				-- La scena dura più del suono: si riparte con l'inseguimento.
+				isTravelHeard = true
+				SoundController.replayEvent()
 			end
-			if TravelMotion.isTravelling(timeline, elapsedSeconds) then
-				shot, origin = MapView.update(timeline, elapsedSeconds, show.departureDistance)
+			-- Con meno movimento l'auto resta sulla strada e il tunnel non c'è.
+			if timeline.look == "Portal" and not GuiService.ReducedMotionEnabled then
+				isNowInTunnel = true
+				CosmicTunnel.update(
+					viewPosition,
+					viewDistance,
+					TravelMotion.getTravelShare(timeline, elapsedSeconds),
+					elapsedSeconds - timeline.travelStartSeconds,
+					timeline.travelEndSeconds - timeline.travelStartSeconds
+				)
 			end
 		end
-		if (shot ~= nil) ~= isMapShown then
-			isMapShown = shot ~= nil
+		if isNowInTunnel ~= isInTunnel then
+			isInTunnel = isNowInTunnel
 			hasCut = true
 			UIController.playCut(CUT_COLOR)
-			if not isMapShown then
-				MapView.hide()
+			if not isInTunnel then
+				CosmicTunnel.hide()
 			end
 		end
-		return shot, origin
+		local newBounceCount = TravelMotion.getBounceCount(timeline, elapsedSeconds)
+		if newBounceCount > bounceCount then
+			VFXController.playBounce()
+			SoundController.playBounce()
+		end
+		bounceCount = newBounceCount
 	end
 
 	-- Dopo la telecamera: il cartello del numero si regola sulla sua distanza.
@@ -569,7 +591,7 @@ local function createRace(
 			end
 		end
 		local timeline = getViewedTimeline(elapsedSeconds)
-		local mapShot, mapOrigin = updateMap(timeline, elapsedSeconds)
+		updateTravel(timeline, elapsedSeconds, viewPosition, viewDistance)
 		if hasCut then
 			hasCut = false
 			viewSpeed = 0
@@ -578,27 +600,26 @@ local function createRace(
 			viewSpeed += (speed - viewSpeed) * (1 - math.exp(-frameSeconds / SPEED_SMOOTH_SECONDS))
 		end
 		lastViewDistance = viewDistance
-		VFXController.setView(viewPosition, viewSpeed)
+		local lift = TravelMotion.getCarPose(timeline, elapsedSeconds).lift
+		VFXController.setView(viewPosition + Vector3.new(0, lift, 0), viewSpeed)
 		ZoneAtmosphere.setLuckSky(
 			if timeline then timeline.sky else nil,
-			TravelMotion.getSkyShare(timeline, elapsedSeconds),
-			isMapShown
+			TravelMotion.getSkyShare(timeline, elapsedSeconds)
 		)
 		SoundController.setMusicStopped(TravelMotion.isMusicStopped(timeline, elapsedSeconds))
-		local arrivalDistance = if timeline and mapShot
+		local arrivalDistance = if timeline and isInTunnel
 			then TravelMotion.getLandingDistance(timeline)
 			else nil
 		local enteredZone = MapStreamer.update(viewDistance, viewSpeed, arrivalDistance)
 		if enteredZone then
-			-- Sulla mappa se ne attraversano molte in un attimo: solo i nomi, senza lampi.
-			UIController.showZoneName(enteredZone, not mapShot)
-			if not mapShot then
+			-- Nel viaggio se ne attraversano molti di fila: i nomi sì, i lampi no, darebbero fastidio agli occhi.
+			UIController.showZoneName(
+				enteredZone,
+				not TravelMotion.isTravelling(timeline, elapsedSeconds)
+			)
+			if not isInTunnel then
 				VFXController.playPortal()
 			end
-		end
-		if mapShot then
-			CameraController.showMap(mapShot, mapOrigin)
-			return
 		end
 		local viewedPrediction = if travelOpponent then travelOpponent.prediction else prediction
 		CameraController.updateRace(
@@ -892,8 +913,8 @@ local function createRace(
 			leaveConnection:Disconnect()
 			SoundController.stopEngine()
 			SoundController.setMusicStopped(false)
-			ZoneAtmosphere.setLuckSky(nil, 0, false)
-			MapView.hide()
+			ZoneAtmosphere.setLuckSky(nil, 0)
+			CosmicTunnel.hide()
 			VFXController.reset()
 			LuckShow.destroy(luckShow)
 			CarRenderer.destroy(car)

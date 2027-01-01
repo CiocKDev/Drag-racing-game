@@ -54,7 +54,6 @@ local fromMood: Mood
 local toMood: Mood
 -- Secondi dal portale; nil se la luce è già quella della zona.
 local blendSeconds: number? = nil
-local zoneClockTime = 0
 -- Il cielo di un evento molto raro, sopra quello della zona, e quanto se ne vede da 0 a 1.
 local luckMood: Mood? = nil
 local luckLook: Types.SkyLook? = nil
@@ -160,8 +159,7 @@ function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
 			end
 		end
 		currentZoneId = zone.id
-		zoneClockTime = zone.look.clockTime
-		Lighting.ClockTime = zoneClockTime
+		Lighting.ClockTime = zone.look.clockTime
 		SoundController.setZoneMusic(zone.look.music)
 		toMood = createMood(zone.look)
 		fromMood = shownMood
@@ -173,13 +171,8 @@ function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
 	end
 end
 
--- Il cielo di un evento molto raro: share da 0, quello della zona, a 1. isNight mentre si guarda la mappa in
--- miniatura: l'ora cambia di colpo, coperta dal lampo.
-function ZoneAtmosphere.setLuckSky(look: Types.SkyLook?, share: number, isNight: boolean)
-	local clockTime = if isNight then 0 else zoneClockTime
-	if Lighting.ClockTime ~= clockTime then
-		Lighting.ClockTime = clockTime
-	end
+-- Il cielo di un evento molto raro: share da 0, quello della zona, a 1.
+function ZoneAtmosphere.setLuckSky(look: Types.SkyLook?, share: number)
 	if look == luckLook and share == luckShare then
 		return
 	end
@@ -256,7 +249,6 @@ function ZoneAtmosphere.init()
 	for _, zone in ZoneConfig.ZONES do
 		moteEmitters[zone.id] = createMotes(zone.look)
 	end
-	zoneClockTime = ZoneConfig.ZONES[1].look.clockTime
 	toMood = createMood(ZoneConfig.ZONES[1].look)
 	showMood(toMood)
 end

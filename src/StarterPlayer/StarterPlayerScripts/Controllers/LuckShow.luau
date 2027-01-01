@@ -9,8 +9,6 @@ local CosmicPortal = require(script.Parent.CosmicPortal)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
 local LuckMotion = require(ReplicatedStorage.Shared.LuckMotion)
 local LuckSceneConfig = require(ReplicatedStorage.Shared.LuckSceneConfig)
-local MapView = require(script.Parent.MapView)
-local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Texts = require(ReplicatedStorage.Shared.Texts)
 local TravelMotion = require(ReplicatedStorage.Shared.TravelMotion)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -24,6 +22,8 @@ local MIN_WIDTH = 9 -- provvisorio
 local HEIGHT_SHARE = 0.3
 -- Quanto sta sopra l'asfalto il bordo basso del cartello.
 local NUMBER_HEIGHT = 6.2 -- provvisorio
+-- Con il razzo sul tetto il cartello sta più su: lo coprirebbe.
+local ROCKET_NUMBER_HEIGHT = 12.5 -- provvisorio
 
 local GUST_COLOR = Color3.fromRGB(205, 245, 255)
 local GUST_WIDTH = 0.8 -- provvisorio
@@ -72,6 +72,8 @@ export type Show = {
 	hoodPosition: Vector3,
 	-- La scena accesa sull'auto; nil se nessuna.
 	look: Types.LuckLook?,
+	-- Quante volte l'auto trascinata dal razzo ha già toccato terra.
+	bounceCount: number,
 	-- Dove si aggancia il razzo, rispetto all'auto. Il modello è nil se manca in Assets/VFX.
 	roofPosition: Vector3,
 	rocket: Model?,
@@ -80,8 +82,6 @@ export type Show = {
 	portal: CosmicPortal.Portal,
 	-- Dove si è aperto il portale da cui l'auto esce; nil prima dell'uscita.
 	exitCenter: CFrame?,
-	-- I metri a cui inizia il viaggio sulla mappa.
-	departureDistance: number,
 }
 
 local LuckShow = {}
@@ -226,13 +226,13 @@ function LuckShow.create(car: Model, carData: Types.CarData, isOwn: boolean): Sh
 			rootOffset.Z - root.Size.Z / 2 + BOTTLE_BACK_STUDS
 		),
 		look = nil,
+		bounceCount = 0,
 		roofPosition = Vector3.new(0, rootOffset.Y + root.Size.Y / 2, rootOffset.Z),
 		rocket = rocket,
 		rocketFlame = createRocketFlame(),
 		nozzlePosition = nozzlePosition,
 		portal = CosmicPortal.create(),
 		exitCenter = nil,
-		departureDistance = 0,
 	}
 end
 
@@ -250,12 +250,6 @@ function LuckShow.destroy(show: Show)
 	end
 	show.rocketFlame:Destroy()
 	show.portal.model:Destroy()
-end
-
--- Prepara la copia dell'auto per la mappa in miniatura.
-function LuckShow.prepareMap(show: Show, timeline: Types.LuckTimeline)
-	local rocket = if timeline.look == "Rocket" then getRocketAsset() else nil
-	MapView.prepare(show.car, timeline.look, rocket, show.roofPosition)
 end
 
 local function setShown(show: Show, instance: Instance, isShown: boolean)
@@ -320,8 +314,8 @@ local function updateBoardSize(show: Show)
 	local width = math.max(distance * share, MIN_WIDTH)
 	local height = width * HEIGHT_SHARE
 	show.board.Size = UDim2.fromScale(width, height)
-	show.board.StudsOffsetWorldSpace =
-		Vector3.new(0, NUMBER_HEIGHT - root.Position.Y + height / 2, 0)
+	local bottom = if show.look == "Rocket" then ROCKET_NUMBER_HEIGHT else NUMBER_HEIGHT
+	show.board.StudsOffsetWorldSpace = Vector3.new(0, bottom - root.Position.Y + height / 2, 0)
 end
 
 local function updateGusts(show: Show, road: CFrame, seconds: number, sceneSeconds: number)
@@ -372,7 +366,7 @@ local function updateNitro(show: Show, road: CFrame, seconds: number, sceneSecon
 	end
 end
 
--- Fuori dall'auto: dentro, finirebbero anche nella sua copia sulla mappa in miniatura.
+-- Fuori dall'auto: dentro, cambierebbero le sue misure.
 local function setInWorld(instance: Instance, isShown: boolean)
 	if (instance.Parent ~= nil) ~= isShown then
 		instance.Parent = if isShown then workspace else nil
@@ -446,9 +440,11 @@ function LuckShow.update(
 	updateNitro(show, road, seconds, sceneSeconds)
 	updateRocket(show, timeline, elapsedSeconds)
 	updatePortal(show, timeline, road, elapsedSeconds)
-	if timeline and elapsedSeconds < timeline.travelStartSeconds then
-		show.departureDistance = RaceMath.getRoadDistance(road.Position.Z)
+	local bounceCount = TravelMotion.getBounceCount(timeline, elapsedSeconds)
+	if bounceCount > show.bounceCount then
+		CarRenderer.playBounce(show.car)
 	end
+	show.bounceCount = bounceCount
 	-- Vale dal prossimo fotogramma: l'auto è già stata spostata.
 	CarRenderer.setLuckPose(
 		show.car,

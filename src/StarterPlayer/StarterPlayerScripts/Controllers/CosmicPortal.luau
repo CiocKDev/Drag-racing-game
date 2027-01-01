@@ -1,6 +1,6 @@
 --!strict
--- Il portale del Portale Cosmico: un disco scuro con un bordo di luce e un vortice dentro. Grande sulla
--- strada (LuckShow), piccolo sulla mappa in miniatura (MapView). Si crea una volta sola e poi si sposta.
+-- Il portale del Portale Cosmico: un disco scuro con un bordo di luce e un vortice dentro. Si crea
+-- una volta sola e poi si sposta. Ciò che c'è dall'altra parte è CosmicTunnel.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

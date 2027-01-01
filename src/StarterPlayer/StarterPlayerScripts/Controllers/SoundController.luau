@@ -206,6 +206,10 @@ end
 -- Fine tempo: il contatore dei metri scatta.
 function SoundController.playFinish()
 	playClick("Good", 1)
+end
+
+-- Il suono dell'evento sfuma: la sua scena è finita.
+function SoundController.fadeEvent()
 	isEventFading = true
 end
 
@@ -235,9 +239,21 @@ function SoundController.playEvent(eventId: string)
 	playFrom(sound, 0)
 end
 
+-- Da capo il suono dell'evento in corso: la scena dura più di lui.
+function SoundController.replayEvent()
+	if eventSound then
+		playFrom(eventSound, 0)
+	end
+end
+
 -- La musica della zona in cui si trova l'auto.
 function SoundController.setZoneMusic(name: string)
 	zoneMusic = name
+end
+
+-- Un colpo basso: l'auto trascinata dal razzo sbatte sull'asfalto.
+function SoundController.playBounce()
+	playClick("Good", FeedbackConfig.BOUNCE_PITCH)
 end
 
 -- Il silenzio di un evento molto raro: la musica si ferma di colpo e poi torna quella della zona.

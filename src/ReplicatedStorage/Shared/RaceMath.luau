@@ -504,11 +504,6 @@ function RaceMath.getRoadZ(distance: number): number
 	return (ZoneConfig.ROAD_LENGTH / 2 - distance) * RaceMath.STUDS_PER_METER
 end
 
--- I metri dal via di un punto sull'asse Z: l'inverso di getRoadZ.
-function RaceMath.getRoadDistance(roadZ: number): number
-	return ZoneConfig.ROAD_LENGTH / 2 - roadZ / RaceMath.STUDS_PER_METER
-end
-
 -- Posizione sull'asse X del centro di una corsia. La corsia 1 è la prima a sinistra.
 function RaceMath.getLaneX(lane: number): number
 	return (lane - (RaceConfig.LANE_COUNT + 1) / 2) * RaceConfig.LANE_WIDTH_STUDS

@@ -526,7 +526,7 @@ function CarRenderer.update(car: Model, distance: number, frameSeconds: number)
 	local chassis = CFrame.new(raceCar.roadPosition)
 	local luckPose = raceCar.luckPose
 	if luckPose and not GuiService.ReducedMotionEnabled then
-		chassis *= CFrame.new(0, luckPose.height, 0) * CFrame.fromEulerAnglesYXZ(
+		chassis *= CFrame.new(luckPose.side, luckPose.lift + luckPose.height, 0) * CFrame.fromEulerAnglesYXZ(
 			math.rad(luckPose.noseDegrees),
 			math.rad(luckPose.turnDegrees),
 			math.rad(luckPose.rollDegrees)
@@ -602,6 +602,11 @@ end
 -- Di quanto un evento molto raro sposta l'auto dalla corsia: vedi TravelMotion.getCarPose. nil per niente.
 function CarRenderer.setLuckPose(car: Model, pose: Types.LuckPose?)
 	raceCars[car].luckPose = pose
+end
+
+-- L'auto trascinata dal razzo sbatte sull'asfalto.
+function CarRenderer.playBounce(car: Model)
+	CarEffects.playBounce(raceCars[car].effects)
 end
 
 -- Inizia o finisce la scena di un evento fortunato: fiammata con impennata, o nitro con l'auto che si

@@ -3,6 +3,7 @@
 -- FINE DEL MONDO dipende da un'estrazione a parte, la scintilla. Ogni evento chiede anche una
 -- bravura minima: più è potente, più cambi bisogna azzeccare. I più potenti chiedono anche un'auto di
 -- una certa fascia.
+-- La scena di qualsiasi evento può finire oltre i 15 secondi della corsa: RaceMath sposta l'arrivo.
 
 local Types = require("./Types")
 
@@ -54,7 +55,7 @@ local EVENTS: { Types.LuckEvent } = {
 		minCarTier = 3,
 		distanceFactor = 3.5, -- provvisorio
 		suspenseSeconds = 2.5, -- provvisorio
-		sceneSeconds = 5, -- provvisorio
+		sceneSeconds = 10, -- provvisorio
 		sound = "Launch",
 	},
 	{
@@ -64,7 +65,7 @@ local EVENTS: { Types.LuckEvent } = {
 		minCarTier = 4,
 		distanceFactor = 6, -- provvisorio
 		suspenseSeconds = 3, -- provvisorio
-		sceneSeconds = 6, -- provvisorio
+		sceneSeconds = 11, -- provvisorio
 		sound = "Warp",
 	},
 }

@@ -11,14 +11,8 @@ local STOP: Types.CameraShot = { x = 26, y = 7, z = 6, lookX = 0, lookY = 3, loo
 -- Momento fortuna: di lato, vicino; poi, per il Mega Nitro, davanti al cofano. X come in STOP.
 local CLOSE: Types.CameraShot = { x = 13, y = 5, z = 7, lookX = 0, lookY = 5, lookZ = -1 } -- provvisorio
 local HOOD: Types.CameraShot = { x = 9, y = 7.5, z = -13, lookX = 0, lookY = 4.5, lookZ = -2 } -- provvisorio
--- Alta sopra la strada, prima e dopo il viaggio sulla mappa.
-local RISE: Types.CameraShot = { x = 0, y = 170, z = 110, lookX = 0, lookY = 10, lookZ = -60 } -- provvisorio
--- Sulla mappa in miniatura, vicino all'auto: X è rispetto a lei.
-local MAP: Types.CameraShot = { x = -10, y = 38, z = 78, lookX = 8, lookY = 12, lookZ = 0 } -- provvisorio
 
 return {
-	RISE = RISE,
-	MAP = MAP,
 	CLOSE = CLOSE,
 	HOOD = HOOD,
 	LOW = LOW,
@@ -40,6 +34,11 @@ return {
 	LAUNCH_LAG_STUDS = 14, -- provvisorio
 	-- Gradi in più di campo visivo alla velocità massima.
 	RUSH_FIELD_OF_VIEW_DEGREES = 14, -- provvisorio
+
+	-- Eventi molto rari: quanto la telecamera segue l'auto che si alza e si sposta, e quanto la guarda. Meno di
+	-- 1: così si vede che si muove.
+	POSE_FOLLOW_SHARE = 0.5, -- provvisorio
+	POSE_LOOK_SHARE = 0.9, -- provvisorio
 
 	STOP_BLEND_SECONDS = 0.8, -- provvisorio
 	-- Quanto si resta di lato dopo che l'auto è ferma: poi si torna dietro, dove si vede la festa.

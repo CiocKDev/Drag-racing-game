@@ -295,7 +295,7 @@ end
 -- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
 -- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro. Restituisce la zona in cui si è
 -- appena entrati attraversando un portale, altrimenti nil. speed, in metri al secondo, è quanto vento fa
--- l'auto. arrivalDistance, solo mentre si guarda la mappa in miniatura, è dove si tornerà sulla strada: la si
+-- l'auto. arrivalDistance, solo nel tunnel del Portale Cosmico, è dove si tornerà sulla strada: la si
 -- costruisce lì, un modulo per fotogramma, così all'arrivo c'è già tutto e non si vedono scatti.
 function MapStreamer.update(
 	distance: number,

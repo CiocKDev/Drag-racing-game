@@ -244,12 +244,11 @@ export type LuckBoost = {
 -- Come si presenta una scena: raffica di vento, fiammata, bombole di nitro, razzo o portale.
 export type LuckLook = "Gust" | "Fire" | "Nitro" | "Rocket" | "Portal"
 
--- Il viaggio di un evento molto raro, visto sulla mappa intera. Prima c'è ciò che succede all'auto, dopo
--- l'arrivo, di nuovo sulla strada.
+-- Il viaggio di un evento molto raro: prima ciò che succede all'auto, poi l'inseguimento, infine l'arrivo.
 export type LuckTravel = {
 	introSeconds: number,
 	landingSeconds: number,
-	-- Metri che restano da fare quando si torna sulla strada.
+	-- Metri che restano da fare quando l'inseguimento finisce.
 	landingMeters: number,
 }
 
@@ -278,7 +277,7 @@ export type LuckScene = {
 	-- In quanto tempo l'auto torna alla posizione ufficiale e la telecamera al suo posto.
 	releaseSeconds: number,
 	kick: ShiftKick?,
-	-- Solo gli eventi molto rari: il viaggio sulla mappa e il cielo che cambia già nella suspense.
+	-- Solo gli eventi molto rari: il viaggio e il cielo che cambia già nella suspense.
 	travel: LuckTravel?,
 	sky: SkyLook?,
 }
@@ -294,7 +293,7 @@ export type LuckTimeline = {
 	sceneStartSeconds: number,
 	sceneEndSeconds: number,
 	look: LuckLook?,
-	-- Il viaggio sulla mappa; infinito se l'evento non ce l'ha.
+	-- L'inseguimento ad alta velocità; infinito se l'evento non ce l'ha.
 	travelStartSeconds: number,
 	travelEndSeconds: number,
 	-- Quando la corsa finisce e a quanti metri, decisi dal server.
@@ -304,23 +303,15 @@ export type LuckTimeline = {
 	sky: SkyLook?,
 }
 
--- Di quanto un evento sposta l'auto dalla sua corsia: studs e gradi.
+-- Di quanto un evento sposta l'auto dalla sua corsia: studs e gradi. lift si somma a height: è quanto è
+-- sollevata tutta la scena, telecamera compresa.
 export type LuckPose = {
+	lift: number,
+	side: number,
 	height: number,
 	noseDegrees: number,
 	rollDegrees: number,
 	turnDegrees: number,
-}
-
--- L'auto in miniatura sulla mappa: dove sta e com'è girata. isHidden mentre è dentro il portale.
-export type MapToyPose = {
-	x: number,
-	height: number,
-	noseDegrees: number,
-	rollDegrees: number,
-	isHidden: boolean,
-	-- Quante volte ha già toccato terra.
-	hopCount: number,
 }
 
 -- Il rallentatore di un'auto: da quali metri è iniziato, nil se non c'è, e quanti metri le mancano.

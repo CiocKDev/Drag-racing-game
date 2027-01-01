@@ -11,7 +11,7 @@ local DEFAULT_SCENE: Types.LuckScene = {
 	kick = { shakeDegrees = 0.8, zoomDegrees = 10 }, -- provvisorio
 }
 
--- Tramonto di fuoco per il razzo, notte viola per il portale. Poca foschia: si deve vedere tutta la mappa.
+-- Tramonto di fuoco per il razzo, notte viola per il portale. Poca foschia: si deve vedere lontano.
 local ROCKET_SKY: Types.SkyLook = {
 	skyLowHex = "#FF5A2E", -- provvisorio
 	skyHighHex = "#2A0A3C", -- provvisorio
@@ -130,13 +130,10 @@ return {
 	-- viaggio il cielo torna quello della zona.
 	SKY_FIRST_SHARE = 0.35, -- provvisorio
 	SKY_BACK_SECONDS = 0.7, -- provvisorio
-	-- Quanto prima del viaggio la telecamera si alza dalla strada, e in quanto tempo poi riscende.
-	RISE_SECONDS = 0.45, -- provvisorio
-	FALL_SECONDS = 0.7, -- provvisorio
 	-- Quanto si guarda ancora un avversario dopo che è arrivato, e quanto si legge il proprio numero prima.
 	WATCH_AFTER_SECONDS = 1, -- provvisorio
 	OWN_NUMBER_SECONDS = 1, -- provvisorio
-	-- Con meno mappa di così ancora da vedere non si inizia a guardare: sarebbe solo un lampo.
+	-- Con meno viaggio di così ancora da vedere non si inizia a guardare: sarebbe solo un lampo.
 	WATCH_MIN_SECONDS = 1, -- provvisorio
 
 	-- Il razzo: arriva da dietro, si aggancia al tetto e dopo l'atterraggio se ne va da solo.
@@ -149,7 +146,13 @@ return {
 	-- L'auto agganciata: quanto si alza e sbanda, e da che altezza ricade.
 	ROCKET_LIFT_STUDS = 4, -- provvisorio
 	ROCKET_ROLL_DEGREES = 14, -- provvisorio
-	ROCKET_DROP_STUDS = 90, -- provvisorio
+	-- L'inseguimento: il razzo trascina l'auto sulla strada. A ogni rimbalzo un'acrobazia; l'ultimo salto resta a
+	-- metà, e da lassù si ricade all'arrivo.
+	ROCKET_HOPS = 6, -- provvisorio
+	ROCKET_HOP_STUDS = 24, -- provvisorio
+	-- Quanto sbanda di lato, e quante volte va da una parte all'altra.
+	ROCKET_SWERVE_STUDS = 7, -- provvisorio
+	ROCKET_SWERVES = 3, -- provvisorio
 
 	-- Il portale: si apre davanti all'auto e le viene incontro.
 	PORTAL_RADIUS = 15, -- provvisorio
@@ -162,23 +165,25 @@ return {
 	PORTAL_ARM_PIECES = 5, -- provvisorio
 	PORTAL_TURNS_PER_SECOND = 0.6, -- provvisorio
 
-	-- La mappa intera in miniatura, da sinistra a destra. Le zone sono lunghe uguali: in proporzione le prime
-	-- non si vedrebbero.
-	MAP_ZONE_STUDS = 70, -- provvisorio
-	MAP_WIDTH_STUDS = 60, -- provvisorio
-	-- Quanto l'auto è più grande del vero, per riconoscerla da lontano.
-	MAP_CAR_SCALE = 3, -- provvisorio
-	-- Spazio vuoto ai lati della mappa inquadrata, dove 1 è nessuno.
-	MAP_MARGIN = 1.08, -- provvisorio
-	-- Altezza della telecamera per ogni stud di lontananza.
-	MAP_CAMERA_RISE = 0.45, -- provvisorio
-	MAP_ZOOM_OUT_SECONDS = 0.9, -- provvisorio
-	MAP_ZOOM_IN_SECONDS = 0.45, -- provvisorio
-	MAP_HOP_STUDS = 46, -- provvisorio
-	MAP_MIN_HOPS = 3, -- provvisorio
-	MAP_MAX_HOPS = 7, -- provvisorio
-	MAP_ARC_STUDS = 75, -- provvisorio
-	-- Tra questi due momenti del viaggio, da 0 a 1, l'auto è dentro il portale.
-	MAP_HIDDEN_FROM = 0.14, -- provvisorio
-	MAP_HIDDEN_TO = 0.88, -- provvisorio
+	-- Il tunnel dietro il portale. Anelli, strisce e pianeti scorrono a una velocità loro: a quella vera dell'auto
+	-- farebbero solo sfarfallio.
+	TUNNEL_RADIUS = 30, -- provvisorio
+	TUNNEL_LENGTH = 1000, -- provvisorio
+	-- Sta sopra la strada: archi, cartelli e modelli ai lati non devono spuntare dentro.
+	TUNNEL_LIFT_STUDS = 90, -- provvisorio
+	TUNNEL_WALLS = 12,
+	TUNNEL_RING_COUNT = 9, -- provvisorio
+	TUNNEL_RING_GAP = 95, -- provvisorio
+	TUNNEL_RING_SPEED = 430, -- provvisorio
+	TUNNEL_STREAK_COUNT = 14, -- provvisorio
+	TUNNEL_STREAK_SPEED = 1100, -- provvisorio
+	TUNNEL_PLANET_COUNT = 6, -- provvisorio
+	TUNNEL_PLANET_SPEED = 330, -- provvisorio
+	-- Ogni pianeta sfiora l'auto: gradi tra i due quando si incrociano.
+	TUNNEL_PLANET_NEAR_DEGREES = 40, -- provvisorio
+	TUNNEL_PLANET_FAR_DEGREES = 110, -- provvisorio
+	-- Quanto l'auto sta staccata dalla parete, e di quanti gradi ci sale oscillando prima e dopo il giro completo.
+	TUNNEL_RIDE_STUDS = 3, -- provvisorio
+	TUNNEL_FIRST_SWING_DEGREES = 105, -- provvisorio
+	TUNNEL_LAST_SWING_DEGREES = 80, -- provvisorio
 }

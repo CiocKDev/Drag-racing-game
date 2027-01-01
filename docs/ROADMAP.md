@@ -214,9 +214,9 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 - **GDD:** 5.4, 11.1, 11.2 · **File:** `VFXController`, `Assets/VFX`, `CameraController`, `RaceController`, `SoundController`
 - **Dopo:** 4.5
 
-### [ ] 4.7 Fortuna: Razzo Impazzito e Portale Cosmico
-- **Vedrai:** un razzo si aggancia all'auto e la fa rimbalzare tra le zone, oppure un portale la inghiotte e la risputa lontanissimo, con lo zoom sulla mappa intera.
-- **Da fare:** scene dei livelli 4 e 5 con cielo che cambia e musica che si ferma; zoom out enorme su `MapLOD`; caricamento del dettaglio nel punto di arrivo.
+### [x] 4.7 Fortuna: Razzo Impazzito e Portale Cosmico
+- **Vedrai:** un razzo si aggancia all'auto e la fa rimbalzare tra le zone, oppure un portale la inghiotte in un tunnel di luce e la risputa lontanissimo. La telecamera resta sempre dietro l'auto.
+- **Da fare:** scene dei livelli 4 e 5 con cielo che cambia e musica che si ferma; inseguimento ad altissima velocità, anche oltre i 15 secondi, senza mostrare la mappa intera; caricamento del dettaglio nel punto di arrivo.
 - **Finito quando:** l'arrivo è già dettagliato quando l'auto ci arriva; in PvP gli altri guardano la scena e i risultati aspettano la fine; la distanza finale è quella del server.
 - **GDD:** 5.4, 11.1, 11.2, 13.2 · **File:** come 4.6, più `MapStreamer`
 - **Dopo:** 4.6

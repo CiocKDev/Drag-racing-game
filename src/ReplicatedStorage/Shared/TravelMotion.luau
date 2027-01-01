@@ -1,24 +1,38 @@
 --!strict
 -- Il viaggio degli eventi molto rari, Razzo Impazzito e Portale Cosmico, istante per istante: metri da
--- disegnare, pose di auto, razzo e portale, mappa in miniatura e sua telecamera. Modulo puro; gli istanti
--- sono in secondi dal verde. Non cambia la corsa: si arriva quando e dove ha deciso il server.
+-- disegnare, pose di auto, razzo e portale, e il tunnel. La telecamera segue sempre l'auto. Modulo puro; gli
+-- istanti sono in secondi dal verde. Non cambia la corsa: si arriva quando e dove ha deciso il server.
 
-local CameraConfig = require("./CameraConfig")
-local CameraMotion = require("./CameraMotion")
 local LuckSceneConfig = require("./LuckSceneConfig")
 local RaceConfig = require("./RaceConfig")
 local RaceMath = require("./RaceMath")
 local Types = require("./Types")
-local ZoneConfig = require("./ZoneConfig")
 
 local SPEED_SAMPLE_SECONDS = 1 / 60
-local NO_POSE: Types.LuckPose = { height = 0, noseDegrees = 0, rollDegrees = 0, turnDegrees = 0 }
+local NO_POSE: Types.LuckPose =
+	{ lift = 0, side = 0, height = 0, noseDegrees = 0, rollDegrees = 0, turnDegrees = 0 }
+-- Quanta parte dell'inseguimento serve per arrivare alla velocità massima, e poi per rallentare.
+local RAMP_SHARE = 0.25
+-- I tre tempi del tunnel, da 0 a 1: oscillazione, giro completo, oscillazione più piccola.
+local LOOP_FROM, LOOP_TO = 0.42, 0.72
+local GOLDEN_TURN = 0.618034
 
 local TravelMotion = {}
 
 local function smooth(value: number): number
 	local share = math.clamp(value, 0, 1)
 	return share ^ 2 * (3 - 2 * share)
+end
+
+-- Da 0 a 1 a velocità costante, tranne all'inizio e alla fine: la punta è più bassa che con smooth.
+local function getRampShare(share: number): number
+	local top = 1 / (1 - RAMP_SHARE)
+	if share < RAMP_SHARE then
+		return top * share ^ 2 / (2 * RAMP_SHARE)
+	elseif share > 1 - RAMP_SHARE then
+		return 1 - top * (1 - share) ^ 2 / (2 * RAMP_SHARE)
+	end
+	return top * (share - RAMP_SHARE / 2)
 end
 
 -- Un salto da 0 a 0, alto 1 a metà.
@@ -30,7 +44,7 @@ function TravelMotion.hasTravel(timeline: Types.LuckTimeline?): boolean
 	return timeline ~= nil and timeline.travelStartSeconds < math.huge
 end
 
--- true mentre si vede la mappa intera.
+-- true durante l'inseguimento, tra ciò che succede all'auto e l'arrivo.
 function TravelMotion.isTravelling(timeline: Types.LuckTimeline?, elapsedSeconds: number): boolean
 	return timeline ~= nil
 		and elapsedSeconds >= timeline.travelStartSeconds
@@ -56,8 +70,8 @@ local function getArrivalSpeed(run: Types.Run, finishSeconds: number): number
 	return math.max(meters / SPEED_SAMPLE_SECONDS, 0)
 end
 
--- Metri a cui disegnare l'auto; run è già arrivata a elapsedSeconds. Con un viaggio la spinta aspetta che si
--- veda la mappa e lascia gli ultimi metri per l'atterraggio; senza, è RaceMath.getVisualDistance.
+-- Metri a cui disegnare l'auto; run è già arrivata a elapsedSeconds. Con un viaggio la spinta aspetta
+-- l'inseguimento e lascia gli ultimi metri per l'atterraggio; senza, è RaceMath.getVisualDistance.
 function TravelMotion.getDistance(
 	run: Types.Run,
 	timeline: Types.LuckTimeline?,
@@ -83,10 +97,11 @@ function TravelMotion.getDistance(
 	local metersLeft = arrivalSpeed * secondsLeft
 		+ (landingMeters - arrivalMeters) * (secondsLeft / landingSeconds) ^ 2
 	local missing = math.max(timeline.goalDistance - metersLeft - motorDistance, 0)
-	return motorDistance + missing * smooth(TravelMotion.getTravelShare(timeline, elapsedSeconds))
+	return motorDistance
+		+ missing * getRampShare(TravelMotion.getTravelShare(timeline, elapsedSeconds))
 end
 
--- Dove si torna sulla strada, più o meno: lì si prepara il dettaglio durante il viaggio.
+-- Dove si torna sulla strada, più o meno: lì si prepara il dettaglio mentre si è nel tunnel.
 function TravelMotion.getLandingDistance(timeline: Types.LuckTimeline): number
 	return math.max(timeline.goalDistance - timeline.landingMeters, 0)
 end
@@ -111,19 +126,6 @@ function TravelMotion.isMusicStopped(timeline: Types.LuckTimeline?, elapsedSecon
 	return timeline ~= nil
 		and elapsedSeconds < timeline.travelEndSeconds
 		and TravelMotion.getSkyShare(timeline, elapsedSeconds) > 0
-end
-
--- Quanto la telecamera si è alzata dalla strada, da 0 a 1: prima del viaggio sale, dopo riscende.
-function TravelMotion.getRiseShare(timeline: Types.LuckTimeline?, elapsedSeconds: number): number
-	if not timeline or timeline.travelStartSeconds == math.huge then
-		return 0
-	end
-	if elapsedSeconds >= timeline.travelEndSeconds then
-		local seconds = elapsedSeconds - timeline.travelEndSeconds
-		return 1 - smooth(seconds / LuckSceneConfig.FALL_SECONDS)
-	end
-	local seconds = elapsedSeconds - timeline.travelStartSeconds
-	return smooth(1 + seconds / LuckSceneConfig.RISE_SECONDS)
 end
 
 -- true se si può guardare la scena di un avversario senza perdere niente della propria corsa: la marcia non
@@ -166,14 +168,86 @@ function TravelMotion.isWorthWatching(
 	return elapsedSeconds >= timeline.sceneStartSeconds and elapsedSeconds < endSeconds
 end
 
--- L'auto dopo il viaggio col razzo: cade, rimbalza due volte e si ferma a terra.
+-- L'auto alla fine dell'inseguimento col razzo, in cima all'ultimo salto: cade, rimbalza due volte e si
+-- ferma a terra.
 local function getDropHeight(share: number): number
 	if share < 0.5 then
-		return LuckSceneConfig.ROCKET_DROP_STUDS * (1 - (share / 0.5) ^ 2)
+		return LuckSceneConfig.ROCKET_HOP_STUDS * (1 - (share / 0.5) ^ 2)
 	elseif share < 0.8 then
 		return 9 * arc((share - 0.5) / 0.3)
 	end
 	return 2.5 * arc(math.min((share - 0.8) / 0.2, 1))
+end
+
+-- L'auto trascinata dal razzo, a share da 0 a 1 dell'inseguimento. wobble sono i gradi di cui ondeggia.
+local function getHopPose(share: number, wobble: number): Types.LuckPose
+	local hops = share * (LuckSceneConfig.ROCKET_HOPS + 0.5)
+	local hop = math.floor(hops)
+	local hopShare = hops - hop
+	-- Il primo salto parte da dove il razzo ha già sollevato l'auto.
+	local left = if hop == 0 then 1 - hopShare else 0
+	local trick = if hop < LuckSceneConfig.ROCKET_HOPS then 360 * smooth(hopShare) else 0
+	local swerve = math.sin(math.pi * LuckSceneConfig.ROCKET_SWERVES * share)
+		* math.sin(math.pi * share)
+	local lift = LuckSceneConfig.ROCKET_LIFT_STUDS
+	local height = LuckSceneConfig.ROCKET_HOP_STUDS * arc(hopShare) + lift * left
+	-- Quando tocca terra è dritta: piegata entrerebbe nell'asfalto.
+	local roll = wobble * smooth(height / lift)
+	return {
+		lift = 0,
+		side = LuckSceneConfig.ROCKET_SWERVE_STUDS * swerve,
+		height = height,
+		-- A turno: avvitamento, capriola, piroetta.
+		noseDegrees = 10 * left + (if hop % 3 == 1 then trick else 0),
+		rollDegrees = roll + (if hop % 3 == 0 then trick else 0),
+		turnDegrees = if hop % 3 == 2 then trick else 0,
+	}
+end
+
+-- Un'oscillazione che parte e finisce ferma, tra from e to.
+local function swing(share: number, from: number, to: number): number
+	local part = math.clamp((share - from) / (to - from), 0, 1)
+	return math.sin(2 * math.pi * part) * math.sin(math.pi * part)
+end
+
+-- Dove sta l'auto sulle pareti del tunnel: 0 gradi è il fondo, 180 il soffitto.
+local function getTunnelDegrees(share: number): number
+	return LuckSceneConfig.TUNNEL_FIRST_SWING_DEGREES * swing(share, 0, LOOP_FROM)
+		+ 360 * smooth((share - LOOP_FROM) / (LOOP_TO - LOOP_FROM))
+		- LuckSceneConfig.TUNNEL_LAST_SWING_DEGREES * swing(share, LOOP_TO, 1)
+end
+
+local function getTunnelPose(share: number): Types.LuckPose
+	local degrees = getTunnelDegrees(share)
+	local angle = math.rad(degrees)
+	local ride = LuckSceneConfig.TUNNEL_RADIUS - LuckSceneConfig.TUNNEL_RIDE_STUDS
+	return {
+		lift = LuckSceneConfig.TUNNEL_LIFT_STUDS,
+		side = ride * math.sin(angle),
+		height = LuckSceneConfig.TUNNEL_RADIUS - ride * math.cos(angle),
+		noseDegrees = 0,
+		rollDegrees = degrees,
+		turnDegrees = 0,
+	}
+end
+
+-- Quante volte l'auto trascinata dal razzo ha già toccato l'asfalto, arrivo compreso.
+function TravelMotion.getBounceCount(timeline: Types.LuckTimeline?, elapsedSeconds: number): number
+	if
+		not timeline
+		or timeline.look ~= "Rocket"
+		or elapsedSeconds < timeline.travelStartSeconds
+	then
+		return 0
+	end
+	local hops = LuckSceneConfig.ROCKET_HOPS
+	if elapsedSeconds < timeline.travelEndSeconds then
+		local share = TravelMotion.getTravelShare(timeline, elapsedSeconds)
+		return math.floor(share * (hops + 0.5))
+	end
+	local landingShare = (elapsedSeconds - timeline.travelEndSeconds)
+		/ (timeline.finishSeconds - timeline.travelEndSeconds)
+	return hops + (if landingShare >= 0.5 then 1 else 0) + (if landingShare >= 0.8 then 1 else 0)
 end
 
 -- Di quanto l'evento sposta l'auto dalla sua corsia.
@@ -193,11 +267,18 @@ function TravelMotion.getCarPose(
 	local introSeconds = timeline.travelStartSeconds - timeline.sceneStartSeconds
 	local landingShare = (elapsedSeconds - timeline.travelEndSeconds)
 		/ (timeline.finishSeconds - timeline.travelEndSeconds)
+	local isTravelling = TravelMotion.isTravelling(timeline, elapsedSeconds)
+	local travelShare = TravelMotion.getTravelShare(timeline, elapsedSeconds)
 	if timeline.look == "Rocket" then
 		local dockSeconds = LuckSceneConfig.ROCKET_DOCK_SECONDS
 		local roll = LuckSceneConfig.ROCKET_ROLL_DEGREES * math.sin(seconds * 13)
+		if isTravelling then
+			return getHopPose(travelShare, roll)
+		end
 		if landingShare >= 0 then
 			return {
+				lift = 0,
+				side = 0,
 				height = getDropHeight(landingShare),
 				noseDegrees = -12 * math.sin(math.pi * math.min(landingShare / 0.5, 1)),
 				rollDegrees = roll * (1 - landingShare),
@@ -206,15 +287,22 @@ function TravelMotion.getCarPose(
 		end
 		local lift = smooth((seconds - dockSeconds) / (introSeconds - dockSeconds))
 		return {
+			lift = 0,
+			side = 0,
 			height = LuckSceneConfig.ROCKET_LIFT_STUDS * lift,
 			noseDegrees = 10 * lift,
 			rollDegrees = roll * lift,
 			turnDegrees = 0,
 		}
 	end
+	if isTravelling then
+		return getTunnelPose(travelShare)
+	end
 	if landingShare >= 0 then
 		-- Sputata fuori: un giro su sé stessa mentre ricade.
 		return {
+			lift = 0,
+			side = 0,
 			height = 5 * arc(math.min(landingShare / 0.6, 1)),
 			noseDegrees = 0,
 			rollDegrees = 0,
@@ -223,6 +311,8 @@ function TravelMotion.getCarPose(
 	end
 	local pull = smooth(seconds / introSeconds)
 	return {
+		lift = 0,
+		side = 0,
 		height = 3 * pull,
 		noseDegrees = -5 * pull,
 		rollDegrees = 5 * pull * math.sin(seconds * 17),
@@ -259,7 +349,7 @@ function TravelMotion.getRocketPose(
 		540 * far
 end
 
--- Quanto è aperto il portale sulla strada, da 0 a 1, e quanto sta davanti all'auto in studs. All'andata le
+-- Quanto è aperto il portale sulla strada, da 0 a 1 (nel tunnel non si vede), e quanto sta davanti all'auto in studs. All'andata le
 -- viene incontro; al ritorno resta fermo dove si è aperto e Z non conta.
 function TravelMotion.getPortalPose(
 	timeline: Types.LuckTimeline?,
@@ -314,96 +404,58 @@ function TravelMotion.getPortalPiece(
 		0.35 + 0.65 * depth
 end
 
-function TravelMotion.getMapLength(): number
-	return #ZoneConfig.ZONES * LuckSceneConfig.MAP_ZONE_STUDS
+-- Dove sta una cosa che viene incontro all'auto e, passata, ricomincia dal fondo: Z, negativa davanti, e quante
+-- volte ha già ricominciato. Dietro la telecamera resta un po' di spazio.
+local function getFlow(
+	index: number,
+	count: number,
+	gap: number,
+	distance: number
+): (number, number)
+	local length = count * gap
+	local place = index * gap + distance
+	return place % length - length + gap, math.floor(place / length)
 end
 
--- Dove inizia una zona sulla mappa in miniatura, che va da sinistra a destra ed è centrata sull'origine.
-function TravelMotion.getMapZoneX(zoneIndex: number): number
-	return (zoneIndex - 1) * LuckSceneConfig.MAP_ZONE_STUDS - TravelMotion.getMapLength() / 2
-end
-
--- Dove sta un punto della strada sulla mappa in miniatura.
-function TravelMotion.getMapX(distance: number): number
-	local zoneIndex = ZoneConfig.getZoneIndexAt(distance)
-	local share = (distance - ZoneConfig.getZoneStart(zoneIndex))
-		/ ZoneConfig.ZONES[zoneIndex].length
-	return TravelMotion.getMapZoneX(zoneIndex)
-		+ math.clamp(share, 0, 1) * LuckSceneConfig.MAP_ZONE_STUDS
-end
-
--- Quanti rimbalzi fa il razzo: circa uno per zona.
-function TravelMotion.getHopCount(fromX: number, toX: number): number
-	return math.clamp(
-		math.round((toX - fromX) / LuckSceneConfig.MAP_ZONE_STUDS),
-		LuckSceneConfig.MAP_MIN_HOPS,
-		LuckSceneConfig.MAP_MAX_HOPS
+-- Un anello del tunnel: Z rispetto all'auto e quante volte è già passato. Il colore cambia solo quando ricomincia.
+function TravelMotion.getTunnelRing(index: number, seconds: number): (number, number)
+	return getFlow(
+		index,
+		LuckSceneConfig.TUNNEL_RING_COUNT,
+		LuckSceneConfig.TUNNEL_RING_GAP,
+		seconds * LuckSceneConfig.TUNNEL_RING_SPEED
 	)
 end
 
--- L'auto in miniatura quando il viaggio è a share, da 0 a 1: rimbalza tra le zone o passa nel portale.
-function TravelMotion.getToyPose(
-	look: Types.LuckLook?,
-	share: number,
-	fromX: number,
-	toX: number
-): Types.MapToyPose
-	local progress = smooth(share)
-	local x = fromX + (toX - fromX) * progress
-	if look == "Portal" then
-		return {
-			x = x,
-			height = LuckSceneConfig.MAP_ARC_STUDS * arc(progress),
-			noseDegrees = 0,
-			rollDegrees = 0,
-			isHidden = share > LuckSceneConfig.MAP_HIDDEN_FROM
-				and share < LuckSceneConfig.MAP_HIDDEN_TO,
-			hopCount = 0,
-		}
-	end
-	local hopCount = TravelMotion.getHopCount(fromX, toX)
-	local hops = progress * hopCount
-	local hopShare = hops - math.floor(hops)
-	local hopStuds = math.max((toX - fromX) / hopCount, 1)
-	-- La pendenza del salto: il muso segue la strada che fa in aria.
-	local slope = LuckSceneConfig.MAP_HOP_STUDS * 4 * (1 - 2 * hopShare) / hopStuds
-	local isMoving = share > 0 and share < 1
-	return {
-		x = x,
-		height = LuckSceneConfig.MAP_HOP_STUDS * arc(hopShare),
-		noseDegrees = if isMoving then math.clamp(math.deg(math.atan(slope)), -50, 50) else 0,
-		rollDegrees = 360 * smooth(hopShare),
-		isHidden = false,
-		hopCount = math.floor(hops),
-	}
+-- Una striscia di luce sulla parete: gradi attorno al tunnel, 0 è il fondo, e Z.
+function TravelMotion.getTunnelStreak(index: number, seconds: number): (number, number)
+	local count = LuckSceneConfig.TUNNEL_STREAK_COUNT
+	local z = getFlow(
+		index,
+		count,
+		LuckSceneConfig.TUNNEL_LENGTH / count,
+		seconds * LuckSceneConfig.TUNNEL_STREAK_SPEED
+	)
+	return 360 * (index * GOLDEN_TURN % 1), z
 end
 
--- La telecamera sulla mappa in miniatura: parte vicino all'auto, si allontana finché si vede tutta la strada e
--- alla fine torna su di lei. aspect è larghezza dello schermo diviso altezza.
-function TravelMotion.getMapShot(
+-- Un pianeta che sfiora l'auto: gradi attorno al tunnel, distanza dal centro e raggio rispetto a quello del
+-- tunnel, e Z. seconds e travelSeconds sono da quanto si è nel tunnel e quanto ci si resta.
+function TravelMotion.getTunnelPlanet(
+	index: number,
 	seconds: number,
-	travelSeconds: number,
-	toyX: number,
-	aspect: number,
-	fieldOfViewDegrees: number
-): Types.CameraShot
-	local close = table.clone(CameraConfig.MAP)
-	close.x += toyX
-	close.lookX += toyX
-	local halfWidth = TravelMotion.getMapLength() / 2 * LuckSceneConfig.MAP_MARGIN
-	local distance = halfWidth / (aspect * math.tan(math.rad(fieldOfViewDegrees / 2)))
-		+ LuckSceneConfig.MAP_WIDTH_STUDS / 2
-	local whole: Types.CameraShot = {
-		x = 0,
-		y = distance * LuckSceneConfig.MAP_CAMERA_RISE,
-		z = distance,
-		lookX = 0,
-		lookY = LuckSceneConfig.MAP_HOP_STUDS / 2,
-		lookZ = 0,
-	}
-	local out = smooth(seconds / LuckSceneConfig.MAP_ZOOM_OUT_SECONDS)
-	local back = smooth(1 + (seconds - travelSeconds) / LuckSceneConfig.MAP_ZOOM_IN_SECONDS)
-	return CameraMotion.mix(close, whole, out * (1 - back))
+	travelSeconds: number
+): (number, number, number, number)
+	local count = LuckSceneConfig.TUNNEL_PLANET_COUNT
+	local speed = LuckSceneConfig.TUNNEL_PLANET_SPEED
+	local z, lap = getFlow(index, count, LuckSceneConfig.TUNNEL_LENGTH / count, seconds * speed)
+	-- Da una parte o dall'altra di dove sarà l'auto quando si incrociano.
+	local carDegrees = getTunnelDegrees(math.clamp((seconds - z / speed) / travelSeconds, 0, 1))
+	local near = LuckSceneConfig.TUNNEL_PLANET_NEAR_DEGREES
+	local far = LuckSceneConfig.TUNNEL_PLANET_FAR_DEGREES
+	local offset = near + (far - near) * ((index + lap * count) * GOLDEN_TURN % 1)
+	local side = if (index + lap) % 2 == 0 then 1 else -1
+	return carDegrees + side * offset, 0.73, 0.07 + 0.05 * (index % 3) / 2, z
 end
 
 return TravelMotion

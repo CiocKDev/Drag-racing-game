@@ -1,4 +1,4 @@
--- Controlla il viaggio degli eventi molto rari: metri, cielo, mappa in miniatura e chi può guardarlo.
+-- Controlla il viaggio degli eventi molto rari: metri, cielo, pose, tunnel e chi può guardarlo.
 
 local CameraConfig = require("../src/ReplicatedStorage/Shared/CameraConfig")
 local CameraMotion = require("../src/ReplicatedStorage/Shared/CameraMotion")
@@ -13,7 +13,6 @@ local UpgradeConfig = require("../src/ReplicatedStorage/Shared/UpgradeConfig")
 local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local FRAME_SECONDS = 1 / 60
-local FIELD_OF_VIEW = 70
 local TRAVELS = { "CrazyRocket", "CosmicPortal" }
 local bestCar = CarConfig.CAR_LIST[#CarConfig.CAR_LIST]
 
@@ -79,7 +78,7 @@ return {
 				local distance = TravelMotion.getDistance(run, timeline, elapsed)
 				assert(distance >= last - 0.001, `{label}: torna indietro a {elapsed}`)
 				if not TravelMotion.isTravelling(timeline, elapsed) and last > 0 then
-					-- Fuori dalla mappa mai più di mezzo modulo per fotogramma.
+					-- Fuori dall'inseguimento mai più di mezzo modulo per fotogramma.
 					local step = distance - last
 					local wasTravelling =
 						TravelMotion.isTravelling(timeline, elapsed - FRAME_SECONDS)
@@ -124,7 +123,7 @@ return {
 			assert(TravelMotion.getTravelShare(timeline, elapsed) == 0)
 			assert(TravelMotion.getSkyShare(timeline, elapsed) == 0)
 			assert(not TravelMotion.isMusicStopped(timeline, elapsed))
-			assert(TravelMotion.getRiseShare(timeline, elapsed) == 0)
+			assert(TravelMotion.getBounceCount(timeline, elapsed) == 0)
 			assert(TravelMotion.getRocketPose(timeline, elapsed) == nil)
 			assert(TravelMotion.getPortalPose(timeline, elapsed) == 0)
 			for _, value in TravelMotion.getCarPose(timeline, elapsed) do
@@ -143,8 +142,6 @@ return {
 			assert(TravelMotion.getSkyShare(timeline, timeline.travelStartSeconds) == 1, label)
 			assert(not TravelMotion.isMusicStopped(timeline, timeline.travelEndSeconds), label)
 			assert(TravelMotion.getSkyShare(timeline, timeline.finishSeconds) == 0, label)
-			assert(TravelMotion.getRiseShare(timeline, timeline.finishSeconds) == 0, label)
-			assert(TravelMotion.getRiseShare(timeline, timeline.travelStartSeconds) == 1, label)
 		end)
 	end,
 
@@ -173,70 +170,96 @@ return {
 		end)
 	end,
 
-	["la mappa segue la strada, dalla prima all'ultima zona"] = function()
-		local half = TravelMotion.getMapLength() / 2
-		assert(TravelMotion.getMapX(0) == -half)
-		assert(math.abs(TravelMotion.getMapX(ZoneConfig.ROAD_LENGTH) - half) < 0.001)
-		local last = -math.huge
-		for step = 0, 1000 do
-			local x = TravelMotion.getMapX(ZoneConfig.ROAD_LENGTH * step / 1000)
-			assert(x >= last)
-			last = x
-		end
-		for index in ZoneConfig.ZONES do
-			local start = ZoneConfig.getZoneStart(index)
-			assert(math.abs(TravelMotion.getMapX(start) - TravelMotion.getMapZoneX(index)) < 0.001)
-		end
+	["l'inseguimento dura abbastanza e può finire oltre i 15 secondi"] = function()
+		forEachTravel(function(label, _, timeline)
+			assert(timeline.travelEndSeconds - timeline.travelStartSeconds >= 5, label)
+			local run, late = createRun(CarConfig.CAR_LIST[1], "CosmicPortal", false)
+			assert(late.finishSeconds > RaceConfig.DURATION_SECONDS + 5)
+			assert(RaceMath.getFinishSeconds(run) == late.finishSeconds)
+		end)
 	end,
 
-	["l'auto in miniatura parte e arriva a terra nei punti giusti"] = function()
-		for _, look in { "Rocket", "Portal" } do
-			for _, toX in { -300, 0, 380 } do
-				local first = TravelMotion.getToyPose(look, 0, -380, toX)
-				local final = TravelMotion.getToyPose(look, 1, -380, toX)
-				assert(first.x == -380 and math.abs(final.x - toX) < 0.001, look)
-				assert(first.height < 0.001 and final.height < 0.001, look)
-				assert(not first.isHidden and not final.isHidden, look)
-				local touches, wasLow = 0, true
-				for step = 0, 600 do
-					local pose = TravelMotion.getToyPose(look, step / 600, -380, toX)
-					assert(pose.height >= -0.001)
-					local isLow = pose.height < 12
-					touches += if isLow and not wasLow then 1 else 0
-					wasLow = isLow
+	["durante l'inseguimento l'auto si muove senza scatti, sopra l'asfalto e dentro l'inquadratura"] = function()
+		forEachTravel(function(label, _, timeline)
+			local last = TravelMotion.getCarPose(timeline, timeline.travelStartSeconds)
+			local first = math.ceil(timeline.travelStartSeconds * 60)
+			for frame = first, math.floor(timeline.travelEndSeconds * 60) - 1 do
+				local pose = TravelMotion.getCarPose(timeline, frame / 60)
+				local where = `{label} a {frame / 60}`
+				assert(pose.lift == last.lift, where)
+				assert(math.abs(pose.height - last.height) < 4, `{where}: scatto in alto`)
+				assert(math.abs(pose.side - last.side) < 4, `{where}: scatto di lato`)
+				last = pose
+				-- Gli angoli dell'auto: mezza larghezza e mezza lunghezza.
+				local dip = math.abs(3.2 * math.sin(math.rad(pose.rollDegrees)))
+					+ math.abs(7 * math.sin(math.rad(pose.noseDegrees)))
+				if timeline.look == "Rocket" then
+					assert(pose.height - dip > -0.7, `{where}: entra nell'asfalto di {dip}`)
 				end
-				assert(look == "Portal" or touches >= LuckSceneConfig.MAP_MIN_HOPS, look)
-			end
-		end
-	end,
-
-	["durante il viaggio si vede tutta la mappa, su ogni schermo"] = function()
-		local half = TravelMotion.getMapLength() / 2
-		for _, aspect in { 4 / 3, 16 / 9, 844 / 390 } do
-			local shot = TravelMotion.getMapShot(1.2, 2.3, -200, aspect, FIELD_OF_VIEW)
-			local forwardY, forwardZ = shot.lookY - shot.y, shot.lookZ - shot.z
-			local length = math.sqrt(forwardY ^ 2 + forwardZ ^ 2)
-			forwardY, forwardZ = forwardY / length, forwardZ / length
-			for _, x in { -half, half } do
-				for _, y in { 0, LuckSceneConfig.MAP_ARC_STUDS } do
-					local depth = (y - shot.y) * forwardY + (0 - shot.z) * forwardZ
-					local up = (y - shot.y) * -forwardZ + (0 - shot.z) * forwardY
-					local limit = math.tan(math.rad(FIELD_OF_VIEW / 2))
-					assert(depth > 0 and math.abs(x - shot.x) / depth < limit * aspect, `{aspect}`)
-					assert(math.abs(up) / depth < limit, `{aspect}: fuori in verticale`)
+				local shot = CameraMotion.followPose(CameraConfig.CHASE, pose)
+				local lookX, lookY, lookZ =
+					shot.lookX - shot.x, shot.lookY - shot.y, shot.lookZ - shot.z
+				local carX, carY, carZ =
+					pose.side - shot.x, pose.lift + pose.height + 2 - shot.y, -shot.z
+				local cosine = (lookX * carX + lookY * carY + lookZ * carZ)
+					/ math.sqrt(lookX ^ 2 + lookY ^ 2 + lookZ ^ 2)
+					/ math.sqrt(carX ^ 2 + carY ^ 2 + carZ ^ 2)
+				-- Metà del campo visivo in verticale, con un margine.
+				assert(cosine > math.cos(math.rad(28)), `{where}: fuori dall'inquadratura`)
+				if timeline.look == "Portal" then
+					local up = LuckSceneConfig.TUNNEL_LIFT_STUDS + LuckSceneConfig.TUNNEL_RADIUS
+					local radius = math.sqrt(shot.x ^ 2 + (shot.y - up) ^ 2)
+					assert(radius < LuckSceneConfig.TUNNEL_RADIUS * 0.6, `{where}: telecamera`)
 				end
 			end
-		end
+		end)
 	end,
 
-	["la telecamera della mappa parte e finisce vicino all'auto"] = function()
-		for _, seconds in { 0, 2.3 } do
-			local shot = TravelMotion.getMapShot(seconds, 2.3, 100, 16 / 9, FIELD_OF_VIEW)
-			assert(math.abs(shot.x - 100 - CameraConfig.MAP.x) < 0.01)
-			assert(math.abs(shot.z - CameraConfig.MAP.z) < 0.01)
+	["il razzo fa rimbalzare l'auto, e ogni rimbalzo è a terra"] = function()
+		local _, timeline = createRun(bestCar, "CrazyRocket", false)
+		local count = TravelMotion.getBounceCount(timeline, timeline.travelStartSeconds)
+		assert(count == 0)
+		for frame = math.ceil(timeline.travelStartSeconds * 600), math.ceil(timeline.finishSeconds * 600) do
+			local newCount = TravelMotion.getBounceCount(timeline, frame / 600)
+			assert(newCount == count or newCount == count + 1)
+			if newCount > count then
+				local pose = TravelMotion.getCarPose(timeline, frame / 600)
+				assert(pose.height < 1, `rimbalzo {newCount} a {pose.height} studs`)
+			end
+			count = newCount
 		end
-		local risen = CameraMotion.mix(CameraConfig.CHASE, CameraConfig.RISE, 1)
-		assert(risen.y > 100)
+		assert(count == LuckSceneConfig.ROCKET_HOPS + 2)
+	end,
+
+	["nel tunnel i pianeti sfiorano l'auto e niente ricomincia davanti agli occhi"] = function()
+		local _, timeline = createRun(bestCar, "CosmicPortal", false)
+		local travelSeconds = timeline.travelEndSeconds - timeline.travelStartSeconds
+		local radius = LuckSceneConfig.TUNNEL_RADIUS
+		local passed = 0
+		for frame = 0, math.floor(travelSeconds * 60) - 1 do
+			local seconds = frame / 60
+			local pose = TravelMotion.getCarPose(timeline, timeline.travelStartSeconds + seconds)
+			for index = 1, LuckSceneConfig.TUNNEL_PLANET_COUNT do
+				local degrees, share, size, z =
+					TravelMotion.getTunnelPlanet(index, seconds, travelSeconds)
+				assert(z < 200 and z > -LuckSceneConfig.TUNNEL_LENGTH)
+				if math.abs(z) < 8 then
+					passed += 1
+					local x = radius * share * math.sin(math.rad(degrees))
+					local y = radius * (1 - share * math.cos(math.rad(degrees)))
+					local gap = math.sqrt((x - pose.side) ^ 2 + (y - pose.height) ^ 2)
+					assert(gap > radius * size + 6, `pianeta {index}: a {gap} studs`)
+				end
+			end
+			for index = 1, LuckSceneConfig.TUNNEL_RING_COUNT do
+				local z = TravelMotion.getTunnelRing(index, seconds)
+				-- La telecamera sta 24 studs dietro: chi ricomincia è già passato.
+				assert(
+					z <= LuckSceneConfig.TUNNEL_RING_GAP and LuckSceneConfig.TUNNEL_RING_GAP > 24
+				)
+			end
+		end
+		assert(passed > 5)
 	end,
 
 	["il vortice del portale sta dentro il bordo"] = function()

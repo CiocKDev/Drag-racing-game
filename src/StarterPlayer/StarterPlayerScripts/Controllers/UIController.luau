@@ -796,6 +796,11 @@ function UIController.setRevs(revs: number)
 	RaceGauges.setRevs(revs)
 end
 
+-- Durante un evento molto raro il contagiri non serve più e coprirebbe l'auto.
+function UIController.hideRevs()
+	RaceGauges.hideRevs()
+end
+
 -- La rarità della partenza si mostra a parte, quando la comunica il server.
 function UIController.showStartResult(startResult: Types.StartResult, quality: Types.ClickQuality)
 	if startResult.hasStarted then

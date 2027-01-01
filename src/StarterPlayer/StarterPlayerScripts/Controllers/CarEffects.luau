@@ -493,6 +493,15 @@ function CarEffects.setLuckLook(effects: Effects, look: Types.LuckLook?)
 	end
 end
 
+-- Scintille, polvere e un'onda d'urto: l'auto ha sbattuto sull'asfalto.
+function CarEffects.playBounce(effects: Effects)
+	effects.sparks:Emit(SPARK_COUNT)
+	effects.shockWave:Emit(2)
+	for _, smoke in effects.launchSmokes do
+		smoke:Emit(LAUNCH_SMOKE_COUNTS.Good)
+	end
+end
+
 function CarEffects.playBurned(effects: Effects)
 	effects.hoodSmoke.Enabled = true
 	-- La corsa può finire prima del fumo: non si può contare sul prossimo fotogramma.
