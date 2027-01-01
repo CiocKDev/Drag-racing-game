@@ -98,7 +98,17 @@ local MODELS = {
 			SkyWhale = {
 				motion = "Drift",
 				point = "WhalePoint",
-				parts = { "Body", "Belly", "Fins", "Eyes", "StripesNeon", "Saddle", "StarsNeon" },
+				parts = {
+					"Body",
+					"Belly",
+					"Fins",
+					"Eyes",
+					"StripesNeon",
+					"StarsNeon",
+					"Saddle",
+					"Village",
+					"VillageRoofs",
+				},
 			},
 		},
 	},

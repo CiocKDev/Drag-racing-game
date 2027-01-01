@@ -310,10 +310,8 @@ local MODULES = {
 		addRing(model, MIDDLE, 96, -150, 58, 3)
 	end,
 	RainbowVoid05 = function(model)
-		for index = 1, 2 do
-			addRainbowArch(model, -MIDDLE + 70, 20 - index * 120, 46, 24)
-			addRainbowArch(model, MIDDLE - 70, -40 - index * 105, 46, -24)
-		end
+		addRainbowArch(model, -MIDDLE + 40, -100, 62, 24)
+		addRainbowArch(model, MIDDLE - 40, -200, 62, -24)
 	end,
 	RainbowVoid06 = function(model)
 		addSpiral(model, -MIDDLE, -90, 34, 150, 14)
@@ -556,7 +554,7 @@ for index, name in names do
 	if index <= 12 then
 		addProps(model, index)
 	end
-	addDetails(model, if index <= 8 then 275 elseif index <= 12 then 220 else 150, index * 3, index <= 8)
+	addDetails(model, if index <= 8 then 290 elseif index <= 12 then 220 else 150, index * 3, index <= 8)
 	blocks.save(model, `{FOLDER}/ZoneModules/{name}.rbxm`)
 end
 
