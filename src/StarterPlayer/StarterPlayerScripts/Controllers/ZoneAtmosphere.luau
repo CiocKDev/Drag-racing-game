@@ -54,10 +54,14 @@ local fromMood: Mood
 local toMood: Mood
 -- Secondi dal portale; nil se la luce è già quella della zona.
 local blendSeconds: number? = nil
+-- Il cielo di un evento molto raro, sopra quello della zona, e quanto se ne vede da 0 a 1.
+local luckMood: Mood? = nil
+local luckLook: Types.SkyLook? = nil
+local luckShare = 0
 
 local ZoneAtmosphere = {}
 
-local function createMood(look: Types.ZoneLook): Mood
+local function createMood(look: Types.SkyLook): Mood
 	return {
 		skyLow = Color3.fromHex(look.skyLowHex),
 		skyHigh = Color3.fromHex(look.skyHighHex),
@@ -90,8 +94,10 @@ local function mixMoods(from: Mood, to: Mood, share: number): Mood
 	}
 end
 
-local function showMood(mood: Mood)
-	shownMood = mood
+-- zoneMood è la luce della zona; sopra ci va quella dell'evento, se c'è.
+local function showMood(zoneMood: Mood)
+	shownMood = zoneMood
+	local mood = if luckMood then mixMoods(zoneMood, luckMood, luckShare) else zoneMood
 	skyBeam.Enabled = mood.skyOpacity > 0
 	skyBeam.Color = ColorSequence.new(mood.skyLow, mood.skyHigh)
 	skyBeam.Transparency = NumberSequence.new(1 - mood.skyOpacity)
@@ -163,6 +169,19 @@ function ZoneAtmosphere.setZone(zone: Types.ZoneData, isInstant: boolean)
 		blendSeconds = nil
 		showMood(toMood)
 	end
+end
+
+-- Il cielo di un evento molto raro: share da 0, quello della zona, a 1.
+function ZoneAtmosphere.setLuckSky(look: Types.SkyLook?, share: number)
+	if look == luckLook and share == luckShare then
+		return
+	end
+	if look ~= luckLook then
+		luckLook = look
+		luckMood = if look then createMood(look) else nil
+	end
+	luckShare = share
+	showMood(shownMood)
 end
 
 local function onFrame(frameSeconds: number)

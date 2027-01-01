@@ -103,6 +103,11 @@ function VFXController.playLuck(eventId: string)
 	end
 end
 
+-- L'auto trascinata dal razzo sbatte sull'asfalto.
+function VFXController.playBounce()
+	kickCamera(FeedbackConfig.BOUNCE_KICK)
+end
+
 -- Il lampo tra le corsie. side è -1 se chi si è superato sta a sinistra, 1 se a destra.
 function VFXController.playOvertake(side: number)
 	kickCamera(FeedbackConfig.OVERTAKE_KICK)

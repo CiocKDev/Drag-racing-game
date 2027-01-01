@@ -72,7 +72,7 @@ local function startDrive()
 		CameraController.follow(CarRenderer.getRoadPosition(car))
 		local enteredZone = MapStreamer.update(distance)
 		if enteredZone then
-			UIController.showZoneName(enteredZone)
+			UIController.showZoneName(enteredZone, true)
 			VFXController.playPortal()
 		end
 		VFXController.updateCamera(frameSeconds)

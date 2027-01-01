@@ -37,6 +37,8 @@ local deckSounds: { Sound } = {}
 local deckNames: { string? } = {}
 local isInLobby = true
 local zoneMusic: string? = nil
+-- true mentre un evento molto raro la fa tacere.
+local isMusicStopped = false
 -- Secondi da quando è arrivata FINE DEL MONDO; nil se non c'è.
 local worldEndSeconds: number? = nil
 -- Il suono dell'evento di questa corsa e quanto se ne sente ancora: 1 finché non deve sfumare.
@@ -204,6 +206,10 @@ end
 -- Fine tempo: il contatore dei metri scatta.
 function SoundController.playFinish()
 	playClick("Good", 1)
+end
+
+-- Il suono dell'evento sfuma: la sua scena è finita.
+function SoundController.fadeEvent()
 	isEventFading = true
 end
 
@@ -233,9 +239,29 @@ function SoundController.playEvent(eventId: string)
 	playFrom(sound, 0)
 end
 
+-- Da capo il suono dell'evento in corso: la scena dura più di lui.
+function SoundController.replayEvent()
+	if eventSound then
+		playFrom(eventSound, 0)
+	end
+end
+
 -- La musica della zona in cui si trova l'auto.
 function SoundController.setZoneMusic(name: string)
 	zoneMusic = name
+end
+
+-- Un colpo basso: l'auto trascinata dal razzo sbatte sull'asfalto.
+function SoundController.playBounce()
+	playClick("Good", FeedbackConfig.BOUNCE_PITCH)
+end
+
+-- Il silenzio di un evento molto raro: la musica si ferma di colpo e poi torna quella della zona.
+function SoundController.setMusicStopped(isStopped: boolean)
+	if isStopped and not isMusicStopped then
+		MusicFade.cut(musicFade)
+	end
+	isMusicStopped = isStopped
 end
 
 -- In lobby la musica è sempre la sua, qualunque zona ci sia intorno.
@@ -296,7 +322,10 @@ local function getWantedMusic(): string?
 	if worldEndSeconds then
 		return if worldEndSeconds >= SoundConfig.WORLD_END_SILENCE_SECONDS then "WorldEnd" else nil
 	end
-	return if isInLobby then SoundConfig.LOBBY_MUSIC else zoneMusic
+	if isInLobby then
+		return SoundConfig.LOBBY_MUSIC
+	end
+	return if isMusicStopped then nil else zoneMusic
 end
 
 local function updateMusic(frameSeconds: number)

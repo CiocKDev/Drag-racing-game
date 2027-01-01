@@ -77,6 +77,10 @@ local FeedbackConfig = {
 	CONFETTI_PER_COLOR = 25, -- provvisorio
 	CONFETTI_SECONDS = 1.8, -- provvisorio
 
+	-- L'auto trascinata dal Razzo Impazzito sbatte sull'asfalto.
+	BOUNCE_KICK = { shakeDegrees = 1.1, zoomDegrees = 6 } :: Types.ShiftKick, -- provvisorio
+	BOUNCE_PITCH = 0.6, -- provvisorio
+
 	-- Passaggio di un portale: colpo di telecamera, luce che sfuma nella nuova zona, lampo e nome.
 	PORTAL_KICK = { shakeDegrees = 0.5, zoomDegrees = 12 } :: Types.ShiftKick, -- provvisorio
 	ZONE_BLEND_SECONDS = 0.5, -- provvisorio

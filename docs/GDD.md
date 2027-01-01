@@ -30,7 +30,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 **Le quattro sensazioni da dare:**
 
 1. *"Ho cliccato perfetto!"*: ogni click ha una risposta visiva e sonora forte.
-2. *"Guarda quanto sono arrivato lontano!"*: velocità, zone che cambiano, zoom out sulla mappa.
+2. *"Guarda quanto sono arrivato lontano!"*: velocità, zone che cambiano, corse folli degli eventi rari.
 3. *"E se stavolta capita a me?"*: ogni corsa può essere quella dell'evento rarissimo.
 4. *"Ancora una!"*: gare brevi, record vicino, prossima auto quasi comprabile.
 
@@ -38,7 +38,7 @@ Lobby → scelta modalità → semaforo → partenza → cambi marcia → moment
 
 1. **[R]** Un unico tasto per tutto: partenza e cambi marcia.
 2. **[R]** Vince chi percorre più distanza, non chi arriva primo.
-3. **[R]** La corsa dura 15 secondi, uguali per tutti; il valore potrà cambiare con i test. **L'animazione di un evento raro può finire oltre i 15 secondi**: in quel caso la distanza valida è quella alla fine della scena. Altrimenti è quella allo scadere; la frenata finale è solo scenica. *(Interpretazione di "chi arriva più lontano in tot", ancora da confermare.)*
+3. **[R]** La corsa dura 15 secondi, uguali per tutti; il valore potrà cambiare con i test. **L'animazione di qualsiasi evento fortunato può finire oltre i 15 secondi**: in quel caso la distanza valida è quella alla fine della scena. Altrimenti è quella allo scadere; la frenata finale è solo scenica. *(Interpretazione di "chi arriva più lontano in tot", ancora da confermare.)*
 4. **[R]** Le auto non si toccano mai: ognuna ha la sua corsia, separata ma vicina alle altre.
 5. **[R]** La distanza dipende da auto, tempismo e fortuna. **La fortuna ha un peso importante.**
 6. **[R]** Esistono eventi molto rari che portano molto lontano. Quanto lontano dipende dall'auto, **tranne per l'evento più raro**, che porta sempre alla fine o quasi della mappa.
@@ -179,13 +179,15 @@ Il momento fortuna arriva **dopo l'ultimo cambio marcia**, quando la rarità è 
 **FINE DEL MONDO** è la scena più spettacolare del gioco:
 
 - silenzio, l'auto si carica di energia, il cielo si spacca;
-- l'auto decolla e attraversa **tutte le zone** con un enorme zoom out;
+- l'auto decolla e attraversa **tutte le zone**, con la telecamera sempre dietro di lei **[R]**;
 - arrivo in fondo alla mappa con esplosione di colori;
 - annuncio a tutto il server: "[nome] HA RAGGIUNTO LA FINE DEL MONDO!";
 - titolo o distintivo permanente per il giocatore.
 - **[N]** pioggia di monete per tutto il server: un piccolo regalo uguale per tutti, così la fortuna di uno diventa una festa per gli altri.
 
-**[R]** Per gli eventi rari (da Mega Nitro in su) la scena può finire qualche secondo dopo i 15 della corsa normale. Gli altri eventi stanno nei 15 secondi **[P]**. Gli avversari la guardano: è spettacolo anche per loro.
+**[R]** La scena di **qualsiasi evento** può finire dopo i 15 secondi della corsa normale: sono rari, e si godono fino in fondo. La durata è `sceneSeconds` in `LuckConfig`; i risultati aspettano la fine. Gli avversari guardano quelle più spettacolari: è spettacolo anche per loro.
+
+**[R]** Nessun evento mostra la mappa intera: la telecamera segue sempre l'auto, che va velocissima, e intanto succede qualcosa. **[P]** Con il Razzo Impazzito la strada scorre a migliaia di metri al secondo e l'auto rimbalza facendo avvitamenti, capriole e piroette. Dietro il Portale Cosmico c'è un tunnel di luce: l'auto corre sulle pareti, fa un giro completo e sfiora i pianeti, mentre gli anelli prendono il colore delle zone attraversate.
 
 ### 5.5 Record ed economia con gli eventi rari [P]
 
@@ -411,7 +413,7 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, AMICI, OPZIONI)
 ## 11. Telecamera, animazioni e suono
 
 ### 11.1 Telecamera
-**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Niente zoom out in corsa e niente volo iniziale sulla mappa: provati al punto 4.4 e tolti dall'autore. La telecamera resta sempre vicino all'auto.
+**[R]** Terza persona, dietro l'auto e leggermente in alto. **[R]** Niente zoom out in corsa e niente volo iniziale sulla mappa: provati al punto 4.4 e tolti dall'autore. La telecamera resta sempre vicino all'auto, anche negli eventi più rari.
 
 | Momento | Inquadratura |
 |---|---|
@@ -420,7 +422,7 @@ Le altre schermate si aprono con pulsanti (ALBUM **[N]**, MAPPA, AMICI, OPZIONI)
 | Partenza | L'auto scatta avanti e la telecamera la rincorre |
 | Corsa | Terza persona; il campo visivo si allarga con la velocità |
 | Momento fortuna | Primo piano sull'auto e rallentatore solo visivo |
-| Evento molto raro | **Zoom out enorme**: si vede la mappa intera e l'auto che la attraversa |
+| Evento molto raro | **[R]** Sempre dietro l'auto, che si alza, gira e sbanda a velocità folle (sezione 5.4) |
 | Stop | Inquadratura laterale con la distanza gigante; se un'auto è accanto, da più in alto |
 
 **Regola:** la telecamera non deve mai disturbare un click: finché si può cambiare marcia resta dietro l'auto. Il contagiri resta fisso sullo schermo.
@@ -444,8 +446,8 @@ Il rallentatore non ferma il cronometro: dopo il primo piano l'auto recupera in 
 | Fortuna, eventi comuni | Numero che gira, raffica di vento o fiammata, scia più grande |
 | Mega Nitro | Bombole che spuntano dal cofano, fiamme blu, asfalto che si illumina |
 | Eventi propri delle Leggendarie **[P]** | Onda Abissale: un'onda gigante porta avanti Deep Drift. Errore di Sistema: Glitch si scompone in pixel e si ricompone più avanti. Supernova: il motore a stella di Nova Prime esplode |
-| Razzo Impazzito | Un razzo si aggancia all'auto, che sbanda in aria e rimbalza tra le zone |
-| Portale Cosmico | Un portale inghiotte l'auto e la risputa molto più avanti |
+| Razzo Impazzito | Un razzo si aggancia al tetto e trascina l'auto, che rimbalza tra le zone con un'acrobazia a ogni salto |
+| Portale Cosmico | Un portale inghiotte l'auto, che corre sulle pareti di un tunnel di luce tra i pianeti e viene risputata molto più avanti |
 | **FINE DEL MONDO** | Scena unica descritta nella sezione 5.4 |
 | Sorpasso | Lampo tra le corsie, nome dell'avversario che scivola indietro |
 | Record superato | Cartello che esplode in coriandoli |
@@ -527,6 +529,7 @@ ReplicatedStorage
 │   ├── CameraConfig      (numeri delle inquadrature, sezione 11.1)
 │   ├── CameraMotion      (dove sta la telecamera in ogni momento della corsa)
 │   ├── LuckMotion        (momento fortuna: rallentatore, numero che gira e pezzi delle scene; i suoi numeri sono in LuckSceneConfig)
+│   ├── TravelMotion      (Razzo Impazzito e Portale Cosmico: metri da disegnare, pose dell'auto e tunnel)
 │   ├── LuckConfig        (soglie degli eventi, sezione 5.2)
 │   ├── FeedbackConfig    (rimbalzi, scossoni, volume e tono del motore)
 │   ├── SoundConfig       (tutti gli audio con licenza e volume, sezione 11.3)
@@ -586,6 +589,8 @@ StarterPlayer/StarterPlayerScripts
     ├── CarParachute      (il paracadute di fine corsa)
     ├── OpponentCar       (l'auto di un avversario, rifatta dai suoi click)
     ├── LuckShow          (numero gigante e scena fortunata sopra ogni auto)
+    ├── CosmicPortal      (il portale di luce del Portale Cosmico)
+    ├── CosmicTunnel      (il tunnel di luce dietro il Portale Cosmico)
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
@@ -701,7 +706,7 @@ Si corregge prima il punto in cui escono più giocatori, poi si aggiungono conte
 | **1. Prototipo** | Una strada grigia, un'auto, semaforo, contagiri, distanza, eventi fortunati senza grafica | Cliccare è già divertente senza grafica |
 | **2. Ciclo base** | Monete, salvataggi, poche auto e zone, lobby semplice, record, souvenir e traguardo più vicino **[N]** | Si può giocare in Solo e progredire |
 | **3. PvP** | Code, 1v1, Multiplayer, sincronizzazione, gare tra amici e rivincita **[N]** | Tutti i giocatori vedono la stessa classifica |
-| **4. Spettacolo** | Animazioni, scie, zoom out, scene degli eventi rari, suoni | Ogni evento della sezione 11.2 ha la sua animazione |
+| **4. Spettacolo** | Animazioni, scie, scene degli eventi rari, suoni | Ogni evento della sezione 11.2 ha la sua animazione |
 | **5. Contenuti** | Tutte le auto e le zone scelte, classifiche, tutorial, Box, missioni, eventi del server **[N]** | Il gioco è completo su PC e mobile |
 | **6. Container** | Container a monete e in Robux, apertura, doppioni (sezione 9.4) | Un container dà sempre qualcosa di utile e le percentuali mostrate sono vere |
 | **7. Pubblicazione** | Nomi definitivi, prestazioni, bilanciamento, icona, copertina, traduzione, statistiche e primi aggiornamenti già pronti **[N]** | Test con giocatori veri superato |
@@ -741,7 +746,7 @@ Si corregge prima il punto in cui escono più giocatori, poi si aggiungono conte
 | Domanda | Scelta attuale |
 |---|---|
 | Nome del gioco | Drag a Car! (provvisorio) |
-| Durata della corsa | 15 secondi, più l'eventuale scena di un evento raro; da confermare con i test |
+| Durata della corsa | 15 secondi, più l'eventuale scena di un evento fortunato; da confermare con i test |
 | Numero di auto e zone | Aperto |
 | Velocità, prezzi e lunghezze | Da bilanciare con i test |
 | Frequenza degli eventi intermedi | Da bilanciare; il più raro esce 1 volta su 1000 tra le corse con tutti i cambi azzeccati e mostra 1 su 1.000.000.000.000 |

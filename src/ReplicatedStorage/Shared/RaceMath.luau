@@ -462,13 +462,19 @@ function RaceMath.applyLuck(run: Types.Run, luckResult: Types.LuckResult)
 	}
 end
 
--- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.
-function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
+-- I metri fatti dal solo motore, senza la spinta dell'evento.
+function RaceMath.getMotorDistance(run: Types.Run, elapsedSeconds: number): number
 	local boost = run.luckBoost
 	local brakeSeconds = if boost
 		then boost.brakeSeconds
 		else getBrakeSeconds(run, RaceConfig.MAX_BRAKE_DISTANCE)
-	local normalDistance = getNormalDistance(run, elapsedSeconds, brakeSeconds)
+	return getNormalDistance(run, elapsedSeconds, brakeSeconds)
+end
+
+-- Distanza da disegnare. A getFinishSeconds è quella ufficiale, poi resta solo la frenata.
+function RaceMath.getVisualDistance(run: Types.Run, elapsedSeconds: number): number
+	local boost = run.luckBoost
+	local normalDistance = RaceMath.getMotorDistance(run, elapsedSeconds)
 	if not boost then
 		return normalDistance
 	end

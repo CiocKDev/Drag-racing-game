@@ -241,8 +241,30 @@ export type LuckBoost = {
 	bonusDistance: number,
 }
 
--- Come si presenta una scena: raffica di vento, fiammata o bombole di nitro.
-export type LuckLook = "Gust" | "Fire" | "Nitro"
+-- Come si presenta una scena: raffica di vento, fiammata, bombole di nitro, razzo o portale.
+export type LuckLook = "Gust" | "Fire" | "Nitro" | "Rocket" | "Portal"
+
+-- Il viaggio di un evento molto raro: prima ciò che succede all'auto, poi l'inseguimento, infine l'arrivo.
+export type LuckTravel = {
+	introSeconds: number,
+	landingSeconds: number,
+	-- Metri che restano da fare quando l'inseguimento finisce.
+	landingMeters: number,
+}
+
+-- Cielo, luce e foschia: quelli di una zona, o quelli di un evento molto raro.
+export type SkyLook = {
+	skyLowHex: string,
+	skyHighHex: string,
+	skyOpacity: number,
+	brightness: number,
+	ambientHex: string,
+	fogDensity: number,
+	fogHaze: number,
+	fogHex: string,
+	fogDecayHex: string,
+	bloomIntensity: number,
+}
 
 -- Ciò che si vede nel momento fortuna, evento per evento.
 export type LuckScene = {
@@ -255,6 +277,9 @@ export type LuckScene = {
 	-- In quanto tempo l'auto torna alla posizione ufficiale e la telecamera al suo posto.
 	releaseSeconds: number,
 	kick: ShiftKick?,
+	-- Solo gli eventi molto rari: il viaggio e il cielo che cambia già nella suspense.
+	travel: LuckTravel?,
+	sky: SkyLook?,
 }
 
 -- Gli istanti del momento fortuna di una corsa, in secondi dal verde; infinito se non si sanno ancora.
@@ -268,6 +293,25 @@ export type LuckTimeline = {
 	sceneStartSeconds: number,
 	sceneEndSeconds: number,
 	look: LuckLook?,
+	-- L'inseguimento ad alta velocità; infinito se l'evento non ce l'ha.
+	travelStartSeconds: number,
+	travelEndSeconds: number,
+	-- Quando la corsa finisce e a quanti metri, decisi dal server.
+	finishSeconds: number,
+	goalDistance: number,
+	landingMeters: number,
+	sky: SkyLook?,
+}
+
+-- Di quanto un evento sposta l'auto dalla sua corsia: studs e gradi. lift si somma a height: è quanto è
+-- sollevata tutta la scena, telecamera compresa.
+export type LuckPose = {
+	lift: number,
+	side: number,
+	height: number,
+	noseDegrees: number,
+	rollDegrees: number,
+	turnDegrees: number,
 }
 
 -- Il rallentatore di un'auto: da quali metri è iniziato, nil se non c'è, e quanti metri le mancano.

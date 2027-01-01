@@ -37,19 +37,36 @@ function LuckMotion.getTimeline(run: Types.Run, luckResult: Types.LuckResult?): 
 			normalSeconds = normalSeconds,
 			sceneStartSeconds = math.huge,
 			sceneEndSeconds = math.huge,
+			travelStartSeconds = math.huge,
+			travelEndSeconds = math.huge,
+			finishSeconds = normalSeconds,
+			goalDistance = 0,
+			landingMeters = 0,
 		}
 	end
 	local scene = LuckMotion.getScene(event.id)
 	local landSeconds = shiftSeconds + (scene.landSeconds or event.suspenseSeconds)
 	local releaseSeconds = landSeconds + scene.holdSeconds
+	local travel = scene.travel
 	return {
 		shiftSeconds = shiftSeconds,
 		landSeconds = landSeconds,
 		releaseSeconds = releaseSeconds,
 		normalSeconds = releaseSeconds + scene.releaseSeconds,
 		sceneStartSeconds = boost.startSeconds,
-		sceneEndSeconds = boost.startSeconds + event.sceneSeconds,
+		-- Un viaggio dura fino all'arrivo, anche quando la corsa finisce dopo la scena.
+		sceneEndSeconds = if travel
+			then boost.finishSeconds
+			else boost.startSeconds + event.sceneSeconds,
 		look = scene.look,
+		travelStartSeconds = if travel then boost.startSeconds + travel.introSeconds else math.huge,
+		travelEndSeconds = if travel
+			then boost.finishSeconds - travel.landingSeconds
+			else math.huge,
+		finishSeconds = boost.finishSeconds,
+		goalDistance = if luckResult then luckResult.distance else 0,
+		landingMeters = if travel then travel.landingMeters else 0,
+		sky = scene.sky,
 	}
 end
 

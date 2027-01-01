@@ -103,6 +103,19 @@ function CameraMotion.addLuckShot(
 	return CameraMotion.mix(shot, luckShot, closeShare)
 end
 
+-- L'inquadratura mentre un evento molto raro sposta l'auto: la accompagna senza perderla.
+function CameraMotion.followPose(shot: Types.CameraShot, pose: Types.LuckPose): Types.CameraShot
+	local follow, look = CameraConfig.POSE_FOLLOW_SHARE, CameraConfig.POSE_LOOK_SHARE
+	return {
+		x = shot.x + pose.side * follow,
+		y = shot.y + pose.lift + pose.height * follow,
+		z = shot.z,
+		lookX = shot.lookX + pose.side * look,
+		lookY = shot.lookY + pose.lift + pose.height * look,
+		lookZ = shot.lookZ,
+	}
+end
+
 -- Da 0 a 1: quanto un'altra auto copre quella che si guarda di lato. offsetX e offsetZ dicono dov'è
 -- l'altra rispetto a questa.
 function CameraMotion.getStopCover(side: number, offsetX: number, offsetZ: number): number

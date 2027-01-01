@@ -25,6 +25,8 @@ export type RaceView = {
 	-- Il primo piano del momento fortuna: vedi LuckMotion.getCameraShares.
 	closeShare: number,
 	hoodShare: number,
+	-- Di quanto un evento molto raro sposta l'auto: vedi TravelMotion.getCarPose.
+	pose: Types.LuckPose,
 }
 
 local CameraController = {}
@@ -104,8 +106,9 @@ function CameraController.updateRace(view: RaceView)
 		cover = math.max(cover, CameraMotion.getStopCover(side, offset.X, offset.Z))
 	end
 	local shot = CameraMotion.getCarShot(elapsedSeconds, finishSeconds, stopSeconds, side, cover)
+	shot = CameraMotion.addLuckShot(shot, view.closeShare, view.hoodShare, side, cover)
 	show(
-		CameraMotion.addLuckShot(shot, view.closeShare, view.hoodShare, side, cover),
+		CameraMotion.followPose(shot, view.pose),
 		view.roadPosition,
 		FeedbackConfig.FIELD_OF_VIEW_DEGREES
 			+ FeedbackMath.getRush(view.speed) * CameraConfig.RUSH_FIELD_OF_VIEW_DEGREES

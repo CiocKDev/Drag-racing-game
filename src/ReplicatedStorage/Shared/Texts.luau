@@ -300,6 +300,11 @@ function Texts.formatWatching(name: string): string
 	return `Stai guardando {name}`
 end
 
+-- La scena di un evento molto raro di un avversario. eventId è l'id in LuckConfig.
+function Texts.formatWatchingEvent(name: string, eventId: string): string
+	return `{name}: {EVENT_NAMES[eventId] or ""}`
+end
+
 function Texts.formatOpponentLeft(name: string): string
 	return `{name} è uscito dalla gara!`
 end

@@ -35,6 +35,11 @@ return {
 	-- Gradi in più di campo visivo alla velocità massima.
 	RUSH_FIELD_OF_VIEW_DEGREES = 14, -- provvisorio
 
+	-- Eventi molto rari: quanto la telecamera segue l'auto che si alza e si sposta, e quanto la guarda. Meno di
+	-- 1: così si vede che si muove.
+	POSE_FOLLOW_SHARE = 0.5, -- provvisorio
+	POSE_LOOK_SHARE = 0.9, -- provvisorio
+
 	STOP_BLEND_SECONDS = 0.8, -- provvisorio
 	-- Quanto si resta di lato dopo che l'auto è ferma: poi si torna dietro, dove si vede la festa.
 	STOP_HOLD_SECONDS = 0.6, -- provvisorio

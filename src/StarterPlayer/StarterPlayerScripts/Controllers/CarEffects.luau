@@ -28,6 +28,7 @@ local LUCK_FLAME_STUDS = 5.5 -- provvisorio
 local LUCK_LIGHT_BRIGHTNESS = 1.6 -- provvisorio
 local FIRE_LIGHT_COLOR = Color3.fromRGB(255, 140, 40)
 local NITRO_LIGHT_COLOR = Color3.fromRGB(70, 150, 255)
+local PORTAL_LIGHT_COLOR = Color3.fromRGB(170, 80, 255)
 
 local LAUNCH_SMOKE_COUNTS: { [Types.ClickQuality]: number } = {
 	Miss = 3, -- provvisorio
@@ -474,10 +475,11 @@ function CarEffects.playShift(effects: Effects, quality: Types.ClickQuality, clo
 	end
 end
 
--- Accende o spegne le fiamme di una scena fortunata. La raffica di vento non ne ha.
+-- Accende o spegne le fiamme di una scena fortunata. La raffica di vento non ne ha; il portale ha solo la
+-- sua luce.
 function CarEffects.setLuckLook(effects: Effects, look: Types.LuckLook?)
 	local isNitro = look == "Nitro"
-	local isBurning = isNitro or look == "Fire"
+	local isBurning = isNitro or look == "Fire" or look == "Rocket"
 	for _, flame in effects.luckFlames do
 		flame.Color = if isNitro then BLUE_FLAME else ORANGE_FLAME
 		flame.Enabled = isBurning
@@ -486,6 +488,17 @@ function CarEffects.setLuckLook(effects: Effects, look: Types.LuckLook?)
 	if isBurning then
 		effects.luckLight = if isNitro then NITRO_LIGHT_COLOR else FIRE_LIGHT_COLOR
 		effects.shockWave:Emit(2)
+	elseif look == "Portal" then
+		effects.luckLight = PORTAL_LIGHT_COLOR
+	end
+end
+
+-- Scintille, polvere e un'onda d'urto: l'auto ha sbattuto sull'asfalto.
+function CarEffects.playBounce(effects: Effects)
+	effects.sparks:Emit(SPARK_COUNT)
+	effects.shockWave:Emit(2)
+	for _, smoke in effects.launchSmokes do
+		smoke:Emit(LAUNCH_SMOKE_COUNTS.Good)
 	end
 end
 
