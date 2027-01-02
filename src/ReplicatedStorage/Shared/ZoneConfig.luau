@@ -423,6 +423,17 @@ local ZONES: { Types.ZoneData } = {
 			goal = "RainbowVoidGoal",
 			skyScale = 2.6, -- provvisorio
 		},
+		attraction = {
+			motion = "Leap",
+			seconds = 5, -- provvisorio
+			pauseSeconds = 1.4, -- provvisorio
+			-- Sopra i laghi dello sfondo lontano: uno ogni due tratti, a metà del tratto.
+			firstMeter = 250,
+			everyMeters = 1000,
+			aheadMeters = 1500, -- provvisorio
+			sound = "SkyWhale",
+			soundMoments = { 0.04, 0.79 }, -- provvisorio
+		},
 		look = {
 			clockTime = 12, -- provvisorio
 			skyLowHex = "#FFE3F6", -- provvisorio

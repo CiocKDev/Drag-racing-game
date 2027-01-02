@@ -68,6 +68,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 - (2026-12-31) **Il pilota ha bisogno di almeno 4 studs tra `DriverSeat` e il tetto:** con 3,6 i capelli spuntavano da Bassline. Nella richiesta a Vector va scritto; per abbassarlo basta spostare l'oggetto vuoto nel `.blend`, senza importare di nuovo. File: scripts/prepara-auto.luau
 
 - (2027-01-01) **Modelli invisibili e «Requester does not have permission for Asset» nel log di Studio:** Studio è entrato con un account diverso da quello che possiede i modelli (`12319541247`). Si controlla con `userId=` nel log; non è un errore dei file. File: .claude/skills/vector/SKILL.md
+- (2027-01-02) **Spostare a ogni fotogramma un modello di 200 pezzi costa 2,5–4,5 ms, con `PivotTo` e anche con `BulkMoveTo`; saldato con `Weld` a un pezzo ancorato, 0,2 ms.** A 3000 m/s la zona finale è passata da 32 a 90 FPS. Anche togliere e rimettere un modello nella scena costa: si parcheggia lontano. Le zone vanno misurate a velocità da evento raro, non solo normale. File: src/StarterPlayer/StarterPlayerScripts/Controllers/ModelMover.luau
+- (2027-01-02) **In Studio appena avviato gli oggetti oltre circa 1000 studs non si disegnano: la qualità automatica sale piano e in mezzo minuto arriva oltre 7000.** Prima di giudicare uno sfondo aspettare 30 secondi da fermi. Sui telefoni può restare bassa: ciò che conta deve esserci anche vicino.
 
 ## Interfaccia, telecamera e suono
 

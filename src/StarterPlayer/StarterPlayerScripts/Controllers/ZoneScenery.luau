@@ -6,6 +6,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local ModelMover = require(script.Parent.ModelMover)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local SceneryMotion = require(ReplicatedStorage.Shared.SceneryMotion)
 local Texts = require(ReplicatedStorage.Shared.Texts)
@@ -14,6 +15,8 @@ local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 
 -- Più lontano i movimenti non si notano.
 local ANIMATED_MODULES_AHEAD = 5
+-- Dove aspettano i modelli liberi, lontano da tutto: toglierli dalla scena e rimetterli costa di più.
+local PARKING = CFrame.new(0, 30000, 0)
 
 export type AnimatedElement = {
 	instance: PVInstance,
@@ -26,6 +29,7 @@ export type AnimatedElement = {
 type Scenery = {
 	moduleId: string,
 	model: Model,
+	mover: ModelMover.Mover,
 	animatedElements: { AnimatedElement },
 }
 
@@ -75,7 +79,12 @@ local function createScenery(moduleId: string): Scenery?
 		end
 	end
 	createdCounts[moduleId] = (createdCounts[moduleId] or 0) + 1
-	return { moduleId = moduleId, model = model, animatedElements = animatedElements }
+	return {
+		moduleId = moduleId,
+		model = model,
+		mover = ModelMover.create(model),
+		animatedElements = animatedElements,
+	}
 end
 
 function ZoneScenery.show(moduleIndex: number)
@@ -89,8 +98,8 @@ function ZoneScenery.show(moduleIndex: number)
 		return
 	end
 	local startMeter = moduleIndex * ZoneConfig.MODULE_LENGTH
-	scenery.model:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(startMeter)))
 	scenery.model.Parent = folder
+	ModelMover.moveTo(scenery.mover, CFrame.new(0, 0, RaceMath.getRoadZ(startMeter)))
 	shownSceneries[moduleIndex] = scenery
 end
 
@@ -100,7 +109,7 @@ function ZoneScenery.hide(moduleIndex: number)
 		return
 	end
 	shownSceneries[moduleIndex] = nil
-	scenery.model.Parent = nil
+	ModelMover.moveTo(scenery.mover, PARKING)
 	local freeList = freeSceneries[scenery.moduleId] or {}
 	freeSceneries[scenery.moduleId] = freeList
 	table.insert(freeList, scenery)
@@ -147,7 +156,8 @@ local function animateElement(element: AnimatedElement, modulePivot: CFrame, sec
 		return
 	end
 	local pose = SceneryMotion.getPose(element.motion, seconds, element.phase)
-	instance:PivotTo(
+	ModelMover.pivotTo(
+		instance,
 		modulePivot
 			* element.offset
 			* CFrame.new(pose.x, pose.y, 0)

@@ -40,7 +40,13 @@ return {
 	["ogni audio ha titolo, licenza e volume"] = function()
 		local seen = {}
 		for _, group in
-			{ SoundConfig.ENGINES, SoundConfig.EFFECTS, SoundConfig.EVENTS, SoundConfig.MUSIC }
+			{
+				SoundConfig.ENGINES,
+				SoundConfig.EFFECTS,
+				SoundConfig.EVENTS,
+				SoundConfig.ATTRACTIONS,
+				SoundConfig.MUSIC,
+			}
 		do
 			for name, asset in group do
 				assert(asset.id > 0 and asset.title ~= "" and asset.volume > 0, name)

@@ -121,6 +121,16 @@ local EFFECTS: { [string]: Types.SoundAsset } = {
 	Record = { id = 12222253, title = "victory.wav", license = ROBLOX, volume = 0.35 }, -- provvisorio
 }
 
+-- Il suono dell'attrazione di ogni zona; quale usa lo dice sound in ZoneConfig.
+local ATTRACTIONS: { [string]: Types.SoundAsset } = {
+	SkyWhale = {
+		id = 9120589380,
+		title = "Water Splash Jumping In Pool Huge Spray 1",
+		license = PSE,
+		volume = 0.8, -- provvisorio
+	},
+}
+
 -- Il suono di ogni livello di fortuna; quale usa lo dice sound in LuckConfig.
 local EVENTS: { [string]: Types.SoundAsset } = {
 	Wind = {
@@ -201,6 +211,7 @@ local SoundConfig = {
 	ENGINES = ENGINES,
 	EFFECTS = EFFECTS,
 	EVENTS = EVENTS,
+	ATTRACTIONS = ATTRACTIONS,
 	MUSIC = MUSIC,
 
 	-- Volume di tutto insieme: è il primo numero da toccare se è troppo forte o troppo piano.

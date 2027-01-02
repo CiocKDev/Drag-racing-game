@@ -31,6 +31,7 @@ local missSound: Sound
 local hitSound: Sound
 local perfectSound: Sound
 local recordSound: Sound
+local attractionSounds: { [string]: Sound } = {}
 local musicFade = MusicFade.create()
 -- Un Sound per ogni piatto di musicFade, e la musica che ha adesso.
 local deckSounds: { Sound } = {}
@@ -251,6 +252,11 @@ function SoundController.setZoneMusic(name: string)
 	zoneMusic = name
 end
 
+-- name è una voce di SoundConfig.ATTRACTIONS.
+function SoundController.playAttraction(name: string)
+	attractionSounds[name]:Play()
+end
+
 -- Un colpo basso: l'auto trascinata dal razzo sbatte sull'asfalto.
 function SoundController.playBounce()
 	playClick("Good", FeedbackConfig.BOUNCE_PITCH)
@@ -367,6 +373,9 @@ function SoundController.init()
 	for name, asset in SoundConfig.EVENTS do
 		eventSounds[name] = createSound(name, asset, effectsGroup)
 	end
+	for name, asset in SoundConfig.ATTRACTIONS do
+		attractionSounds[name] = createSound(name, asset, effectsGroup)
+	end
 	gearSound = createEffect("Gear")
 	gearSound.PlaybackSpeed = FeedbackConfig.GEAR_PITCH
 	burnedSound = createEffect("Burned")
@@ -414,6 +423,7 @@ function SoundController.start()
 	})
 	preload(engineSounds)
 	preload(eventSounds)
+	preload(attractionSounds)
 end
 
 return SoundController
