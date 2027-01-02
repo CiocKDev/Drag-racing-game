@@ -72,6 +72,13 @@ local CAR_NAMES: { [string]: string } = {
 	NovaPrime = "NOVA PRIME",
 }
 
+-- La chiave è l'id in ContainerConfig.
+local CONTAINER_NAMES: { [string]: string } = {
+	Street = "STRADA",
+	Sport = "SPORT",
+	Legendary = "LEGGENDARIO",
+}
+
 -- In ordine di fascia, da CarData.tier.
 local TIER_NAMES: { string } = { "INIZIO", "MEDIA", "ALTA", "LEGGENDARIA" }
 
@@ -192,9 +199,13 @@ local Texts = {
 	CAR_NAMES = CAR_NAMES,
 	CAR_IN_USE = "IN USO",
 	CAR_OWNED = "TUA",
+	CONTAINERS = "CONTAINER",
+	CONTAINER_HINT = "Dentro c'è una sola di queste auto",
+	CONTAINER_NAMES = CONTAINER_NAMES,
 	DRAW = "PAREGGIO!",
 	KEEP_WATCHING = "CONTINUA A GUARDARE",
 	LEAVE_QUEUE = "ESCI",
+	LOOK_INSIDE = "GUARDA",
 	LOSS = "SCONFITTA!",
 	LOSS_NO_COINS = "Niente monete per chi perde",
 	PLAYER_LEFT = "uscito",
@@ -257,6 +268,32 @@ end
 -- Un'auto di prova può non avere ancora un nome.
 function Texts.getCarName(carId: string): string
 	return CAR_NAMES[carId] or carId
+end
+
+function Texts.getContainerName(containerId: string): string
+	return CONTAINER_NAMES[containerId] or containerId
+end
+
+function Texts.formatPercent(percent: number): string
+	return `{percent}%`
+end
+
+function Texts.formatHoldToBuy(price: number): string
+	return `TIENI PREMUTO: {Texts.formatCoins(price)}`
+end
+
+-- Un'auto del container che si ha già.
+function Texts.formatOwnedInContainer(duplicateCoins: number): string
+	return `{Texts.CAR_OWNED}: se esce +{Texts.formatCoins(duplicateCoins)}`
+end
+
+-- Che cosa c'era nel container; duplicateCoins è 0 se l'auto è nuova.
+function Texts.formatContainerCar(carId: string, duplicateCoins: number): string
+	local name = Texts.getCarName(carId)
+	if duplicateCoins > 0 then
+		return `{name}: ce l'hai già! +{Texts.formatCoins(duplicateCoins)}`
+	end
+	return `Hai trovato {name}! Ti aspetta nel garage`
 end
 
 -- Per una schermata che non c'è ancora.

@@ -533,6 +533,25 @@ export type ShopResult =
 	| "PaintLocked"
 	| "Unavailable"
 
+-- Un'auto che può uscire da un container, e quanto spesso.
+export type ContainerItem = { carId: string, percent: number }
+
+export type ContainerData = {
+	id: string,
+	price: number,
+	colorHex: string,
+	accentHex: string,
+	items: { ContainerItem },
+}
+
+-- Risposta del remote OpenContainer. Auto e monete ci sono solo se result è Done.
+export type ContainerResult = {
+	result: ShopResult,
+	carId: string?,
+	-- Monete ricevute al posto di un'auto che si aveva già; 0 se è nuova.
+	duplicateCoins: number?,
+}
+
 -- Dati salvati, e contenuto del remote DataUpdate. Le distanze sono in metri.
 export type PlayerData = {
 	version: number,
