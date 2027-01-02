@@ -237,11 +237,13 @@ Per ogni zona servono:
 
 Gli oggetti vicini alla strada devono essere grandi e semplici: ad alta velocità i dettagli minuscoli non si vedono.
 
+**[R] La zona si deve vedere bene anche ad altissima velocità.** Con gli eventi rari si passano le ultime zone a migliaia di metri al secondo, e ingrandire gli oggetti da solo non basta. **[P]** Quindi: pochi oggetti grandi e staccati sul bordo; gli stessi oggetti alti come palazzi poco più in là; e tutto ciò che sta oltre il bordo strada scorre al massimo a 220 m/s, come i fondali dei cartoni animati. Strada, cartelli e bordi vanno alla velocità vera, e fino a 100 m/s lo fa anche il paesaggio. I metri della corsa non cambiano.
+
 **[R] L'attrazione della zona.** Ogni zona ne ha una, diversa da tutte le altre e legata al tema: chi passa deve ricordarsi la zona per quella.
 
 - Fa un'azione completa e riconoscibile, con il suo effetto (spruzzi, scintille, fumo) e il suo suono: una gru che sposta un'auto, una balena che salta la strada. Dondolare o girare su sé stessi non basta.
 - **Parte quando arriva l'auto**, non a caso: nessuno la perde. Chi si ferma lì vicino la vede ripetersi.
-- **[P]** Torna più volte nella stessa zona, sempre uguale ma dal lato opposto. Nelle zone che si attraversano in un attimo accompagna l'auto per qualche secondo, altrimenti non si farebbe in tempo a vederla.
+- **[P]** Torna più volte nella stessa zona, sempre uguale ma dal lato opposto. Scorre con il paesaggio, così si fa in tempo a vederla anche passando velocissimi. È lontana, davanti all'auto, e atterra in un posto libero, mai in mezzo ad altri oggetti.
 - Non tocca mai l'auto, non copre contagiri e strada e non cambia la corsa: è solo spettacolo, e ognuno vede la sua.
 
 | Zona | Attrazione **[P]** |
@@ -256,7 +258,7 @@ Gli oggetti vicini alla strada devono essere grandi e semplici: ad alta velocit�
 | Abisso Sottomarino | Un calamaro gigante abbraccia il tunnel di vetro con i tentacoli |
 | Cyber Città | Un robot alto come un palazzo si trasforma e scavalca la strada |
 | Spazio | Un'astronave enorme passa radente e scompare nell'iperspazio |
-| Vuoto Arcobaleno | La balena celeste salta la strada da una pozza arcobaleno all'altra e lascia un arcobaleno |
+| Vuoto Arcobaleno | La balena celeste salta la strada da un lago di nuvole all'altro, girandosi su un fianco, e lascia un arcobaleno |
 
 ### 6.4 La fine della mappa
 L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che si dissolve nella luce, monumento finale, nomi dei giocatori del server che ci sono arrivati. Ci si arriva con FINE DEL MONDO oppure, a fine progressione, con le auto migliori, ottimi click e un evento raro.
@@ -545,6 +547,7 @@ ReplicatedStorage
 │   ├── RaceConfig        (durata, semaforo, click e rarità, sezione 4)
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
+│   ├── LandscapeMath     (quanto scorre piano il paesaggio ad alta velocità, sezione 6.3)
 │   ├── HorizonMath       (sfondo lontano e traguardo di una zona)
 │   ├── AttractionMath    (l'attrazione di una zona: quando parte, dove sta, come si muove)
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)

@@ -308,7 +308,7 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/ZoneAttractions`, `Asset
 
 ### [ ] 5.14 Attrazioni delle zone già fatte
 - **Vedrai:** nella Città al Neon una gru sposta un'auto sopra la strada; nella Spiaggia un granchio sul surf cavalca un'onda. Partono quando arrivi tu.
-- **Da fare:** l'attrazione (GDD 6.3) di Città al Neon e Spiaggia Tropicale, nate prima di questa regola; il loro movimento in `AttractionMath`; effetto e suono propri; toglierle dalle eccezioni in `tests/AttractionMathTest.luau`.
+- **Da fare:** l'attrazione (GDD 6.3) di Città al Neon e Spiaggia Tropicale, nate prima di questa regola; il loro movimento in `AttractionMath`; effetto e suono propri; toglierle dalle eccezioni in `tests/AttractionMathTest.luau`. Anche il paesaggio che scorre piano, con i giganti del tema (`horizon`, GDD 6.3).
 - **Finito quando:** ogni zona con i suoi moduli ha l'attrazione; si vede bene a velocità normale e da evento raro; la strada resta libera e leggibile.
 - **GDD:** 6.3 · **File:** `Assets/ZoneAttractions`, `ZoneConfig`, `AttractionMath`, `SoundConfig`
 - **Dopo:** 5.10

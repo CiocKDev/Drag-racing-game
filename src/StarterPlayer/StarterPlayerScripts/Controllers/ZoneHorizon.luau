@@ -16,7 +16,8 @@ local ZoneScenery = require(script.Parent.ZoneScenery)
 local GOAL_COPY_NAME = "GoalCopy"
 
 type Chunk = {
-	index: number?,
+	-- Dov'è stato messo l'ultima volta.
+	z: number?,
 	sunkStuds: number,
 	model: Model,
 	mover: ModelMover.Mover,
@@ -60,7 +61,7 @@ local function createHorizon(config: Types.ZoneHorizon): Horizon?
 		end
 		local animatedElements = ZoneScenery.collectAnimated(model)
 		table.insert(chunks, {
-			index = nil,
+			z = nil,
 			sunkStuds = 0,
 			model = model,
 			mover = ModelMover.create(model),
@@ -82,29 +83,32 @@ local function hide()
 		return
 	end
 	for _, chunk in horizon.chunks do
-		chunk.index = nil
+		chunk.z = nil
 		chunk.model.Parent = nil
 	end
 	horizon.goal.Parent = nil
 end
 
-local function placeChunks(horizon: Horizon, zoneIndex: number, distance: number)
-	local firstIndex = HorizonMath.getChunkIndex(zoneIndex, distance)
+-- startMeter è dove, sulla strada, inizia adesso il paesaggio della zona.
+local function placeChunks(horizon: Horizon, startMeter: number, landscapeMeter: number)
+	local firstIndex = HorizonMath.getChunkIndex(landscapeMeter)
 	for index = firstIndex, firstIndex + HorizonMath.CHUNK_COUNT - 1 do
 		local chunk = horizon.chunks[index % HorizonMath.CHUNK_COUNT + 1]
-		local startMeter = HorizonMath.getChunkStart(zoneIndex, index)
-		local sunkStuds = HorizonMath.getSunkStuds(startMeter - distance)
-		if chunk.index ~= index or chunk.sunkStuds ~= sunkStuds then
-			chunk.index = index
+		local chunkMeter = HorizonMath.getChunkStart(index)
+		local sunkStuds = HorizonMath.getSunkStuds(chunkMeter - landscapeMeter)
+		local z = RaceMath.getRoadZ(startMeter + chunkMeter)
+		if chunk.z ~= z or chunk.sunkStuds ~= sunkStuds then
+			chunk.z = z
 			chunk.sunkStuds = sunkStuds
 			chunk.model.Parent = folder
-			ModelMover.moveTo(chunk.mover, CFrame.new(0, -sunkStuds, RaceMath.getRoadZ(startMeter)))
+			ModelMover.moveTo(chunk.mover, CFrame.new(0, -sunkStuds, z))
 		end
 	end
 end
 
--- Va chiamata a ogni fotogramma. lastMeter è dove inizia l'ultimo modulo di strada costruito.
-function ZoneHorizon.update(distance: number, lastMeter: number)
+-- Va chiamata a ogni fotogramma. landscapeStart è dove, sulla strada, inizia adesso il paesaggio della
+-- zona; lastMeter è dove inizia l'ultimo modulo di strada costruito.
+function ZoneHorizon.update(distance: number, landscapeStart: number, lastMeter: number)
 	local zoneIndex = ZoneConfig.getZoneIndexAt(distance)
 	local config = ZoneConfig.ZONES[zoneIndex].horizon
 	if shownZoneIndex and shownZoneIndex ~= zoneIndex then
@@ -118,7 +122,7 @@ function ZoneHorizon.update(distance: number, lastMeter: number)
 		return
 	end
 	shownZoneIndex = zoneIndex
-	placeChunks(horizon, zoneIndex, distance)
+	placeChunks(horizon, landscapeStart, distance - landscapeStart)
 
 	local goalMeter = ZoneConfig.LAST_STOP_METER
 	local realStuds = (goalMeter - distance) * RaceMath.STUDS_PER_METER

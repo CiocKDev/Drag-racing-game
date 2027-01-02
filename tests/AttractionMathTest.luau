@@ -1,9 +1,11 @@
--- L'attrazione di ogni zona (GDD 6.3): c'è, si vede a ogni velocità e non tocca mai la strada.
+-- L'attrazione di ogni zona (GDD 6.3): c'è, si fa in tempo a vederla e non tocca né la strada né altro.
 
 local fs = require("@lune/fs")
 local roblox = require("@lune/roblox")
 
 local AttractionMath = require("../src/ReplicatedStorage/Shared/AttractionMath")
+local HorizonMath = require("../src/ReplicatedStorage/Shared/HorizonMath")
+local LandscapeMath = require("../src/ReplicatedStorage/Shared/LandscapeMath")
 local SoundConfig = require("../src/ReplicatedStorage/Shared/SoundConfig")
 local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
@@ -18,11 +20,11 @@ local CLEAR_HEIGHT = 40
 -- Zone fatte prima della regola: le recupera il punto 5.14. Nessuna zona nuova va aggiunta qui.
 local WITHOUT_ATTRACTION = { NeonCity = true, TropicalBeach = true }
 
-local function forEachAttraction(check: (attraction: any, zone: any, zoneIndex: number) -> ())
+local function forEachAttraction(check: (attraction: any, zone: any) -> ())
 	local count = 0
-	for zoneIndex, zone in ZoneConfig.ZONES do
+	for _, zone in ZoneConfig.ZONES do
 		if zone.attraction then
-			check(zone.attraction, zone, zoneIndex)
+			check(zone.attraction, zone)
 			count += 1
 		end
 	end
@@ -33,6 +35,15 @@ local function load(zoneId: string): any
 	local path = `{FOLDER}/{zoneId}.rbxm`
 	assert(fs.isFile(path), `manca {path}`)
 	return roblox.deserializeModel(fs.readFile(path))[1]
+end
+
+-- Dove sta il modello che si muove, rispetto al posto dell'attrazione.
+local function getPlacement(motion: string, progress: number): any
+	local pose = AttractionMath.getPose(motion, progress)
+	return CFrame.new(pose.x, pose.y, pose.z)
+		* CFrame.Angles(0, math.rad(pose.turnDegrees), 0)
+		* CFrame.Angles(math.rad(pose.pitchDegrees), 0, 0)
+		* CFrame.Angles(0, 0, math.rad(pose.rollDegrees))
 end
 
 -- Il punto più basso di un pezzo tra quelli sopra la strada, nil se non ce ne sono. Un pezzo lungo e
@@ -64,73 +75,118 @@ return {
 	end,
 
 	["movimento, suono e posti sono validi"] = function()
-		forEachAttraction(function(attraction, zone, zoneIndex)
+		forEachAttraction(function(attraction, zone)
 			assert(AttractionMath.isKnown(attraction.motion), `{zone.id}: {attraction.motion}`)
 			assert(SoundConfig.ATTRACTIONS[attraction.sound], `{zone.id}: {attraction.sound}`)
 			assert(attraction.seconds > 0 and attraction.pauseSeconds > 0, zone.id)
-			local reachMeters = AttractionMath.REACH_STUDS / STUDS_PER_METER
-			-- Mai due insieme, e mai fuori dalla zona o dove la strada si dissolve.
-			assert(attraction.firstMeter >= reachMeters, zone.id)
-			assert(attraction.everyMeters > reachMeters, zone.id)
-			local last = AttractionMath.getMeter(attraction, zoneIndex, attraction.count)
-			local zoneEnd = ZoneConfig.getZoneStart(zoneIndex) + zone.length
-			assert(last < math.min(zoneEnd, ZoneConfig.DISSOLVE_START_METER) - 100, zone.id)
+			assert(attraction.firstMeter >= 0, zone.id)
+			assert(attraction.everyMeters > 0, zone.id)
 		end)
 	end,
 
-	["si sceglie sempre la prossima non ancora superata"] = function()
-		forEachAttraction(function(attraction, zone, zoneIndex)
-			local first = AttractionMath.getMeter(attraction, zoneIndex, 1)
-			assert(AttractionMath.getNextPlace(attraction, zoneIndex, first - 600) == 1, zone.id)
-			assert(AttractionMath.getNextPlace(attraction, zoneIndex, first - 1) == 1, zone.id)
-			for place = 1, attraction.count do
-				local meter = AttractionMath.getMeter(attraction, zoneIndex, place)
-				local expected = if place < attraction.count then place + 1 else nil
-				assert(
-					AttractionMath.getNextPlace(attraction, zoneIndex, meter + 1) == expected,
-					zone.id
-				)
+	["entrando in una zona la prima è già alla distanza giusta"] = function()
+		forEachAttraction(function(attraction, zone)
+			local entry = AttractionMath.getEntryMeter(attraction)
+			assert(entry >= 0, zone.id)
+			local place = AttractionMath.getNextPlace(attraction, entry, zone.length)
+			assert(place, `{zone.id}: non parte`)
+			local ahead = AttractionMath.getMeter(attraction, place) - entry
+			assert(math.abs(ahead - attraction.aheadMeters) < 0.01, `{zone.id}: a {ahead} m`)
+			-- Alla fine della zona non parte più: il traguardo resta libero.
+			assert(not AttractionMath.getNextPlace(attraction, entry, 500), zone.id)
+		end)
+	end,
+
+	["a ogni velocità c'è il tempo di vederla tutta davanti a sé"] = function()
+		forEachAttraction(function(attraction, zone)
+			local entry = AttractionMath.getEntryMeter(attraction)
+			for _, speed in { 20, 150, 900, 4000, 10000 } do
+				local distance, slip = 0, 0
+				for _ = 1, math.ceil(attraction.seconds * 60) do
+					distance += speed / 60
+					slip = LandscapeMath.advance(slip, speed / 60, 1 / 60)
+				end
+				local left = attraction.aheadMeters - (distance - slip)
+				assert(left > 300, `{zone.id}: a {speed} m/s, dal metro {entry}, resta {left}`)
 			end
 		end)
 	end,
 
-	["chi va piano la trova ferma al suo posto, chi va forte la vede per qualche secondo"] = function()
-		local attraction: any = { keepsPace = true }
-		for _, speed in { 20, 150, 900, 4000 } do
-			local seconds, last = 0, math.huge
-			while true do
-				local real = AttractionMath.REACH_STUDS - speed * STUDS_PER_METER * seconds
-				local ahead = AttractionMath.getAheadStuds(attraction, real, seconds)
-				assert(ahead <= last and ahead >= real, `a {speed} m/s torna indietro`)
-				if speed == 20 then
-					assert(ahead == real, "accompagna anche chi va piano")
-				end
-				if ahead <= 0 then
-					break
-				end
-				last = ahead
-				seconds += 1 / 60
-			end
-			assert(seconds >= AttractionMath.PACE_SECONDS - 0.02, `a {speed} m/s: {seconds} s`)
-		end
-		attraction.keepsPace = false
-		assert(AttractionMath.getAheadStuds(attraction, 300, 0) == 300)
-	end,
-
-	["il movimento si ripete e ogni momento scatta una volta per giro"] = function()
+	["il movimento finisce e ogni momento scatta una volta sola"] = function()
 		forEachAttraction(function(attraction, zone)
 			for _, moment in attraction.soundMoments do
-				local count, last = 0, -1
-				local cycleSeconds = attraction.seconds + attraction.pauseSeconds
-				for frame = 0, math.floor(cycleSeconds * 3 * 60) - 1 do
-					local progress, faded = AttractionMath.getProgress(attraction, frame / 60)
-					assert(progress >= 0 and progress <= 1 and faded >= 0 and faded <= 1, zone.id)
+				local count, last, faded = 0, -1, 0
+				for frame = 0, math.ceil((attraction.seconds + attraction.pauseSeconds) * 60) do
+					local progress
+					progress, faded = AttractionMath.getProgress(attraction, frame / 60)
+					assert(progress >= last and faded >= 0 and faded <= 1, zone.id)
 					if AttractionMath.hasReached(last, progress, moment) then
 						count += 1
 					end
 					last = progress
 				end
-				assert(count == 3, `{zone.id}: {moment} scatta {count} volte in 3 giri`)
+				assert(faded == 1 and count == 1, `{zone.id}: {moment} scatta {count} volte`)
+			end
+		end)
+	end,
+
+	["uno schizzo sale, ricade e sparisce"] = function()
+		assert(AttractionMath.getJump(0.1, 0.2) == nil and AttractionMath.getJump(0.9, 0.2) == nil)
+		local share, lift = AttractionMath.getJump(0.33, 0.2)
+		assert(share and math.abs(share - 0.5) < 0.01 and lift > 0.99)
+	end,
+
+	["lo sfondo lontano lascia libero il passaggio"] = function()
+		forEachAttraction(function(attraction, zone)
+			if not zone.horizon then
+				return
+			end
+			local mover = load(zone.id):FindFirstChild("Mover")
+			local pivot = mover.PrimaryPart.CFrame
+			-- Punti lungo i pezzi grandi del modello che si muove, in volo in tutti e due i versi.
+			local points = {}
+			for step = 0, 30 do
+				local placement = getPlacement(attraction.motion, step / 30) * pivot:Inverse()
+				for _, part in mover:GetChildren() do
+					if part:IsA("MeshPart") then
+						for stepZ = -2, 2 do
+							local offset = CFrame.new(0, 0, part.Size.Z * stepZ / 5)
+							table.insert(points, (placement * part.CFrame * offset).Position)
+						end
+					end
+				end
+			end
+			assert(#points > 300, zone.id)
+			local every = attraction.everyMeters / HorizonMath.CHUNK_LENGTH
+			assert(every % 1 == 0 and HorizonMath.CHUNK_COUNT % every == 0, zone.id)
+			local first = HorizonMath.getChunkIndex(attraction.firstMeter)
+			local inside = attraction.firstMeter - HorizonMath.getChunkStart(first)
+			for chunk = first, HorizonMath.CHUNK_COUNT - 1, every do
+				local name = zone.horizon.modules[chunk % #zone.horizon.modules + 1]
+				local path = `src/ReplicatedStorage/Assets/ZoneHorizons/{name}.rbxm`
+				local model = roblox.deserializeModel(fs.readFile(path))[1]
+				for _, part in model:GetDescendants() do
+					local isLake = part.Name == "Sea"
+						or part.Name == "Lake"
+						or part.Name == "LakeCloud"
+					if part:IsA("BasePart") and part.Name ~= "Root" and not isLake then
+						local half = part.Size / 2
+						for turn = 0, 1 do
+							local place = CFrame.new(0, 0, -inside * STUDS_PER_METER)
+								* CFrame.Angles(0, turn * math.pi, 0)
+							local toPart = part.CFrame:Inverse() * place
+							for _, point in points do
+								local near = toPart * point
+								assert(
+									math.abs(near.X) > half.X + 40
+										or math.abs(near.Y) > half.Y + 40
+										or math.abs(near.Z) > half.Z + 40,
+									`{name}: {part.Name} in mezzo al salto`
+								)
+							end
+						end
+					end
+				end
 			end
 		end)
 	end,
@@ -177,13 +233,16 @@ return {
 				if part:IsA("BasePart") and part.Name ~= "Root" and part.Parent ~= mover then
 					local lowest = getLowestOverRoad(part.CFrame, part.Size)
 					assert(not lowest or lowest > CLEAR_HEIGHT, `{zone.id}: {part.Name}`)
+					local length = part:GetAttribute("JumpLength")
+					if length then
+						local landing = (part.CFrame * CFrame.new(0, 0, -length)).Position
+						local reach = part.Size.Magnitude / 2
+						assert(math.abs(landing.X) - reach > CLEAR_HALF_WIDTH, `{zone.id}: schizzo`)
+					end
 				end
 			end
 			for step = 0, 60 do
-				local pose = AttractionMath.getPose(attraction.motion, step / 60)
-				local placement = CFrame.new(pose.x, pose.y, pose.z)
-					* CFrame.Angles(0, math.rad(pose.turnDegrees), 0)
-					* CFrame.Angles(math.rad(pose.pitchDegrees), 0, 0)
+				local placement = getPlacement(attraction.motion, step / 60)
 				for _, part in mover:GetChildren() do
 					-- Le forme tonde stanno ben dentro la loro scatola: la si controlla un po' più stretta.
 					local size = part.Size * Vector3.new(0.85, 0.85, 0.85)

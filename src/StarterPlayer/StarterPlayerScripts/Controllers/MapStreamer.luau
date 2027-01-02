@@ -7,6 +7,8 @@ local ArrivalBoards = require(script.Parent.ArrivalBoards)
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AttractionMath = require(ReplicatedStorage.Shared.AttractionMath)
+local LandscapeMath = require(ReplicatedStorage.Shared.LandscapeMath)
 local RaceConfig = require(ReplicatedStorage.Shared.RaceConfig)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local FeedbackMath = require(ReplicatedStorage.Shared.FeedbackMath)
@@ -78,6 +80,14 @@ local roadModules: { RoadModule } = {}
 
 -- nil finché la strada non è stata posata la prima volta.
 local transition: ZoneTransition.State? = nil
+-- Dove inizia adesso il paesaggio della zona, e com'era tutto all'ultimo fotogramma.
+local landscape: {
+	zoneIndex: number,
+	startMeter: number,
+	distance: number,
+	updatedAt: number,
+}? =
+	nil
 
 local road: Model
 local recordSign: Model
@@ -305,6 +315,29 @@ local function placeModule(roadModule: RoadModule, index: number)
 	ZoneScenery.show(index)
 end
 
+-- Dove, sulla strada, inizia adesso il paesaggio della zona: ad alta velocità scivola in avanti con l'auto.
+-- Entrando in una zona, e per tutto il tunnel, riparte dal punto da cui l'attrazione si vede meglio.
+local function updateLandscape(distance: number, isInTunnel: boolean): number
+	local now = os.clock()
+	local zoneIndex = ZoneConfig.getZoneIndexAt(distance)
+	local last = landscape
+	local startMeter: number
+	if last and last.zoneIndex == zoneIndex and not isInTunnel then
+		startMeter =
+			LandscapeMath.advance(last.startMeter, distance - last.distance, now - last.updatedAt)
+	else
+		local attraction = ZoneConfig.ZONES[zoneIndex].attraction
+		startMeter = distance - (if attraction then AttractionMath.getEntryMeter(attraction) else 0)
+	end
+	landscape = {
+		zoneIndex = zoneIndex,
+		startMeter = startMeter,
+		distance = distance,
+		updatedAt = now,
+	}
+	return startMeter
+end
+
 -- Va chiamata a ogni fotogramma con la posizione dell'auto. Regge anche un salto qualsiasi, per
 -- esempio il ritorno al via: ogni modulo ha il suo posto fisso nel giro. Restituisce la zona in cui si è
 -- appena entrati attraversando un portale, altrimenti nil. speed, in metri al secondo, è quanto vento fa
@@ -343,9 +376,10 @@ function MapStreamer.update(
 	local lastMeter = (firstIndex + MODULE_COUNT - 1) * ZoneConfig.MODULE_LENGTH
 	RoadLandmarks.update(builtDistance, firstMeter, lastMeter)
 	ArrivalBoards.update(firstMeter, lastMeter)
-	ZoneHorizon.update(builtDistance, lastMeter)
+	local landscapeStart = updateLandscape(builtDistance, arrivalDistance ~= nil)
+	ZoneHorizon.update(builtDistance, landscapeStart, lastMeter)
 	-- Dentro il tunnel del Portale Cosmico la strada non si vede.
-	ZoneAttraction.update(if arrivalDistance then nil else distance)
+	ZoneAttraction.update(if arrivalDistance then nil else distance, landscapeStart)
 
 	local step: ZoneTransition.Step = "Reset"
 	local state = transition

@@ -138,17 +138,16 @@ export type ZoneHorizon = {
 }
 
 -- L'attrazione di una zona: il modello di Assets/ZoneAttractions con l'id della zona. motion è il movimento
--- di AttractionMath; si ripete count volte lungo la zona, ogni everyMeters.
+-- di AttractionMath; si ripete lungo la zona ogni everyMeters.
 export type ZoneAttraction = {
 	motion: string,
 	seconds: number,
 	pauseSeconds: number,
-	-- Metri dall'inizio della zona.
+	-- Metri di paesaggio (LandscapeMath): la prima volta e ogni quanto si ripete.
 	firstMeter: number,
 	everyMeters: number,
-	count: number,
-	-- Accompagna per qualche secondo chi è troppo veloce per vederla: solo per ciò che vola o nuota.
-	keepsPace: boolean,
+	-- A quanti metri dall'auto è la prima, appena entrati nella zona: più è grande, più sta lontana.
+	aheadMeters: number,
 	-- Nome in SoundConfig.ATTRACTIONS e momenti in cui si sente, da 0 a 1.
 	sound: string,
 	soundMoments: { number },

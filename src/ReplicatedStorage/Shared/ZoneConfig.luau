@@ -425,14 +425,14 @@ local ZONES: { Types.ZoneData } = {
 		},
 		attraction = {
 			motion = "Leap",
-			seconds = 4.8, -- provvisorio
-			pauseSeconds = 1.2, -- provvisorio
-			firstMeter = 700, -- provvisorio
-			everyMeters = 3000, -- provvisorio
-			count = 4, -- provvisorio
-			keepsPace = true,
+			seconds = 5, -- provvisorio
+			pauseSeconds = 1.4, -- provvisorio
+			-- Sopra i laghi dello sfondo lontano: uno ogni due tratti, a metà del tratto.
+			firstMeter = 250,
+			everyMeters = 1000,
+			aheadMeters = 1500, -- provvisorio
 			sound = "SkyWhale",
-			soundMoments = { 0.06, 0.68 }, -- provvisorio
+			soundMoments = { 0.04, 0.79 }, -- provvisorio
 		},
 		look = {
 			clockTime = 12, -- provvisorio

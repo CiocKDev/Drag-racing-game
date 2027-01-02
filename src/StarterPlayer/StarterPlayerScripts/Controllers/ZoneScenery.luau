@@ -156,7 +156,8 @@ local function animateElement(element: AnimatedElement, modulePivot: CFrame, sec
 		return
 	end
 	local pose = SceneryMotion.getPose(element.motion, seconds, element.phase)
-	instance:PivotTo(
+	ModelMover.pivotTo(
+		instance,
 		modulePivot
 			* element.offset
 			* CFrame.new(pose.x, pose.y, 0)

@@ -17,6 +17,8 @@ local SHOW_SHARE = 0.04
 
 type Burst = { emitter: ParticleEmitter, moment: number, count: number }
 type Trace = { part: BasePart, moment: number, transparency: number }
+-- Uno schizzo: parte dal suo posto e salta nel verso in cui guarda.
+type Jump = { part: BasePart, offset: CFrame, moment: number, height: number, length: number }
 
 type Attraction = {
 	config: Types.ZoneAttraction,
@@ -26,6 +28,7 @@ type Attraction = {
 	mover: ModelMover.Mover,
 	bursts: { Burst },
 	traces: { Trace },
+	jumps: { Jump },
 }
 
 -- Quella che si sta muovendo adesso.
@@ -51,6 +54,7 @@ local function createAttraction(zoneId: string, config: Types.ZoneAttraction): A
 	local model = template:Clone()
 	local bursts: { Burst } = {}
 	local traces: { Trace } = {}
+	local jumps: { Jump } = {}
 	for _, instance in model:GetDescendants() do
 		local burstAt = instance:GetAttribute("BurstAt") :: number?
 		if burstAt and instance:IsA("ParticleEmitter") then
@@ -69,6 +73,18 @@ local function createAttraction(zoneId: string, config: Types.ZoneAttraction): A
 			})
 		end
 	end
+	for _, instance in model:GetDescendants() do
+		local jumpAt = instance:GetAttribute("JumpAt") :: number?
+		if jumpAt and instance:IsA("BasePart") then
+			table.insert(jumps, {
+				part = instance,
+				offset = model:GetPivot():ToObjectSpace(instance.CFrame),
+				moment = jumpAt,
+				height = instance:GetAttribute("JumpHeight") :: number,
+				length = instance:GetAttribute("JumpLength") :: number,
+			})
+		end
+	end
 	local movingModel = model:FindFirstChild("Mover") :: Model
 	return {
 		config = config,
@@ -77,6 +93,7 @@ local function createAttraction(zoneId: string, config: Types.ZoneAttraction): A
 		mover = ModelMover.create(movingModel),
 		bursts = bursts,
 		traces = traces,
+		jumps = jumps,
 	}
 end
 
@@ -88,24 +105,26 @@ local function stop()
 	end
 end
 
-local function getRealStuds(attraction: Attraction, show: Show, distance: number): number
-	local meter = AttractionMath.getMeter(attraction.config, show.zoneIndex, show.place)
-	return (meter - distance) * RaceMath.STUDS_PER_METER
-end
-
-local function startNext(zoneIndex: number, distance: number)
+local function startNext(zoneIndex: number, distance: number, landscapeMeter: number)
 	local attraction = attractions[zoneIndex]
-	local place = attraction and AttractionMath.getNextPlace(attraction.config, zoneIndex, distance)
-	if not place then
+	if not attraction then
 		return
 	end
-	local show = { zoneIndex = zoneIndex, place = place, startedAt = os.clock(), lastProgress = -1 }
-	if getRealStuds(attraction, show, distance) <= AttractionMath.REACH_STUDS then
-		currentShow = show
+	local zoneEnd = ZoneConfig.getZoneStart(zoneIndex) + ZoneConfig.ZONES[zoneIndex].length
+	local place = AttractionMath.getNextPlace(attraction.config, landscapeMeter, zoneEnd - distance)
+	if place then
+		currentShow =
+			{ zoneIndex = zoneIndex, place = place, startedAt = os.clock(), lastProgress = -1 }
 	end
 end
 
-local function playMoment(attraction: Attraction, show: Show, progress: number, faded: number)
+local function playMoment(
+	attraction: Attraction,
+	show: Show,
+	origin: CFrame,
+	progress: number,
+	faded: number
+)
 	for _, burst in attraction.bursts do
 		if AttractionMath.hasReached(show.lastProgress, progress, burst.moment) then
 			burst.emitter:Emit(burst.count)
@@ -120,47 +139,54 @@ local function playMoment(attraction: Attraction, show: Show, progress: number, 
 		local shown = math.clamp((progress - trace.moment) / SHOW_SHARE, 0, 1) * (1 - faded)
 		trace.part.Transparency = 1 - (1 - trace.transparency) * shown
 	end
+	for _, jump in attraction.jumps do
+		local share, lift = AttractionMath.getJump(progress, jump.moment)
+		jump.part.Transparency = if share then 0 else 1
+		if share then
+			jump.part.CFrame = origin
+				* jump.offset
+				* CFrame.new(0, lift * jump.height, -share * jump.length)
+		end
+	end
 	show.lastProgress = progress
 end
 
--- Va chiamata a ogni fotogramma con la posizione dell'auto; nil se la strada non si vede.
-function ZoneAttraction.update(distance: number?)
+-- Va chiamata a ogni fotogramma con la posizione dell'auto; nil se la strada non si vede. landscapeStart è
+-- dove, sulla strada, inizia adesso il paesaggio della zona.
+function ZoneAttraction.update(distance: number?, landscapeStart: number)
 	if not distance then
 		stop()
 		return
 	end
 	local zoneIndex = ZoneConfig.getZoneIndexAt(distance)
+	local landscapeMeter = distance - landscapeStart
 	if currentShow and currentShow.zoneIndex ~= zoneIndex then
 		stop()
 	end
 	if not currentShow then
-		startNext(zoneIndex, distance)
+		startNext(zoneIndex, distance, landscapeMeter)
 	end
 	local show = currentShow
 	if not show then
 		return
 	end
 	local attraction = attractions[show.zoneIndex]
-	local realStuds = getRealStuds(attraction, show, distance)
-	local seconds = os.clock() - show.startedAt
-	local aheadStuds = AttractionMath.getAheadStuds(attraction.config, realStuds, seconds)
-	-- Superata, oppure l'auto è tornata indietro di colpo.
-	if
-		aheadStuds < -AttractionMath.BEHIND_STUDS
-		or realStuds > AttractionMath.REACH_STUDS * 1.5
-	then
+	local meter = AttractionMath.getMeter(attraction.config, show.place)
+	local progress, faded =
+		AttractionMath.getProgress(attraction.config, os.clock() - show.startedAt)
+	-- Finita o superata: dal prossimo fotogramma tocca alla successiva, o di nuovo a questa.
+	if faded >= 1 or meter < landscapeMeter - AttractionMath.BEHIND_METERS then
 		stop()
 		return
 	end
 
-	local origin = CFrame.new(0, 0, RaceMath.getRoadZ(distance) - aheadStuds)
-	if show.place % 2 == 0 then
+	local origin = CFrame.new(0, 0, RaceMath.getRoadZ(landscapeStart + meter))
+	if show.place % 2 == 1 then
 		-- Una volta da un lato e una dall'altro.
 		origin *= CFrame.Angles(0, math.pi, 0)
 	end
 	attraction.model.Parent = folder
 	ModelMover.moveTo(attraction.base, origin)
-	local progress, faded = AttractionMath.getProgress(attraction.config, seconds)
 	local pose = AttractionMath.getPose(attraction.config.motion, progress)
 	ModelMover.moveTo(
 		attraction.mover,
@@ -168,8 +194,9 @@ function ZoneAttraction.update(distance: number?)
 			* CFrame.new(pose.x, pose.y, pose.z)
 			* CFrame.Angles(0, math.rad(pose.turnDegrees), 0)
 			* CFrame.Angles(math.rad(pose.pitchDegrees), 0, 0)
+			* CFrame.Angles(0, 0, math.rad(pose.rollDegrees))
 	)
-	playMoment(attraction, show, progress, faded)
+	playMoment(attraction, show, origin, progress, faded)
 end
 
 function ZoneAttraction.init()

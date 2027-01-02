@@ -1,8 +1,7 @@
 --!strict
--- Lo sfondo lontano di una zona: quali tratti si vedono e a che distanza si mostra il traguardo.
+-- Lo sfondo lontano di una zona: quali tratti si vedono e a che distanza si mostra il traguardo. I tratti
+-- si contano in metri di paesaggio, quelli di LandscapeMath, dall'inizio della zona.
 -- Modulo puro. I modelli sono in Assets/ZoneHorizons, li posa ZoneHorizon.
-
-local ZoneConfig = require("./ZoneConfig")
 
 -- Metri di un tratto di sfondo: molto più lungo di un modulo di strada, perché sono pochi e larghissimi.
 local CHUNK_LENGTH = 500 -- provvisorio
@@ -19,14 +18,14 @@ local HorizonMath = {
 	CHUNK_COUNT = CHUNKS_AHEAD + 1,
 }
 
--- Il tratto in cui si trova distance, contato dall'inizio della zona: il primo è 0.
-function HorizonMath.getChunkIndex(zoneIndex: number, distance: number): number
-	return math.floor((distance - ZoneConfig.getZoneStart(zoneIndex)) / CHUNK_LENGTH)
+-- Il tratto in cui si trova un metro di paesaggio: il primo è 0.
+function HorizonMath.getChunkIndex(landscapeMeter: number): number
+	return math.floor(landscapeMeter / CHUNK_LENGTH)
 end
 
--- I metri a cui inizia un tratto.
-function HorizonMath.getChunkStart(zoneIndex: number, chunkIndex: number): number
-	return ZoneConfig.getZoneStart(zoneIndex) + chunkIndex * CHUNK_LENGTH
+-- Il metro di paesaggio a cui inizia un tratto.
+function HorizonMath.getChunkStart(chunkIndex: number): number
+	return chunkIndex * CHUNK_LENGTH
 end
 
 -- Di quanti studs è ancora sommerso un tratto che inizia metersAhead metri più avanti: 0 se è già emerso.

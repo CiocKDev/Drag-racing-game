@@ -9,9 +9,10 @@ local ZoneConfig = require("../src/ReplicatedStorage/Shared/ZoneConfig")
 
 local FOLDER = "src/ReplicatedStorage/Assets/ZoneHorizons"
 local STUDS_PER_MODULE = 300
--- Fin qui dal centro arrivano la terra e i modelli di ZoneModules.
-local GROUND_HALF_WIDTH = 500
-local MAX_PARTS = 260
+-- Più vicino alla strada stanno i modelli di ZoneModules, che non scorrono insieme allo sfondo.
+local CLEAR_HALF_WIDTH = 240
+-- A tutta velocità si sposta tutto a ogni fotogramma: il costo cresce con i pezzi.
+local MAX_PARTS = 280
 
 local function load(name: string): any
 	local path = `{FOLDER}/{name}.rbxm`
@@ -54,12 +55,13 @@ return {
 					local length = HorizonMath.CHUNK_LENGTH / ZoneConfig.MODULE_LENGTH
 					assert(model:GetAttribute("LengthStuds") == length * STUDS_PER_MODULE, name)
 					checkParts(model, function(part)
-						local size = part.Size
-						local reach = math.sqrt(size.X ^ 2 + size.Y ^ 2 + size.Z ^ 2) / 2
+						local cframe, half = part.CFrame, part.Size / 2
+						local reach = math.abs(cframe.RightVector.X) * half.X
+							+ math.abs(cframe.UpVector.X) * half.Y
+							+ math.abs(cframe.LookVector.X) * half.Z
 						assert(
 							part.Name == "Sea"
-								or math.abs(part.CFrame.Position.X) - reach
-									> GROUND_HALF_WIDTH - 100,
+								or math.abs(cframe.Position.X) - reach > CLEAR_HALF_WIDTH,
 							`{name}: {part.Name} troppo vicino`
 						)
 					end)
@@ -69,14 +71,12 @@ return {
 		end
 	end,
 
-	["i tratti si susseguono dall'inizio della zona"] = function()
-		local zoneIndex = #ZoneConfig.ZONES
-		local start = ZoneConfig.getZoneStart(zoneIndex)
-		assert(HorizonMath.getChunkIndex(zoneIndex, start) == 0)
+	["i tratti si susseguono dall'inizio del paesaggio"] = function()
+		assert(HorizonMath.getChunkIndex(0) == 0)
 		for index = 0, 30 do
-			local meter = HorizonMath.getChunkStart(zoneIndex, index)
-			assert(HorizonMath.getChunkIndex(zoneIndex, meter) == index)
-			assert(HorizonMath.getChunkIndex(zoneIndex, meter - 1) == index - 1)
+			local meter = HorizonMath.getChunkStart(index)
+			assert(HorizonMath.getChunkIndex(meter) == index)
+			assert(HorizonMath.getChunkIndex(meter - 1) == index - 1)
 		end
 	end,
 
