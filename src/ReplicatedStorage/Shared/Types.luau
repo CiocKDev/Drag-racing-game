@@ -137,6 +137,23 @@ export type ZoneHorizon = {
 	skyScale: number,
 }
 
+-- L'attrazione di una zona: il modello di Assets/ZoneAttractions con l'id della zona. motion è il movimento
+-- di AttractionMath; si ripete count volte lungo la zona, ogni everyMeters.
+export type ZoneAttraction = {
+	motion: string,
+	seconds: number,
+	pauseSeconds: number,
+	-- Metri dall'inizio della zona.
+	firstMeter: number,
+	everyMeters: number,
+	count: number,
+	-- Accompagna per qualche secondo chi è troppo veloce per vederla: solo per ciò che vola o nuota.
+	keepsPace: boolean,
+	-- Nome in SoundConfig.ATTRACTIONS e momenti in cui si sente, da 0 a 1.
+	sound: string,
+	soundMoments: { number },
+}
+
 -- Il portale da cui si entra in una zona. Le misure, uguali per tutti, sono in ZoneConfig.PORTAL.
 export type PortalOrnament = "Spikes" | "Balls" | "Cubes"
 
@@ -175,6 +192,8 @@ export type ZoneData = {
 	look: ZoneLook,
 	-- Senza, oltre i moduli di strada si vede solo il cielo.
 	horizon: ZoneHorizon?,
+	-- Ogni zona con i suoi moduli deve averla (GDD 6.3).
+	attraction: ZoneAttraction?,
 	-- La prima zona non ce l'ha: si parte già dentro.
 	portal: ZonePortal?,
 }

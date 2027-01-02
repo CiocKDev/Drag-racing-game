@@ -231,10 +231,32 @@ Per ogni zona servono:
 - più livelli di profondità: bordo strada, sfondo medio, sfondo lontano;
 - almeno un **elemento gigante memorabile** (vulcano, balena, pianeta...);
 - alcuni elementi animati;
+- **[R]** una sola **attrazione**: un oggetto enorme che si muove sopra o accanto alla strada mentre passano i giocatori (sotto);
 - cielo, illuminazione, particelle e musica propri.
 - **[N]** un gruppo di souvenir a tema (sezione 9.1).
 
 Gli oggetti vicini alla strada devono essere grandi e semplici: ad alta velocità i dettagli minuscoli non si vedono.
+
+**[R] L'attrazione della zona.** Ogni zona ne ha una, diversa da tutte le altre e legata al tema: chi passa deve ricordarsi la zona per quella.
+
+- Fa un'azione completa e riconoscibile, con il suo effetto (spruzzi, scintille, fumo) e il suo suono: una gru che sposta un'auto, una balena che salta la strada. Dondolare o girare su sé stessi non basta.
+- **Parte quando arriva l'auto**, non a caso: nessuno la perde. Chi si ferma lì vicino la vede ripetersi.
+- **[P]** Torna più volte nella stessa zona, sempre uguale ma dal lato opposto. Nelle zone che si attraversano in un attimo accompagna l'auto per qualche secondo, altrimenti non si farebbe in tempo a vederla.
+- Non tocca mai l'auto, non copre contagiri e strada e non cambia la corsa: è solo spettacolo, e ognuno vede la sua.
+
+| Zona | Attrazione **[P]** |
+|---|---|
+| Città al Neon | Una gru solleva un'auto e la sposta da un lato all'altro della strada |
+| Spiaggia Tropicale | Un granchio gigante sul surf cavalca un'onda che attraversa la strada |
+| Canyon del Deserto | Un treno a vapore corre su un ponte sospeso e salta il pezzo mancante |
+| Zona del Ghiaccio | Un mammut di ghiaccio rompe un iceberg, che si apre al passaggio |
+| Zona della Lava | Un drago di lava esce dal vulcano e vola sopra la strada |
+| Mondo delle Caramelle | Una macchina gigante spara ciambelle che rotolano sopra la strada |
+| Giungla dei Dinosauri | Un collolungo attraversa la strada: si passa sotto la sua pancia |
+| Abisso Sottomarino | Un calamaro gigante abbraccia il tunnel di vetro con i tentacoli |
+| Cyber Città | Un robot alto come un palazzo si trasforma e scavalca la strada |
+| Spazio | Un'astronave enorme passa radente e scompare nell'iperspazio |
+| Vuoto Arcobaleno | La balena celeste salta la strada da una pozza arcobaleno all'altra e lascia un arcobaleno |
 
 ### 6.4 La fine della mappa
 L'ultimo tratto è un luogo leggendario che quasi nessuno ha visto: strada che si dissolve nella luce, monumento finale, nomi dei giocatori del server che ci sono arrivati. Ci si arriva con FINE DEL MONDO oppure, a fine progressione, con le auto migliori, ottimi click e un evento raro.
@@ -524,6 +546,7 @@ ReplicatedStorage
 │   ├── CarConfig         (auto, sezione 8)
 │   ├── CarMotion         (come si muove ogni auto: ruote, saltelli, impennata)
 │   ├── HorizonMath       (sfondo lontano e traguardo di una zona)
+│   ├── AttractionMath    (l'attrazione di una zona: quando parte, dove sta, come si muove)
 │   ├── UpgradeConfig     (potenziamenti, sezione 8)
 │   ├── ZoneConfig        (zone, sezione 6.2)
 │   ├── ZoneTransition    (passaggio da una zona all'altra: quando, luce, lampo e nome)
@@ -555,6 +578,7 @@ ReplicatedStorage
 │   ├── Brakes            (i modi di fermarsi, sezione 8.2)
 │   ├── ZoneModules
 │   ├── ZoneHorizons
+│   ├── ZoneAttractions   (l'attrazione di ogni zona, sezione 6.3)
 │   ├── MapLOD
 │   ├── Souvenirs
 │   └── VFX
@@ -601,6 +625,7 @@ StarterPlayer/StarterPlayerScripts
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
     ├── ZoneHorizon       (lo sfondo lontano e il traguardo delle zone che li hanno)
+    ├── ZoneAttraction    (l'attrazione della zona, che parte quando arriva l'auto)
     ├── RoadLandmarks     (portali tra le zone e archi nei punti importanti)
     ├── ArrivalBoards     (nomi di chi è arrivato in fondo, dove la strada si dissolve)
     ├── ZoneAtmosphere    (cielo, luce, lucine e musica della zona)

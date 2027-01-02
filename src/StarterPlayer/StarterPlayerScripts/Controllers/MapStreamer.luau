@@ -16,6 +16,7 @@ local Texts = require(ReplicatedStorage.Shared.Texts)
 local Types = require(ReplicatedStorage.Shared.Types)
 local UIElements = require(script.Parent.UIElements)
 local ZoneAtmosphere = require(script.Parent.ZoneAtmosphere)
+local ZoneAttraction = require(script.Parent.ZoneAttraction)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
 local ZoneHorizon = require(script.Parent.ZoneHorizon)
 local ZoneScenery = require(script.Parent.ZoneScenery)
@@ -343,6 +344,8 @@ function MapStreamer.update(
 	RoadLandmarks.update(builtDistance, firstMeter, lastMeter)
 	ArrivalBoards.update(firstMeter, lastMeter)
 	ZoneHorizon.update(builtDistance, lastMeter)
+	-- Dentro il tunnel del Portale Cosmico la strada non si vede.
+	ZoneAttraction.update(if arrivalDistance then nil else distance)
 
 	local step: ZoneTransition.Step = "Reset"
 	local state = transition

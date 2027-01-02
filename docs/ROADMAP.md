@@ -246,11 +246,11 @@ Il punto 3.3 (attese più intelligenti) è stato tolto dall'autore: lo sostituis
 
 I modelli si creano con il metodo di docs/MODELLI.md: l'autore li costruisce tutti insieme e poi li importa tutti insieme.
 
-**Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2. Gli oggetti secondari si ricavano prima dai modelli delle altre zone, trasformati in modo che non si riconoscano (docs/MODELLI.md).
+**Ricetta di una zona.** Diversi moduli alternati; bordo strada, sfondo medio e lontano; un elemento gigante memorabile; elementi animati; **l'attrazione** che si muove quando arriva l'auto (GDD 6.3), con effetto e suono; cielo, luce, particelle e musica propri; portale d'ingresso; striscia in `MapLOD`; souvenir e vernice a tema con i loro modelli o icone. Oggetti vicini grandi e semplici, solo contenuti originali. **Finita quando** ci sono tutti, la si attraversa a velocità normale e da evento raro senza scatti né ripetizioni evidenti, e regge gli FPS del GDD 13.2. Gli oggetti secondari si ricavano prima dai modelli delle altre zone, trasformati in modo che non si riconoscano (docs/MODELLI.md).
 
 **Ricetta di un'auto.** Modello secondo AGENTS.md con proporzioni esagerate; tema, scia, suono del motore, animazione di partenza e modo di muoversi propri; avatar al volante; vernici applicabili; anteprima nel garage; i 12 piccoli dettagli dei potenziamenti (GDD 8.1); il suo **modo di fermarsi** (GDD 8.2), costruito da Vector insieme all'auto. **Finita quando** ci sono tutti, si riconosce dalla sagoma e gli effetti dei punti 4.2, 4.3 e 4.6 partono dai punti giusti.
 
-Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `SouvenirConfig`; per ogni auto `Assets/Cars`, `Assets/Brakes`, `CarConfig`. **Una zona e un gruppo di auto si possono fare in parallelo**; due zone, o due gruppi di auto, uno alla volta. GDD: 6.2, 6.3, 7, 9.1 per le zone; 7, 8, 11.2 per le auto.
+Per ogni zona i file sono `Assets/ZoneModules`, `Assets/ZoneAttractions`, `Assets/MapLOD`, `ZoneConfig`, `SouvenirConfig`; per ogni auto `Assets/Cars`, `Assets/Brakes`, `CarConfig`. **Una zona e un gruppo di auto si possono fare in parallelo**; due zone, o due gruppi di auto, uno alla volta. GDD: 6.2, 6.3, 7, 9.1 per le zone; 7, 8, 11.2 per le auto.
 
 ### [ ] 5.1 Spiaggia Tropicale
 - **Vedrai:** sole, palme piegate, surf giganti, chioschi, onde, gabbiani e spruzzi.
@@ -305,6 +305,13 @@ Per ogni zona i file sono `Assets/ZoneModules`, `Assets/MapLOD`, `ZoneConfig`, `
 - **Eventi propri:** oltre alla ricetta, ogni Leggendaria ha la scena del suo evento (Onda Abissale, Errore di Sistema, Supernova: GDD 5.3 e 11.2). Regole e numeri ci sono già dal punto 2.3.
 - **Vedrai:** un prototipo con le pinne, una hypercar che si scompone in pixel, un dragster-razzo con motore a stella.
 - **Dopo:** 5.12
+
+### [ ] 5.14 Attrazioni delle zone già fatte
+- **Vedrai:** nella Città al Neon una gru sposta un'auto sopra la strada; nella Spiaggia un granchio sul surf cavalca un'onda. Partono quando arrivi tu.
+- **Da fare:** l'attrazione (GDD 6.3) di Città al Neon e Spiaggia Tropicale, nate prima di questa regola; il loro movimento in `AttractionMath`; effetto e suono propri; toglierle dalle eccezioni in `tests/AttractionMathTest.luau`.
+- **Finito quando:** ogni zona con i suoi moduli ha l'attrazione; si vede bene a velocità normale e da evento raro; la strada resta libera e leggibile.
+- **GDD:** 6.3 · **File:** `Assets/ZoneAttractions`, `ZoneConfig`, `AttractionMath`, `SoundConfig`
+- **Dopo:** 5.10
 
 ## Fase 6: Lobby viva e motivi per tornare
 

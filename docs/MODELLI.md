@@ -16,6 +16,8 @@ Provato su Rusty (2.9) e sulla Città al Neon (2.8): se per altri modelli qualco
 
 **[R] Eccezione per le zone:** palazzi e oggetti di sfondo o secondari li costruisce Claude, con blocchi di Roblox o con Blender (`scripts/costruisci-citta.luau` è l'esempio). A Vector vanno solo i modelli grandi, in primo piano o più importanti.
 
+**[R] Attrazione della zona:** ogni zona nuova ha un oggetto enorme che si muove quando arriva l'auto (GDD 6.3). È un modello importante: la richiesta va nello stesso messaggio degli altri modelli grandi della zona, salvo che si possa usare uno già approvato della stessa zona. Si chiede anche un oggetto vuoto nel punto attorno a cui gira.
+
 **[R] Modo di fermarsi:** ogni nuova auto porta anche l'oggetto con cui si ferma a fine corsa (GDD 8.2). Lo costruisce Vector, mai Claude; la richiesta va nello stesso messaggio di quella dell'auto. File: `blender/<Id auto>Brake.blend`.
 
 Claude Code e Vector non modificano mai la scena nello stesso momento: Claude aspetta la risposta finale di Vector. Una sola chat per volta usa Blender: due punti paralleli non creano modelli insieme.
@@ -25,7 +27,7 @@ Claude Code e Vector non modificano mai la scena nello stesso momento: Claude as
 **[R] Prima di chiedere un modello nuovo Claude guarda quelli già fatti** (`blender/*.rbxm`) e riusa ciò che si può trasformare. Chi gioca non deve accorgersene: ogni zona deve sembrare fatta apposta. Riusare fa risparmiare lavoro e crediti di Vector, e la stessa forma si carica una volta sola.
 
 - **Si riusano** gli oggetti secondari e di sfondo: piante, folla, lampioni, casse, panchine, chioschi, scogli, case lontane.
-- **Non si riusano** in un'altra zona l'elemento gigante, i modelli che la rendono riconoscibile, le auto, i modi di fermarsi e i souvenir.
+- **Non si riusano** in un'altra zona l'elemento gigante, l'attrazione, i modelli che la rendono riconoscibile, le auto, i modi di fermarsi e i souvenir.
 - **Si cambiano almeno tre cose:** colori (ogni pezzo ne ha uno solo, quindi basta cambiarlo), materiale (neve, metallo, neon), misura, rotazione, pezzi tolti o aggiunti, insegna, movimento, oggetti accanto. Solo colore o solo misura non bastano.
 - **Deve avere senso nel tema:** gli scogli diventano ghiaccio o meteoriti, il chiosco dei gelati una bancarella di cioccolata calda. Se il modello resta riconoscibile o fuori posto, se ne fa uno nuovo.
 - **Lontano dall'originale:** mai lo stesso modello trasformato in due zone vicine, se è in primo piano. Dentro una zona le copie uguali non stanno affiancate: si alternano con altri oggetti e cambiano rotazione, misura o colore.
@@ -61,7 +63,7 @@ L'autore deve avere Vector nello stesso account Windows di Claude Code e Blender
 |---|---|---|
 | Auto | `lune run scripts/prepara-auto <Id>` | `Assets/Cars/<Id>.rbxm`, controllato da `tests/CarModelTest.luau` |
 | Modo di fermarsi | `lune run scripts/prepara-freno <Id auto>`, da `<Id auto>Brake` | `Assets/Brakes/<Id auto>.rbxm`, controllato da `tests/BrakeModelTest.luau` |
-| Zona e souvenir | `lune run scripts/prepara-zona <id zona>`, poi `lune run scripts/costruisci-<zona>` | `Assets/ZoneModules`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
+| Zona e souvenir | `lune run scripts/prepara-zona <id zona>`, poi `lune run scripts/costruisci-<zona>` | `Assets/ZoneModules`, `ZoneAttractions`, `MapLOD` e `Souvenirs`, controllati da `tests/ZoneModuleTest.luau` e `tests/SouvenirTest.luau` |
 | Effetti, come la bombola del nitro | `lune run scripts/prepara-vfx <Id>` | `Assets/VFX/<Id>.rbxm` |
 
 Ogni zona nuova aggiunge i suoi modelli a `prepara-zona` e ha un suo `costruisci-<zona>`, fatto con i pezzi comuni di `blocchi-zona.luau` (l'esempio è `costruisci-spiaggia`). Finché un modello di Vector manca, il suo posto resta vuoto. Tanti oggetti piccoli si chiedono a Vector in un file solo, in fila lungo X a distanza fissa e con i pezzi chiamati `<Oggetto>_<Pezzo>`: `KITS` in `prepara-zona` li divide in un `.rbxm` ciascuno. Scala, posizione e colori li rimette a posto `modello-importato.luau`, uguale per tutti.

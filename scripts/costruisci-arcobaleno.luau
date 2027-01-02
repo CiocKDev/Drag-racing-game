@@ -3,7 +3,8 @@
 -- Scrive src/ReplicatedStorage/Assets/ZoneModules/RainbowVoid<NN>.rbxm e la versione semplificata
 -- Assets/MapLOD/RainbowVoid.rbxm. Solo forme geometriche sospese nel bianco: da 01 a 08 si ripetono, da 09
 -- a 12 tutto si scompone mentre la strada si dissolve, 13 è il monumento. In Assets/ZoneHorizons vanno lo
--- sfondo lontano, RainbowVoidFar<NN>, e il traguardo che si vede da tutta la zona, RainbowVoidGoal. I
+-- sfondo lontano, RainbowVoidFar<NN>, e il traguardo che si vede da tutta la zona, RainbowVoidGoal; in
+-- Assets/ZoneAttractions/RainbowVoid la balena che salta la strada. I
 -- modelli di Vector arrivano da prepara-zona: finché mancano il loro posto resta vuoto. Misure: AGENTS.md.
 
 local roblox = require("@lune/roblox")
@@ -171,7 +172,8 @@ end
 
 -- Cubi che salgono a spirale attorno a una colonna di luce.
 local function addSpiral(parent, x, z, radius, height, count)
-	local beam = addPole(parent, "LightColumn", 9, height, CFrame.new(x, height / 2, z), WHITE, true)
+	local beam =
+		addPole(parent, "LightColumn", 9, height, CFrame.new(x, height / 2, z), WHITE, true)
 	beam.Transparency = 0.35
 	for step = 1, count do
 		local size = radius * (0.5 - 0.2 * step / count)
@@ -246,13 +248,8 @@ local function addSmallShapes(parent, side, startIndex)
 		local x = side * (WALK_START + 11)
 		local colorHex = getColor(RAINBOW, startIndex + index * 3)
 		if index % 2 == 0 then
-			local ball = addBlob(
-				parent,
-				"SmallBall",
-				Vector3.new(9, 9, 9),
-				CFrame.new(x, 6, z),
-				colorHex
-			)
+			local ball =
+				addBlob(parent, "SmallBall", Vector3.new(9, 9, 9), CFrame.new(x, 6, z), colorHex)
 			setMotion(ball, "Hop", index / 5)
 		else
 			addPole(parent, "SmallPole", 3, 13, CFrame.new(x, 7, z), WHITE)
@@ -367,11 +364,7 @@ local function addShards(model, startIndex)
 				"LightColumn",
 				random(8, 18),
 				height,
-				CFrame.new(
-					side * (MIDDLE + random(-35, 90)),
-					height / 2 - 20,
-					40 - index * 92
-				),
+				CFrame.new(side * (MIDDLE + random(-35, 90)), height / 2 - 20, 40 - index * 92),
 				getColor(PASTEL, startIndex + index * 2),
 				true
 			)
@@ -450,7 +443,11 @@ local function addCloud(parent, x, y, z, size, colorHex)
 			parent,
 			"Cloud",
 			Vector3.new(size * scale, size * 0.5 * scale, size * 0.7 * scale),
-			CFrame.new(x + puff * size * 0.5, y - size * 0.06 * math.abs(puff), z + puff * size * 0.1),
+			CFrame.new(
+				x + puff * size * 0.5,
+				y - size * 0.06 * math.abs(puff),
+				z + puff * size * 0.1
+			),
 			colorHex or WHITE
 		)
 	end
@@ -522,7 +519,14 @@ local function addDetails(model, partLimit, startIndex, hasGround)
 		if kind == 0 then
 			addCloud(model, side * random(150, 440), random(60, 240), z, random(26, 56))
 		elseif kind == 1 then
-			addSteps(model, side * random(112, 150), random(22, 90), math.max(z, 65 - LENGTH), side, turn)
+			addSteps(
+				model,
+				side * random(112, 150),
+				random(22, 90),
+				math.max(z, 65 - LENGTH),
+				side,
+				turn
+			)
 		elseif kind == 2 and hasGround then
 			addLitTower(model, side * random(150, 330), z, random(46, 84), turn)
 		elseif kind == 3 and hasGround then
@@ -554,7 +558,12 @@ for index, name in names do
 	if index <= 12 then
 		addProps(model, index)
 	end
-	addDetails(model, if index <= 8 then 290 elseif index <= 12 then 220 else 150, index * 3, index <= 8)
+	addDetails(
+		model,
+		if index <= 8 then 290 elseif index <= 12 then 220 else 150,
+		index * 3,
+		index <= 8
+	)
 	blocks.save(model, `{FOLDER}/ZoneModules/{name}.rbxm`)
 end
 
@@ -674,7 +683,8 @@ local function buildFar(index)
 	blocks.addVectorModel(
 		model,
 		"RainbowVoidIsland",
-		CFrame.new(-side * random(1000, 1450), random(160, 420), -900) * rotate(0, 180 + side * 24, 0),
+		CFrame.new(-side * random(1000, 1450), random(160, 420), -900)
+			* rotate(0, 180 + side * 24, 0),
 		random(1.3, 2)
 	)
 	if index % 2 == 1 then
@@ -711,6 +721,102 @@ goalCopy.Name = "GoalCopy"
 goalCopy.Parent = goal
 blocks.addVectorModel(goalCopy, "RainbowVoidMonument", CFrame.new(0, 0, -170) * rotate(0, 180, 0))
 blocks.save(goal, `{FOLDER}/ZoneHorizons/{ZONE_ID}Goal.rbxm`)
+
+-- L'attrazione: la balena celeste salta la strada da una pozza arcobaleno all'altra e si lascia dietro un
+-- arcobaleno. Il movimento è Leap di AttractionMath: pozze, spruzzi e arco ne seguono posizioni e momenti.
+blocks.setSeed(3141)
+local attraction = blocks.createModel(ZONE_ID, LENGTH)
+local POOL_X = 235
+for side = -1, 1, 2 do
+	for ring, hex in RAINBOW do
+		addPole(
+			attraction,
+			"Pool",
+			232 - ring * 22,
+			1,
+			CFrame.new(side * POOL_X, 1 + ring * 0.5, 0),
+			hex,
+			ring % 2 == 0
+		)
+	end
+	for cloud = 1, 12 do
+		local angle = cloud / 12 * math.pi * 2
+		addBlob(
+			attraction,
+			"PoolCloud",
+			Vector3.new(random(64, 86), random(26, 40), random(54, 72)),
+			CFrame.new(side * POOL_X + math.cos(angle) * 122, 6, math.sin(angle) * 122),
+			if cloud % 3 == 0 then getColor(PASTEL, cloud) else WHITE
+		)
+	end
+	local splash = addPart(
+		attraction,
+		"Splash",
+		Vector3.new(150, 1, 150),
+		CFrame.new(side * POOL_X, 6, 0),
+		WHITE
+	)
+	splash.Transparency = 1
+	-- Esce a sinistra e si tuffa a destra: due spruzzi per pozza, muso e coda.
+	for index, moment in if side < 0 then { 0.05, 0.28 } else { 0.68, 0.84 } do
+		blocks.addBurst(splash, moment, {
+			name = "Foam",
+			count = 26,
+			hexes = { WHITE, "#E8DCFF" },
+			size = 46,
+			speed = 110,
+			lifetime = 1.5,
+			texture = "smoke",
+		})
+		blocks.addBurst(splash, moment, {
+			name = "Drops",
+			count = if index == 1 then 60 else 36,
+			hexes = RAINBOW,
+			size = 15,
+			speed = 210,
+			lifetime = 1.9,
+			texture = "sparkles",
+		})
+	end
+end
+local ARC_SEGMENTS, ARC_BAND = 12, 9
+local function getArcPoint(side)
+	return 330 * side, 175 - 450 * side * side
+end
+for segment = 1, ARC_SEGMENTS do
+	-- Solo il tratto fuori dalle pozze.
+	local from = -0.6 + (segment - 1) / ARC_SEGMENTS * 1.2
+	local to = from + 1.2 / ARC_SEGMENTS
+	local fromX, fromY = getArcPoint(from)
+	local toX, toY = getArcPoint(to)
+	local angle = math.atan2(toY - fromY, toX - fromX)
+	local length = math.sqrt((toX - fromX) ^ 2 + (toY - fromY) ^ 2)
+	local middle = CFrame.new((fromX + toX) / 2, (fromY + toY) / 2, 0) * CFrame.Angles(0, 0, angle)
+	for band, hex in RAINBOW do
+		local part = addPart(
+			attraction,
+			"Trail",
+			Vector3.new(length + 4, ARC_BAND, 5),
+			middle * CFrame.new(0, (4 - band) * ARC_BAND, 0),
+			hex,
+			true
+		)
+		part.Transparency = 0.25
+		-- Compare dietro la coda.
+		part:SetAttribute("ShowAt", math.min((from + 1) / 2 + 0.26, 0.95))
+	end
+end
+local whale = blocks.addVectorModel(attraction, "RainbowVoidWhale", CFrame.new())
+if whale then
+	local mover = whale:FindFirstChild("SkyWhale")
+	mover.Name = "Mover"
+	-- Nello sfondo galleggia, qui salta.
+	mover:SetAttribute("Motion", nil)
+	mover:SetAttribute("MotionPhase", nil)
+	mover.Parent = attraction
+	whale:Destroy()
+end
+blocks.save(attraction, `{FOLDER}/ZoneAttractions/{ZONE_ID}.rbxm`)
 
 -- La zona intera, semplificata, per le viste dall'alto: strisce arcobaleno e archi enormi. Parte
 -- dall'origine e si estende verso -Z come i moduli.

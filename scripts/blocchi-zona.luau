@@ -84,6 +84,49 @@ function blocks.addMovingGroup(parent, name, motion, pivot, phase)
 	return blocks.setMotion(group, motion, phase)
 end
 
+local TEXTURES = {
+	smoke = "rbxasset://textures/particles/smoke_main.dds",
+	sparkles = "rbxasset://textures/particles/sparkles_main.dds",
+}
+
+-- Uno spruzzo verso l'alto dalla faccia superiore di part, quando il movimento dell'attrazione arriva a
+-- moment (da 0 a 1). Le particelle seguono il pezzo, perché l'attrazione può accompagnare l'auto.
+function blocks.addBurst(part, moment, options)
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.Name = options.name
+	emitter.Enabled = false
+	emitter.LockedToPart = true
+	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.Texture = TEXTURES[options.texture]
+	local keypoints = {}
+	for index, hex in options.hexes do
+		table.insert(
+			keypoints,
+			roblox.ColorSequenceKeypoint.new(
+				(index - 1) / (#options.hexes - 1),
+				Color3.fromHex(hex)
+			)
+		)
+	end
+	emitter.Color = roblox.ColorSequence.new(keypoints)
+	emitter.Size = roblox.NumberSequence.new({
+		roblox.NumberSequenceKeypoint.new(0, options.size * 0.5),
+		roblox.NumberSequenceKeypoint.new(0.3, options.size),
+		roblox.NumberSequenceKeypoint.new(1, 0),
+	})
+	emitter.Transparency = roblox.NumberSequence.new(0.1)
+	emitter.LightInfluence = 0
+	emitter.Lifetime = roblox.NumberRange.new(options.lifetime * 0.6, options.lifetime)
+	emitter.Speed = roblox.NumberRange.new(options.speed * 0.45, options.speed)
+	emitter.SpreadAngle = roblox.Vector2.new(38, 38)
+	emitter.Rotation = roblox.NumberRange.new(0, 360)
+	-- Salgono e ricadono entro la loro durata.
+	emitter.Acceleration = Vector3.new(0, -options.speed * 1.5 / options.lifetime, 0)
+	emitter:SetAttribute("BurstAt", moment)
+	emitter:SetAttribute("BurstCount", options.count)
+	emitter.Parent = part
+end
+
 -- Insegna rivolta verso chi arriva: il gioco ci scrive il testo di Texts.SCENERY_SIGNS.
 function blocks.addSign(parent, textId, center, width, height, frameHex, boardHex)
 	blocks.addPart(
