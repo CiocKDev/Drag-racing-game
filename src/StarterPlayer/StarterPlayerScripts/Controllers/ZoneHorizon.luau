@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local HorizonMath = require(ReplicatedStorage.Shared.HorizonMath)
+local ModelMover = require(script.Parent.ModelMover)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local Types = require(ReplicatedStorage.Shared.Types)
 local ZoneConfig = require(ReplicatedStorage.Shared.ZoneConfig)
@@ -18,6 +19,7 @@ type Chunk = {
 	index: number?,
 	sunkStuds: number,
 	model: Model,
+	mover: ModelMover.Mover,
 	animatedElements: { ZoneScenery.AnimatedElement },
 }
 
@@ -25,6 +27,7 @@ type Horizon = {
 	-- Un tratto per posto: ogni modello torna davanti quando l'auto lo ha superato.
 	chunks: { Chunk },
 	goal: Model,
+	goalMover: ModelMover.Mover,
 	goalCopy: Instance?,
 }
 
@@ -60,10 +63,16 @@ local function createHorizon(config: Types.ZoneHorizon): Horizon?
 			index = nil,
 			sunkStuds = 0,
 			model = model,
+			mover = ModelMover.create(model),
 			animatedElements = animatedElements,
 		})
 	end
-	return { chunks = chunks, goal = goal, goalCopy = goal:FindFirstChild(GOAL_COPY_NAME) }
+	return {
+		chunks = chunks,
+		goal = goal,
+		goalMover = ModelMover.create(goal),
+		goalCopy = goal:FindFirstChild(GOAL_COPY_NAME),
+	}
 end
 
 local function hide()
@@ -88,8 +97,8 @@ local function placeChunks(horizon: Horizon, zoneIndex: number, distance: number
 		if chunk.index ~= index or chunk.sunkStuds ~= sunkStuds then
 			chunk.index = index
 			chunk.sunkStuds = sunkStuds
-			chunk.model:PivotTo(CFrame.new(0, -sunkStuds, RaceMath.getRoadZ(startMeter)))
 			chunk.model.Parent = folder
+			ModelMover.moveTo(chunk.mover, CFrame.new(0, -sunkStuds, RaceMath.getRoadZ(startMeter)))
 		end
 	end
 end
@@ -116,12 +125,12 @@ function ZoneHorizon.update(distance: number, lastMeter: number)
 	local farthestStuds = (goalMeter - ZoneConfig.getZoneStart(zoneIndex))
 		* RaceMath.STUDS_PER_METER
 	local goalStuds = HorizonMath.getGoalStuds(realStuds, farthestStuds)
-	horizon.goal:PivotTo(CFrame.new(0, 0, RaceMath.getRoadZ(distance) - goalStuds))
 	horizon.goal.Parent = folder
 	local goalCopy = horizon.goalCopy
 	if goalCopy then
 		goalCopy.Parent = if lastMeter >= goalMeter then nil else horizon.goal
 	end
+	ModelMover.moveTo(horizon.goalMover, CFrame.new(0, 0, RaceMath.getRoadZ(distance) - goalStuds))
 end
 
 local function animate()

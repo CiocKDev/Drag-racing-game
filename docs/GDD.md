@@ -624,6 +624,7 @@ StarterPlayer/StarterPlayerScripts
     ├── DriverModel       (la copia dell'avatar seduta al volante)
     ├── MapStreamer
     ├── ZoneScenery       (i modelli ai lati della strada e i loro movimenti)
+    ├── ModelMover        (sposta i modelli con centinaia di pezzi senza rallentare il gioco)
     ├── ZoneHorizon       (lo sfondo lontano e il traguardo delle zone che li hanno)
     ├── ZoneAttraction    (l'attrazione della zona, che parte quando arriva l'auto)
     ├── RoadLandmarks     (portali tra le zone e archi nei punti importanti)

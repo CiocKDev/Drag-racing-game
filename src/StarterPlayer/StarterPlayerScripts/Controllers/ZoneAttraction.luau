@@ -6,6 +6,7 @@ local ContentProvider = game:GetService("ContentProvider")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local AttractionMath = require(ReplicatedStorage.Shared.AttractionMath)
+local ModelMover = require(script.Parent.ModelMover)
 local RaceMath = require(ReplicatedStorage.Shared.RaceMath)
 local SoundController = require(script.Parent.SoundController)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -20,7 +21,9 @@ type Trace = { part: BasePart, moment: number, transparency: number }
 type Attraction = {
 	config: Types.ZoneAttraction,
 	model: Model,
-	mover: Model,
+	-- Ciò che sta fermo e ciò che si muove.
+	base: ModelMover.Mover,
+	mover: ModelMover.Mover,
 	bursts: { Burst },
 	traces: { Trace },
 }
@@ -66,10 +69,12 @@ local function createAttraction(zoneId: string, config: Types.ZoneAttraction): A
 			})
 		end
 	end
+	local movingModel = model:FindFirstChild("Mover") :: Model
 	return {
 		config = config,
 		model = model,
-		mover = model:FindFirstChild("Mover") :: Model,
+		base = ModelMover.create(model, movingModel),
+		mover = ModelMover.create(movingModel),
 		bursts = bursts,
 		traces = traces,
 	}
@@ -153,11 +158,12 @@ function ZoneAttraction.update(distance: number?)
 		-- Una volta da un lato e una dall'altro.
 		origin *= CFrame.Angles(0, math.pi, 0)
 	end
-	attraction.model:PivotTo(origin)
 	attraction.model.Parent = folder
+	ModelMover.moveTo(attraction.base, origin)
 	local progress, faded = AttractionMath.getProgress(attraction.config, seconds)
 	local pose = AttractionMath.getPose(attraction.config.motion, progress)
-	attraction.mover:PivotTo(
+	ModelMover.moveTo(
+		attraction.mover,
 		origin
 			* CFrame.new(pose.x, pose.y, pose.z)
 			* CFrame.Angles(0, math.rad(pose.turnDegrees), 0)

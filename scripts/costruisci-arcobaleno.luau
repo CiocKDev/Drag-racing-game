@@ -761,20 +761,20 @@ for side = -1, 1, 2 do
 	for index, moment in if side < 0 then { 0.05, 0.28 } else { 0.68, 0.84 } do
 		blocks.addBurst(splash, moment, {
 			name = "Foam",
-			count = 26,
+			count = 34,
 			hexes = { WHITE, "#E8DCFF" },
-			size = 46,
-			speed = 110,
-			lifetime = 1.5,
+			size = 50,
+			speed = 190,
+			lifetime = 1.7,
 			texture = "smoke",
 		})
 		blocks.addBurst(splash, moment, {
 			name = "Drops",
 			count = if index == 1 then 60 else 36,
 			hexes = RAINBOW,
-			size = 15,
-			speed = 210,
-			lifetime = 1.9,
+			size = 22,
+			speed = 340,
+			lifetime = 2.1,
 			texture = "sparkles",
 		})
 	end
@@ -814,6 +814,28 @@ if whale then
 	mover:SetAttribute("Motion", nil)
 	mover:SetAttribute("MotionPhase", nil)
 	mover.Parent = attraction
+	-- Le gocce che perde mentre è sopra la strada.
+	local belly = mover:FindFirstChild("Belly").CFrame.Position
+	local spray = addPart(
+		mover,
+		"Spray",
+		Vector3.new(130, 20, 300),
+		CFrame.new(belly.X, belly.Y - 25, belly.Z),
+		WHITE
+	)
+	spray.Transparency = 1
+	for step = 0, 5 do
+		blocks.addBurst(spray, 0.22 + step * 0.08, {
+			name = "FallingDrops",
+			count = 22,
+			hexes = RAINBOW,
+			size = 16,
+			speed = 50,
+			lifetime = 1.3,
+			texture = "sparkles",
+			falls = true,
+		})
+	end
 	whale:Destroy()
 end
 blocks.save(attraction, `{FOLDER}/ZoneAttractions/{ZONE_ID}.rbxm`)

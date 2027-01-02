@@ -89,14 +89,14 @@ local TEXTURES = {
 	sparkles = "rbxasset://textures/particles/sparkles_main.dds",
 }
 
--- Uno spruzzo verso l'alto dalla faccia superiore di part, quando il movimento dell'attrazione arriva a
+-- Uno spruzzo verso l'alto, o verso il basso con falls, da part, quando il movimento dell'attrazione arriva a
 -- moment (da 0 a 1). Le particelle seguono il pezzo, perché l'attrazione può accompagnare l'auto.
 function blocks.addBurst(part, moment, options)
 	local emitter = Instance.new("ParticleEmitter")
 	emitter.Name = options.name
 	emitter.Enabled = false
 	emitter.LockedToPart = true
-	emitter.EmissionDirection = Enum.NormalId.Top
+	emitter.EmissionDirection = if options.falls then Enum.NormalId.Bottom else Enum.NormalId.Top
 	emitter.Texture = TEXTURES[options.texture]
 	local keypoints = {}
 	for index, hex in options.hexes do
