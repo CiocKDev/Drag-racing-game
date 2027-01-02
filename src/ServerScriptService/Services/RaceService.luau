@@ -295,9 +295,9 @@ end
 local function scheduleFinish(race: Race, entry: Entry, racer: Types.Racer)
 	task.delay(racer.finishAt - workspace:GetServerTimeNow(), function()
 		entry.isFinished = true
-		if not racer.luckResult then
-			freePlayer(race, entry.player)
-		end
+		-- Chi ha tagliato il traguardo è libero subito: la fortuna è già stata rivelata a metà corsa,
+		-- e restare in gara finché gli altri non finiscono bloccava le gare tra amici.
+		freePlayer(race, entry.player)
 		finishIfDone(race)
 	end)
 end
