@@ -4,6 +4,7 @@
 -- Se invece cambia la forma di un campo, va aumentata version e scritta la conversione.
 
 local CarConfig = require("./CarConfig")
+local ContainerConfig = require("./ContainerConfig")
 local GhostConfig = require("./GhostConfig")
 local LuckConfig = require("./LuckConfig")
 local RewardConfig = require("./RewardConfig")
@@ -246,6 +247,31 @@ function PlayerData.buyCar(data: Types.PlayerData, carId: string): Types.ShopRes
 	table.insert(data.ownedCars, carId)
 	data.selectedCar = carId
 	return "Done"
+end
+
+-- Paga un container e dà l'auto estratta, o le monete se c'era già; roll è un numero casuale da 0 a 1.
+-- L'auto in uso non cambia. Come in buyCar, tutto avviene senza attese in mezzo.
+function PlayerData.openContainer(
+	data: Types.PlayerData,
+	containerId: string,
+	roll: number
+): Types.ContainerResult
+	local container = ContainerConfig.CONTAINERS[containerId]
+	if not container then
+		return { result = "Unavailable" }
+	elseif data.coins < container.price then
+		return { result = "NotEnoughCoins" }
+	end
+	data.coins -= container.price
+	local carId = ContainerConfig.pickCarId(container, roll)
+	local duplicateCoins = 0
+	if PlayerData.ownsCar(data, carId) then
+		duplicateCoins = ContainerConfig.getDuplicateCoins(carId)
+		data.coins += duplicateCoins
+	else
+		table.insert(data.ownedCars, carId)
+	end
+	return { result = "Done", carId = carId, duplicateCoins = duplicateCoins }
 end
 
 function PlayerData.selectCar(data: Types.PlayerData, carId: string): Types.ShopResult

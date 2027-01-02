@@ -17,6 +17,8 @@ Se una voce è diventata falsa, correggila o cancellala. Se ce n'è già una sim
 
 - (2026-12-27) **Il lint può fallire per colpa della rete.** Se il messaggio è `Could not collect standard library`, selene non è riuscito a scaricare le API di Roblox: il codice non c’entra. `check.sh` riprova tre volte; se fallisce ancora, rilanciare i controlli. File: scripts/check.sh
 
+- (2027-01-02) **Su un processore senza AVX (Celeron N4020, Linux) `selene` si chiude senza messaggi** mentre scarica le API di Roblox: `check.sh` segna FALLITO lint con il log vuoto e `consegna.sh` si ferma. Il codice non c'entra: vale il lint di GitHub. File: scripts/check.sh
+
 - (2026-12-27) **Il plugin Rojo può proporre la copia sbagliata.** Se `dev.cmd` gira nella cartella di `main`, anche il place di un altro ramo offre "Connect": accettando si riceverebbe il codice di `main`. Segno tipico: premendo Play il personaggio cade nel vuoto e manca la strada; controllare il percorso nel titolo della finestra di Studio. Per una prova veloce senza Rojo: `rojo build default.project.json -o DragRacingGame.rbxl` nel ramo e aprire quel file in una seconda finestra di Studio.
 
 - (2026-12-28) **Sul PC dell'autore Python non funziona** (`No module named 'encodings'`: manca la libreria). Per gli script usare Node o `lune run`.

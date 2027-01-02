@@ -637,6 +637,7 @@ Nella Preparazione si attende che tutti i client abbiano caricato, entro un limi
 | `RaceResult` | Server → Client | classifica, distanze, rarità, eventi, monete, record, souvenir e traguardo più vicino **[N]** |
 | `BuyCar` / `SelectCar` | Client → Server (RemoteFunction) | id auto → esito |
 | `BuyUpgrade` | Client → Server (RemoteFunction) | id auto, id statistica → esito |
+| `OpenContainer` | Client → Server (RemoteFunction) | id container → esito, auto trovata, monete se era un doppione |
 | `SelectPaint` **[N]** | Client → Server (RemoteFunction) | id vernice, vuoto per il colore originale → esito |
 | `ClaimReward` **[N]** | Client → Server (RemoteFunction) | Box, missione o regalo → esito |
 | `CreatePrivateRace` **[N]** | Client → Server (RemoteFunction) | id di chi invitare → id della gara, oppure nil |
