@@ -374,6 +374,20 @@ local function startFriendDuel(server, host, guest): (number, number)
 end
 
 return {
+	["chi ha tagliato il traguardo può subito invitare, anche se l'avversario corre ancora"] = function()
+		local server = newServer(true)
+		local first, second, friend = server.join(1), server.join(2), server.join(3)
+		local raceId, greenAt = startDuel(server, first, second)
+		-- Il secondo ha un evento lungo: finisce dopo il primo, la gara resta aperta.
+		server.send("ForceEvent", second, "CrazyRocket")
+		pressStart(server, first, raceId, greenAt, 0)
+		pressStart(server, second, raceId, greenAt, 0)
+		server.advance(RaceConfig.DURATION_SECONDS + 1 - (server.now - greenAt))
+		assert(server.count(first, "RaceResult") == 0, "La gara è già finita per tutti")
+		local privateRaceId = server.invoke("CreatePrivateRace", first, { friend.UserId })
+		assert(privateRaceId ~= nil, "Dopo il traguardo non si può invitare")
+	end,
+
 	["1v1: due giocatori in coda partono insieme, in corsie diverse e con lo stesso verde"] = function()
 		local server = newServer()
 		local first, second = server.join(1), server.join(2)
