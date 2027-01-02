@@ -374,7 +374,7 @@ Casse da trasporto che contengono un'auto intera. "Container" è un nome provvis
 - **Da fare:** `ContainerConfig` con prezzo, auto e probabilità di ogni container; `ContainerService` che controlla, paga, estrae e salva in un colpo solo; schermata con auto, percentuali e auto già possedute; doppioni secondo il GDD 9.4; remote `OpenContainer`, da aggiungere al GDD 13.5; acquisto tenendo premuto.
 - **Finito quando:** le percentuali mostrate sono quelle usate dal server e sommano a 100; nei test ottenere un'auto precisa da un container costa in media più che comprarla nel garage, e nessun doppione rende quanto il container; due richieste rapide pagano e aprono una volta sola; un container si aggiunge solo da configurazione.
 - **GDD:** 8, 9, 9.4, 13.6, 13.7 · **File:** `Shared/ContainerConfig`, `Services/ContainerService`, `Controllers/ContainerController`, `Texts`, `Workspace/Lobby`, `tests/ContainerTest`
-- **Dopo:** 6.8
+- **Dopo:** 4.10 · anticipato dall'autore rispetto a 4.8–6.8
 - **Serve l'autore:** decidere quali auto vanno in quali container.
 
 ### [ ] 7.2 L'apertura
